@@ -27,3 +27,4 @@ All entries are dated 28 December 2026. The complete history is kept locally in 
 ## Phase 01 log
 - 28 December 2026: planning authorized, then implementation authorized with decisions D1 to D7. ADRs 001, 002, 003, 006, 008, 009, 011, 012 and 013 approved; 004, 005 and 007 deferred to their phases.
 - Owner's added requirements: a database outage must fail readiness without crashing the API, while missing required configuration must be reported separately; vulnerability checks must enforce the gate; no remote repository without separate authorization.
+- 28 December 2026: owner assigned dedicated ports: web 3071, API 8071, Python service 8072 (reserved), PostgreSQL 5433. Checked in Ubuntu and Windows. See ADR-014.

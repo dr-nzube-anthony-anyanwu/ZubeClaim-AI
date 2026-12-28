@@ -70,11 +70,11 @@ Documents to update: README, IMPLEMENTATION, PHASE-STATUS, ARCHITECTURE-DECISION
 
 ## 4. Architecture
 ```
-Browser -> Next.js 127.0.0.1:3000 -> ASP.NET Core API 127.0.0.1:8080 -> PostgreSQL 127.0.0.1:5433
+Browser -> Next.js 127.0.0.1:3071 -> ASP.NET Core API 127.0.0.1:8071 -> PostgreSQL 127.0.0.1:5433
 Api -> Application -> Domain
 Api -> Infrastructure -> Application, Domain
 ```
-Local HTTP is limited to this computer. HTTPS is needed before Phase 02 introduces the Secure sign-in cookie.
+Ports were changed from 3000 and 8080 at the owner's request after approval (ADR-014). Local HTTP is limited to this computer. HTTPS is needed before Phase 02 introduces the Secure sign-in cookie.
 
 Existing decisions for review: ADR-001, 002, 003, 006, 008, 009. New: **ADR-011** default deny before sign-in, **ADR-012** dependency policy, **ADR-013** database roles and secrets.
 
@@ -209,7 +209,7 @@ Already changed during planning: `.vscode/settings.json` was added, and small .N
 |---|---|---|
 | C1 | Phase 01 needs a "protected endpoint denied" test, but sign-in starts in Phase 02 | ADR-011 |
 | C2 | Phase 00 reports and parts of PHASE-STATUS.md and ADR-010 described the development computer | Full records kept locally; sanitized versions committed |
-| C3 | ADR-009 requires one origin, but docs/19 uses ports 3000 and 8080, which are two | Forward `/api` through the web origin, from Phase 02 |
+| C3 | ADR-009 requires one origin, but docs/19 uses ports 3071 and 8071, which are two | Forward `/api` through the web origin, from Phase 02 |
 | C4 | The roadmap lists Gitleaks and dependency scans; docs/12 also requires Semgrep, Trivy, SBOM and frontend tests | Follow the stricter list |
 | C5 | The prompt says "create first ADR", but ADRs 001 to 010 exist | Start at ADR-011 |
 | C6 | IMPLEMENTATION.md has a top-level `tests/` folder; the roadmap puts Tests in the solution | Tests in the solution now; add `tests/` when cross-system tests exist in Phase 06 |

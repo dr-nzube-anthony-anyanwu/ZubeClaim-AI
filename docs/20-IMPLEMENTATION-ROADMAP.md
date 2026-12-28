@@ -3,14 +3,14 @@
 Version 1.0 | Sequential phase gates. Each phase may span multiple sessions. No phase is automatically approved. Read CLAUDE.md, this file and CLAUDE-CODE-PROMPTS.md every session.
 
 ## Protocol
-Before work: read status, prerequisites and listed documents; inventory current repo and uncommitted changes; propose a small plan and tests. Work only within the authorized phase. Update PHASE-STATUS.md after actual implementation and evidence. Stop at phase boundary for owner review. If a gate fails or tools unavailable, mark BLOCKED; do not hide failure or advance. Decisions outside scope need an ADR and owner approval. Security gates apply in every phase, not only phase 10.
+Before work: read status, prerequisites and listed documents; inventory current repo and uncommitted changes; propose a small plan and tests. Work only within the authorized phase. Update PHASE-STATUS.md after actual implementation and evidence. Stop at phase boundary for owner review. If a gate fails or tools unavailable, mark BLOCKED; do not hide failure or advance. Decisions outside scope need an ADR and owner approval. Security gates apply in every phase, not only phase 10. Local ports are fixed by ADR-014: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433.
 
 ## Phase 00 — Environment readiness
 **Read:** 06-TECH-STACK, 09-SECURITY-ARCHITECTURE, 19-DEPLOYMENT (in docs/, add .md).
 
 **Scope:** Inspect OS support, SSD and disk, existing tool versions; propose supported install commands and repo location. Ask before installing or modifying OS, drives or credentials. No app code. Record local setup and version choices.
 
-**Verification:** dotnet --info; node --version; python --version; git --version; optional docker version. Record actual commands and output summaries.
+**Verification:** dotnet --info; node --version; python3 --version; git --version; optional docker version. Record actual commands and output summaries.
 
 **Exit gate (revised; approved by owner 28 December 2026).** All must pass. Status: accepted 28 December 2026; detailed evidence is kept locally.
 - G1 Supported OS: Ubuntu version is on Microsoft's .NET 10 list.

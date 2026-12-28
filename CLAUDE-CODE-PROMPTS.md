@@ -2,6 +2,8 @@
 
 Paste only the prompt for the approved phase. The permanent CLAUDE.md instructions still apply. Read the current status before any work.
 
+Local ports for every phase (ADR-014): web 3071, API 8071, Python service 8072, PostgreSQL 5433, on 127.0.0.1 only.
+
 ## Working through a phase
 The owner sends one of these at each step. Each is a separate approval.
 
@@ -176,6 +178,8 @@ Acceptance: FR-11 extraction/12; held-out synthetic results documented, no fabri
 Slices, in order: Synthetic dataset & generated docs; sandbox OCR; scoped model/rules; evaluation.
 
 Evidence the owner reviews: Reproducible held-out metrics with limitations; no real patient data; model never decides.
+
+Port: the internal FastAPI service listens on 127.0.0.1:8072 and accepts only authenticated calls from the .NET worker. Its address comes from configuration, not code.
 
 Workflow: follow "Continuing the project" in CLAUDE.md. Planning and implementation are approved separately.
 

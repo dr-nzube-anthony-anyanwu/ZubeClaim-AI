@@ -14,6 +14,7 @@
 | 011 | Approved by owner, 28 December 2026 | Default deny before sign-in exists | Proves anonymous refusal in Phase 01; Phase 02 replaces the reject-all scheme |
 | 012 | Approved by owner, 28 December 2026 | Dependency policy: exact pins, lock files, enforced audits | Safer updates; needs regular review |
 | 013 | Approved by owner, 28 December 2026 | Restricted local database login; secrets outside the project | Least privilege from the start; roles expand in Phase 02 |
+| 014 | Decided by owner, 28 December 2026 | Dedicated local ports | Avoids conflicts with the owner's other projects |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -71,7 +72,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 ## ADR-009: Same-origin web session cookie with antiforgery
 - **Context:** Tokens stored in a browser can be stolen by injected scripts.
 - **Decision:** From Phase 02, ASP.NET Core Identity issues a Secure, HttpOnly, SameSite cookie. Changes also need an antiforgery token. The browser talks only to the web origin, which forwards `/api` to the API. No cross-origin (CORS) access is enabled.
-- **Clarification:** Ports 3000 and 8080 are different origins, so forwarding through the web origin is what makes this same-origin during development.
+- **Clarification:** Ports 3071 and 8071 are different origins, so forwarding through the web origin is what makes this same-origin during development.
 - **Alternatives:** Tokens in browser storage (theft risk); a custom JWT issuer (easy to get wrong; prohibited by the security architecture).
 - **Phase 01 effect:** Only the default-deny rule is built. No sign-in, cookie or forwarding of user requests exists yet.
 - **Mobile:** Remains undecided until Phase 09 (ADR-007).
@@ -100,6 +101,14 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Tests:** A separate `zubeclaim_test` database in the same container. Tests never touch the development database.
 - **Alternatives:** The administrator account for everything (one flaw would expose everything); passwords in the Compose file (would reach Git).
 - **Rollback:** The container and volume belong only to ZubeClaim. Deleting them still needs owner approval.
+
+## ADR-014: Dedicated local ports
+- **Decision:** ZubeClaim AI uses its own ports on 127.0.0.1: web **3071**, API **8071**, Python AI/ML service **8072** (reserved for Phase 07) and PostgreSQL **5433**.
+- **Context:** Port 8080 is used by another of the owner's projects. The four ports were checked in Ubuntu and Windows, including Windows' reserved ranges.
+- **How it stays correct:** `config/local-ports.env` is the reference. The database script reads it. .NET, Next.js and VS Code settings hold the number in their own files, and `PortAssignmentTests` fails if one differs or an old port returns.
+- **Security:** No change: loopback only, and the browser will use only the web origin (ADR-009).
+- **Alternatives:** Common defaults such as 3000 and 8080 (conflicts); random ports (hard to document and secure).
+- **Rollback:** Change the file and the settings the test names.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

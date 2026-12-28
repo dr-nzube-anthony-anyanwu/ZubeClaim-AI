@@ -6,22 +6,24 @@ cd ~/projects/ZubeClaim-AI
 code .
 ```
 First-time setup: docs/22-LOCAL-SETUP.md. Use Linux tools, not the Windows versions under /mnt/c. Start Claude Code from root using your installed workflow (e.g. claude in terminal). Phase 00 checks environment; do not reinstall existing tools unnecessarily.
-## Expected layout after Phase 01 (not created yet)
+## Layout
 ```
-ZubeClaim-AI/
-  CLAUDE.md  AGENTS.md  README.md  SECURITY.md
-  IMPLEMENTATION.md  PHASE-STATUS.md
-  CLAUDE-CODE-PROMPTS.md  ARCHITECTURE-DECISIONS.md
-  docs/
-  backend/  # .NET solution, domain/application/infrastructure/API/tests
-  frontend/ # Next.js
-  ai-services/ # Python added in phase 07
-  mobile/ # MAUI added in phase 09
-  infrastructure/ # optional Compose, configuration
-  tests/  # cross-system test suites
-  evidence/ # sanitized phase outputs
-  .github/workflows/
+backend/          .NET solution: src/ZubeClaim.{Domain,Application,Infrastructure,Api}, tests/
+frontend/         Next.js website
+infrastructure/   local database container
+scripts/          setup, verify, scan and the commit check
+docs/  evidence/  .github/workflows/
 ```
+Later phases add `ai-services/` (07) and `mobile/` (09). Cross-system tests get a root `tests/` folder in Phase 06.
+
+Dependencies point inward: Api -> Infrastructure -> Application -> Domain. A test enforces this.
+
+## Adding an API feature
+1. Put rules in Domain, use cases in Application, and database or external access in Infrastructure.
+2. In Api, add a class that implements `IEndpointModule` and register it in `Program.cs`. Its endpoints are private automatically.
+3. Write the refusal tests first: anonymous, wrong permission and, from Phase 02, wrong organization.
+4. Never log request bodies, addresses, headers or exception messages.
+
 ## Every session
 1. Read status and roadmap. Select approved phase; if previous gate not accepted, stop.
 2. Paste corresponding prompt. Require plan, files and test cases. Approve material changes separately.

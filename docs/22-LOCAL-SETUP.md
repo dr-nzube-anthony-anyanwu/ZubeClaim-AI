@@ -87,3 +87,16 @@ df -h /mnt/c
 T=$(mktemp -d) && dotnet new console -o "$T/hello" && dotnet run --project "$T/hello"
 ```
 The last command should print `Hello, World!`. Then ask Claude to rerun and record the Phase 00 checks.
+
+## Ports
+All services listen on `127.0.0.1` only (ADR-014).
+
+| Service | Port | Set in | Can be overridden with |
+|---|---|---|---|
+| Website (Next.js) | 3071 | `frontend/package.json` | None |
+| API (ASP.NET Core) | 8071 | `appsettings.json`, `launchSettings.json` | `Kestrel__Endpoints__LocalHttp__Url` |
+| Address the website uses for the API | 8071 | `frontend/lib/api-status.ts` | `ZUBECLAIM_API_URL` |
+| Python AI/ML service, from Phase 07 | 8072 | Reserved | None |
+| PostgreSQL | 5433 | `config/local-ports.env` | None |
+
+To change a port, edit `config/local-ports.env`, then run the tests. They name every file that still differs.
