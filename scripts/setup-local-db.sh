@@ -5,6 +5,9 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 umask 077
+set -a
+source config/local-ports.env
+set +a
 export ZUBECLAIM_SECRETS_DIR="${ZUBECLAIM_SECRETS_DIR:-$HOME/.config/zubeclaim-ai}"
 mkdir -p "$ZUBECLAIM_SECRETS_DIR"
 chmod 700 "$ZUBECLAIM_SECRETS_DIR"
@@ -17,8 +20,8 @@ new_password() {
 new_password postgres-admin.password
 new_password postgres-app.password
 
-if [ -z "$(docker ps -q --filter name='^zubeclaim-postgres$')" ] && ss -ltnH 'sport = :5433' | grep -q .; then
-  echo "Port 5433 is already used by another program. Nothing was changed." >&2
+if [ -z "$(docker ps -q --filter name='^zubeclaim-postgres$')" ] && ss -ltnH "sport = :$ZUBECLAIM_DB_PORT" | grep -q .; then
+  echo "Port $ZUBECLAIM_DB_PORT is already used by another program. Nothing was changed." >&2
   exit 1
 fi
 
@@ -43,10 +46,10 @@ REVOKE ALL ON SCHEMA public FROM PUBLIC;
 SQL
 
 save_setting() { # user-secrets ID, database
-  printf '{"ConnectionStrings:ZubeClaim":"Host=127.0.0.1;Port=5433;Database=%s;Username=zubeclaim_app;Password=%s"}' \
-    "$2" "$app_password" | dotnet user-secrets set --id "$1" >/dev/null
+  printf '{"ConnectionStrings:ZubeClaim":"Host=127.0.0.1;Port=%s;Database=%s;Username=zubeclaim_app;Password=%s"}' \
+    "$ZUBECLAIM_DB_PORT" "$2" "$app_password" | dotnet user-secrets set --id "$1" >/dev/null
 }
 save_setting ZubeClaim-AI-Local-Development zubeclaim
 save_setting ZubeClaim-AI-Local-Tests zubeclaim_test
 
-echo "Local database is ready on 127.0.0.1:5433. No password was displayed."
+echo "Local database is ready on 127.0.0.1:$ZUBECLAIM_DB_PORT. No password was displayed."

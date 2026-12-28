@@ -7,7 +7,7 @@ services:
     container_name: zubeclaim-postgres
     image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
     ports:
-      - "127.0.0.1:5433:5432" # this computer only
+      - "127.0.0.1:${ZUBECLAIM_DB_PORT:?Use scripts/setup-local-db.sh}:5432" # this computer only
     environment:
       POSTGRES_DB: zubeclaim
       POSTGRES_USER: zubeclaim_admin # setup only; the API is refused this account
