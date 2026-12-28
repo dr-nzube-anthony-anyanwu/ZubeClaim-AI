@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../ZubeClaim.Application/ZubeClaim.Application.csproj" />
+    <ProjectReference Include="../ZubeClaim.Domain/ZubeClaim.Domain.csproj" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+</Project>

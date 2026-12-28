@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>ZubeClaim-AI-Local-Development</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ZubeClaim.Application/ZubeClaim.Application.csproj" />
+    <ProjectReference Include="../ZubeClaim.Infrastructure/ZubeClaim.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

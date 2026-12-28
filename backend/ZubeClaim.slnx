@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZubeClaim.Domain/ZubeClaim.Domain.csproj" />
+    <Project Path="src/ZubeClaim.Application/ZubeClaim.Application.csproj" />
+    <Project Path="src/ZubeClaim.Infrastructure/ZubeClaim.Infrastructure.csproj" />
+    <Project Path="src/ZubeClaim.Api/ZubeClaim.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZubeClaim.Tests/ZubeClaim.Tests.csproj" />
+  </Folder>
+</Solution>
