@@ -1,0 +1,147 @@
+# Implementation roadmap (source of truth)
+
+Version 1.0 | Sequential phase gates. Each phase may span multiple sessions. No phase is automatically approved. Read CLAUDE.md, this file and CLAUDE-CODE-PROMPTS.md every session.
+
+## Protocol
+Before work: read status, prerequisites and listed documents; inventory current repo and uncommitted changes; propose a small plan and tests. Work only within the authorized phase. Update PHASE-STATUS.md after actual implementation and evidence. Stop at phase boundary for owner review. If a gate fails or tools unavailable, mark BLOCKED; do not hide failure or advance. Decisions outside scope need an ADR and owner approval. Security gates apply in every phase, not only phase 10.
+
+## Phase 00 — Environment readiness
+**Read:** 06-TECH-STACK, 09-SECURITY-ARCHITECTURE, 19-DEPLOYMENT (in docs/, add .md).
+
+**Scope:** Inspect OS support, SSD and disk, existing tool versions; propose supported install commands and repo location. Ask before installing or modifying OS, drives or credentials. No app code. Record local setup and version choices.
+
+**Verification:** dotnet --info; node --version; python --version; git --version; optional docker version. Record actual commands and output summaries.
+
+**Exit gate (revised; approved by owner 28 December 2026).** All must pass. Status: accepted 28 December 2026; detailed evidence is kept locally.
+- G1 Supported OS: Ubuntu version is on Microsoft's .NET 10 list.
+- G2 Workspace is in the Ubuntu file system and matched its verified backup when copied.
+- G3 Local backup verified by test extraction and hashes.
+- G4 Second backup kept off the laptop and test-opened.
+- G5 At least 20 GB free on C: after installs.
+- G6 .NET 10 SDK, Node 24, Git and Gitleaks run in Ubuntu.
+- G7 A temporary .NET project builds and runs outside the repository.
+- G8 Docker works from Ubuntu and existing resources are preserved.
+- G9 VS Code and Claude Code open the Ubuntu workspace.
+- G10 Package sources are reachable from Ubuntu.
+- G11 Secure configuration: no secrets in the project; no use of AWS or Azure credentials.
+- G12 Project ports are free.
+
+Additional owner requirements:
+- A1 The Windows host continues to receive appropriate security updates.
+- A2 Secret scans use redacted output.
+- A3 Diagnostic and evidence documents are reviewed for sensitive information before any GitHub upload.
+- A4 All existing project data, credentials and Docker resources are preserved.
+
+Recovery of the external SSD (D:) is a separate workstream and not part of this gate.
+
+**Dependency:** Owner approval to start.
+
+## Phase 01 — Repository and secure foundation
+**Read:** 05-SYSTEM-ARCHITECTURE, 06-TECH-STACK, 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 12-DEVSECOPS, 18-TESTING-STRATEGY (in docs/, add .md).
+
+**Scope:** Scaffold .NET solution (Api, Application, Domain, Infrastructure, Tests), Next.js shell, test layout, secure config, .gitignore, health endpoints, ProblemDetails, logging/redaction, CI secret/dependency scans, local DB profile. Create first ADR, baseline threat register. No business features yet.
+
+**Verification:** dotnet restore/build/test; npm ci/lint/typecheck/build; gitleaks; dependency scans. Record actual commands and output summaries.
+
+**Exit gate:** Repeatable local build, anonymous protected test endpoint denied, secure config/secret scan, health observed, all docs synced.
+
+**Dependency:** Phase 00 accepted by owner.
+
+## Phase 02 — Identity, organizations and tenant isolation
+**Read:** 03-USER-ROLES, 07-DATABASE-DESIGN, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 11-DATA-PRIVACY, 18-TESTING-STRATEGY (in docs/, add .md).
+
+**Scope:** Implement ASP.NET Identity, invitation, verified org membership, role policies, privileged MFA and session revocation, resource-based checks, DB role separation and RLS. Add fake organizations and role fixtures. Test browser same-origin cookie + CSRF. Do not implement custom mobile JWT.
+
+**Verification:** dotnet test including real Postgres integration; auth/CSRF rate-limit and tenant tests. Record actual commands and output summaries.
+
+**Exit gate:** FR-01/02; two providers/insurers and member isolation including pooled DB context; no self-promotion, no global admin raw data access.
+
+**Dependency:** Phase 01 accepted by owner.
+
+## Phase 03 — Insurance catalog, contracts and eligibility
+**Read:** 02-PRD, 03-USER-ROLES, 04-CLAIMS-LIFECYCLE, 07-DATABASE-DESIGN, 08-API-SPECIFICATION (in docs/, add .md).
+
+**Scope:** Implement insurer plans/published versions, tariffs, benefit rules, provider network contracts, synthetic enrollments and eligibility checks using service date. Create versioned deterministic rule evaluator and seed fixtures. Minimize eligible response.
+
+**Verification:** dotnet test; migration rehearsal; contract and date boundary tests. Record actual commands and output summaries.
+
+**Exit gate:** FR-03/04/05; expired and unmatched coverage fail/unknown; authorized access scoped; published versions immutable.
+
+**Dependency:** Phase 02 accepted by owner.
+
+## Phase 04 — Claims workflow and document security
+**Read:** 04-CLAIMS-LIFECYCLE, 07-DATABASE-DESIGN, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 18-TESTING-STRATEGY (in docs/, add .md).
+
+**Scope:** Implement draft, item totals, quarantine upload/scan/download, immutable submission and idempotency, insurer review queue, information request, resubmission, decisions, appeals and audit. Add concurrency-safe benefit reservations and document safe handling; no AI dependency.
+
+**Verification:** dotnet test; upload and object-access tests; concurrent submit/approval tests. Record actual commands and output summaries.
+
+**Exit gate:** FR-06/07/08/10; invalid transitions blocked, decimal amounts reconcile, scanner failure denies download, claim revisions preserved.
+
+**Dependency:** Phase 03 accepted by owner.
+
+## Phase 05 — Simulated settlement and reconciliation
+**Read:** 03-USER-ROLES, 04-CLAIMS-LIFECYCLE, 07-DATABASE-DESIGN, 08-API-SPECIFICATION, 10-THREAT-MODEL (in docs/, add .md).
+
+**Scope:** Implement separate preparation and authorization, simulated payment reference, append-only ledger, retry reconciliation and reversal. Add transaction and unique idempotency constraints, audit. Never add real payment provider.
+
+**Verification:** dotnet test; duplicate/replay/concurrent settlement and ledger reconciliation tests. Record actual commands and output summaries.
+
+**Exit gate:** FR-09; reviewer cannot self-authorize, no duplicate payment, no real funds; ledger balances and audit verified.
+
+**Dependency:** Phase 04 accepted by owner.
+
+## Phase 06 — Web portals and complete manual workflow
+**Read:** 02-PRD, 03-USER-ROLES, 08-API-SPECIFICATION, 17-UI-UX-DESIGN, 18-TESTING-STRATEGY (in docs/, add .md).
+
+**Scope:** Build original Next.js responsive landing, login, provider, insurer, member and command screens. Connect actual API with typed client, safe cookie proxy/same origin and CSRF, real loading/error states. Add role-scoped dashboards and E2E using synthetic accounts.
+
+**Verification:** npm lint/typecheck/build; Playwright end-to-end; dotnet test. Record actual commands and output summaries.
+
+**Exit gate:** FR-13 basic dashboards/14/15; one end-to-end manual scenario works, unauthorized navigation and API denied; no mock UI presented as live.
+
+**Dependency:** Phase 05 accepted by owner.
+
+## Phase 07 — Document intelligence and fraud-risk ML
+**Read:** 13-AGENTIC-AI-ARCHITECTURE, 14-FRAUD-RISK-ENGINE, 15-AI-EVALUATION, 16-SYNTHETIC-DATA (in docs/, add .md).
+
+**Scope:** Generate deterministic dataset and synthetic PDFs, build sandboxed Tesseract/pypdf extraction, scoped internal Python FastAPI scoring, rules baseline and model experiment. Use versioned model artifacts, explain flags, add metrics and local test adapter. Keep manual review usable.
+
+**Verification:** pytest; schema/contract tests; reproducible training/eval command; .NET integration tests. Record actual commands and output summaries.
+
+**Exit gate:** FR-11 extraction/12; held-out synthetic results documented, no fabricated evidence or real PII, no AI decisions.
+
+**Dependency:** Phase 06 accepted by owner.
+
+## Phase 08 — Agentic orchestration and analytics
+**Read:** 09-SECURITY-ARCHITECTURE, 13-AGENTIC-AI-ARCHITECTURE, 15-AI-EVALUATION (in docs/, add .md).
+
+**Scope:** Verify SDK docs and make small OpenRouter-compatible adapter proof using fake model first; build explicit workflow for eight agents, durable outbox/jobs, allowlisted tools, budget/time/call limits, failure handling, safe analytics query registry, evidence UI and redacted traces. Live calls only with owner approval and synthetic data.
+
+**Verification:** dotnet test; pytest; prompt-injection/tenant/budget/failure tests; held-out evaluation. Record actual commands and output summaries.
+
+**Exit gate:** FR-11/12/13; no agent can approve/pay, invalid evidence rejected, manual path works on outage, costs and metrics reported honestly.
+
+**Dependency:** Phase 07 accepted by owner.
+
+## Phase 09 — Android mobile client
+**Read:** 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN (in docs/, add .md).
+
+**Scope:** Verify MAUI SDK and Android setup on supported OS; choose approved OIDC provider with Authorization Code + PKCE, no homemade tokens. Implement member coverage and claim status; optionally provider draft/upload if gated. Native OS secure storage, no plaintext sensitive cache. Use physical phone over trusted local debug workflow, scrcpy for demo. If auth not ready, stop and propose options.
+
+**Verification:** dotnet build Android target; mobile auth/role tests; physical-device smoke test. Record actual commands and output summaries.
+
+**Exit gate:** FR-16; real API success, unauthorized access denied, logout clears sensitive state; report if device build not verified.
+
+**Dependency:** Phase 08 accepted by owner.
+
+## Phase 10 — Release hardening and portfolio evidence
+**Read:** 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 11-DATA-PRIVACY, 12-DEVSECOPS, 15-AI-EVALUATION, 18-TESTING-STRATEGY, 19-DEPLOYMENT (in docs/, add .md).
+
+**Scope:** Run complete suites and vulnerability reviews, test backup/restore, audit events, accessibility, performance and AI eval. Prepare reproducible seed and showcase script, architecture diagram and honest case study. If user approves, deploy synthetic-only demo to permitted hosting after verifying quotas and persistence; otherwise record locally.
+
+**Verification:** full test matrix; ZAP baseline authorized staging; Gitleaks/Trivy/Semgrep; restore drill; smoke tests. Record actual commands and output summaries.
+
+**Exit gate:** All P0 gates satisfied; unresolved critical/high exploitable findings block release; signed owner decision on remaining risks; no live data, no real payment, no claims of compliance.
+
+**Dependency:** Phase 09 accepted by owner.

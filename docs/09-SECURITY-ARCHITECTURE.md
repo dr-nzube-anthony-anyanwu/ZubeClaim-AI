@@ -1,0 +1,16 @@
+# Security architecture
+
+ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
+
+## Mandatory controls before adding business features
+Default-deny policies, MFA for privileged roles, verified invitations, lockout/rate limits, secure password hashing via Identity, session expiration/revocation, same-origin secure HttpOnly SameSite cookies with CSRF defense. Mobile OIDC + PKCE and OS secure storage; no password grant/custom JWT issuer. TLS in deployed systems, strict origins, CSP/HSTS when HTTPS, no secrets in client bundle. Server-side validation, parameterized queries, DTO allowlists, object authorization on every action.
+## Data protection
+Private file storage outside webroot, quarantine uploads; magic bytes, allowlisted formats, size/page limits (initial 10 MiB/50 pages), random keys, scanner unavailable => pending/blocked; sandbox OCR/PDF parsing under resource limits; signed short-lived download or authorization proxy, no public links. Encrypt storage/backups on supported infrastructure, protect keys; don't claim encryption if not implemented. Mask logs; audit reads/exports and state transitions. Audit append-only app role, restricted read; hash-chain/checkpoint external anchoring optional, do not claim tamper-proof.
+## Service and AI security
+Service identity, private network, allowed egress, timeouts, secret rotation, constrained job scopes; no tools with unrestricted SQL or shell, no approval/settlement tools. Validate findings, treat uploaded content as untrusted, redact/minimize before external requests; fail closed if privacy or budget requirements not met. 
+## Delivery gates
+Map controls to OWASP ASVS and API Security Top 10; review threat model per phase. Test cross-provider/insurer/member reads/writes and indirect paths (documents, exports, jobs, analytics). Verify with negative tests and scanner reports. Critical/high exploitable findings block release; exceptions require owner review, mitigation and expiration; never silently suppress.
+## References
+- https://owasp.org/www-project-application-security-verification-standard/
+- https://owasp.org/API-Security/
+- https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based

@@ -1,0 +1,30 @@
+# Product requirements document
+
+ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
+
+## Release scope and priorities
+| ID | Priority | Requirement | Acceptance |
+|---|---|---|---|
+| FR-01 | P0 | Organization onboarding and staff invitation | Admin creates provider/insurer; invite restricted to assigned org |
+| FR-02 | P0 | Login, logout, verification, MFA for privileged users | Session revocable; privileged access requires MFA |
+| FR-03 | P0 | Insurance plans, versions, tariff rules, enrollment | Effective dates immutable once used; coverage check reproducible |
+| FR-04 | P0 | Provider network and permitted plan relationships | Uncontracted provider cannot submit or inspect insurer data |
+| FR-05 | P0 | Eligibility verification | Authorized provider receives only minimum necessary coverage result |
+| FR-06 | P0 | Claim draft, items, attachments, submission | Validated total and immutable submitted revision; receipt |
+| FR-07 | P0 | Review queue and assignment | Insurer sees claims addressed to it; review decision requires reason |
+| FR-08 | P0 | Requests for information, resubmission, appeals | Versioned history; prior decisions preserved |
+| FR-09 | P0 | Simulated settlement and reconciliation | Approver distinct from reviewer where required; duplicate payment prevented |
+| FR-10 | P0 | Audit and notification | Events for access and mutation; no sensitive payload in notification |
+| FR-11 | P1 | AI extraction and an auditable workflow | Schema-validated evidence, human correction, provider failure fallback |
+| FR-12 | P1 | Risk scoring and explainable flags | Model version and reasons; no automatic denial |
+| FR-13 | P1 | Dashboard and scoped conversational analytics | Server-enforced tenant and aggregation rules |
+| FR-14 | P1 | Member self-service | Only own claims and enrollment; no other member data |
+| FR-15 | P1 | Platform operations dashboard | Metadata by default, audited break-glass for permitted exceptional cases |
+| FR-16 | P2 | Android app | Member coverage/status and provider draft/upload with same API controls |
+
+## Workflows and edge cases
+Expired coverage, network mismatch, exhausted limit, missing item evidence, duplicate submission, partial approval, information requested, revised claim, appeal, concurrent adjudication, settlement failure/retry and reversal. A human reviewer may deny for configured policy reasons only, with explanation and appeal pathway. No automatic denial based on fraud flags.
+## Non-functional requirements (design targets, not results)
+NFR-01 deny-by-default authorization; NFR-02 no production secrets in repo; NFR-03 accessible keyboard/contrast and mobile responsive; NFR-04 p95 under 500 ms for simple seeded local reads excluding cold starts/AI, measure and report hardware; NFR-05 asynchronous extraction with visible status; NFR-06 idempotent writes and backup restore drill; NFR-07 log correlation and redaction; NFR-08 use free tiers within approved terms and quotas.
+## MVP demonstration
+Create fictional insurer and two providers, enroll member, check eligibility, submit a claim, view human review, request more information, approve eligible amount, simulate settlement, and show rejected cross-tenant request and audit evidence. AI and mobile added only after core works.

@@ -1,0 +1,105 @@
+# Architecture decision records
+| ADR | Status | Decision | Rationale / trade-off |
+|---|---|---|---|
+| 001 | Approved by owner, 28 December 2026 | .NET 10 modular monolith | Enterprise C# learning; avoid service sprawl |
+| 002 | Approved by owner, 28 December 2026 | PostgreSQL + optional pgvector | One durable store, lowers cost; scope queries carefully |
+| 003 | Approved by owner, 28 December 2026 | Next.js single multi-role web | Familiar stack; requires strict backend resource policies |
+| 004 | Proposed; decide in Phase 08 | Explicit AI workflow with provider adapter | Observable bounded agents; validate SDK/model support at phase 08 |
+| 005 | Proposed; decide in Phase 07 | Python for OCR/ML only | Use familiar ML ecosystem; internal service adds operational overhead |
+| 006 | Approved by owner, 28 December 2026 | Synthetic data, simulated settlements | Privacy and financial safety; cannot establish real-world effectiveness |
+| 007 | Proposed; decide in Phase 09 | Android MAUI first | C# learning and physical Android testing; secure OIDC prerequisite |
+| 008 | Approved by owner, 28 December 2026 | Local-first, no K8s | Limited development hardware and prior deployment friction |
+| 009 | Approved by owner, 28 December 2026 | Same-origin web cookie and antiforgery | Avoid browser token persistence; mobile OIDC provider selected later |
+| 010 | Approved by owner, 28 December 2026 | Develop in Ubuntu 22.04 on WSL 2, repository in the Linux file system | .NET 10 supported there; uses local disk space. Details below |
+| 011 | Approved by owner, 28 December 2026 | Default deny before sign-in exists | Proves anonymous refusal in Phase 01; Phase 02 replaces the reject-all scheme |
+| 012 | Approved by owner, 28 December 2026 | Dependency policy: exact pins, lock files, enforced audits | Safer updates; needs regular review |
+| 013 | Approved by owner, 28 December 2026 | Restricted local database login; secrets outside the project | Least privilege from the start; roles expand in Phase 02 |
+## ADR-010: WSL development environment and repository location
+- **Date and status:** 28 December 2026. Approved.
+- **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
+- **Decision:** Build, test and run ZubeClaim AI in Ubuntu 22.04 on WSL 2. Keep the working repository at `~/projects/ZubeClaim-AI`. Use VS Code through its WSL extension and run Claude Code inside Ubuntu.
+- **Alternatives:** .NET directly on Windows (simpler, unsupported); repository on a mounted Windows drive (slower file access); a dev container (possible later, uses more disk); new hardware (cost).
+- **Security and privacy:** Linux file permissions apply. Windows programs can still read WSL files, so this is not a security boundary. ZubeClaim must not use any AWS or Azure credentials on the development computer. Bind services to loopback; synthetic data only.
+- **Cost and licensing:** No charge for the tools. Docker Desktop is free only within its size and revenue limits; owner to confirm.
+- **Migration:** Back up first, copy rather than move, compare checksums, keep the original until the owner accepts the copy.
+- **Rollback:** Return to the original folder or the backup. Removing the Ubuntu distribution deletes everything in it, so never do that without a verified backup.
+- **Tests:** `dotnet --info`, `node --version`, `git --version` and `docker version` pass in Ubuntu; VS Code and Claude Code open the repository there; file checksums match.
+- **Risks:** Ubuntu and Docker share disk and memory. Phase 09 Android tooling needs a separate check. Ubuntu 22.04 standard support ends in 2027, so plan a move to a newer LTS.
+- **Owner approval:** Approved by Dr. Anthony Anyanwu, 28 December 2026.
+# Approved decision details
+Approved by Dr. Anthony Anyanwu, 28 December 2026.
+
+## ADR-001: .NET 10 modular monolith
+- **Context:** One developer, modest hardware, and a goal of learning enterprise C#.
+- **Decision:** One deployable ASP.NET Core application with four projects: Domain, Application, Infrastructure and Api. Dependencies point inward: Domain depends on nothing; Application on Domain; Infrastructure on Application and Domain; Api on Application and Infrastructure. Features are folders inside these projects.
+- **Alternatives:** Microservices (more deployment, network and security work for no current benefit); one single project (nothing would enforce the boundaries).
+- **Security:** One place to enforce authorization. An automated test fails the build if a project breaks the dependency rules.
+- **Cost and licensing:** Free; .NET is MIT licensed. .NET 10 is supported until 14 November 2028.
+- **Rollback:** Clear boundaries allow a module to be split out later.
+
+## ADR-002: PostgreSQL as the only data store, pgvector later
+- **Context:** Claims need transactions, constraints and row-level security.
+- **Decision:** PostgreSQL 17, using the official Debian "bookworm" image pinned by digest. pgvector is not installed now. If Phase 08 needs it, a separate ADR will cover changing to a pgvector image.
+- **Alternatives:** The Alpine image (smaller, but later moving to the Debian-based pgvector image can change text sorting and require index rebuilds); SQL Server (licensing); separate queue and vector services (more to run).
+- **Security:** The application's database role never owns tables, is not a superuser and cannot bypass row-level security. Migrations use another role.
+- **Cost and licensing:** Free; PostgreSQL licence.
+- **Rollback:** Dump and restore. Major version changes need a tested restore.
+
+## ADR-003: One Next.js web application for all roles
+- **Context:** Providers, insurers, members and operators need different screens but share components.
+- **Decision:** One Next.js and TypeScript application. It holds no business rules and makes no authorization decisions.
+- **Alternatives:** One application per role (duplicated work); Blazor (all C#, but not the blueprint choice).
+- **Security:** Hiding a screen is not access control; the API checks every request. Only settings that are safe to publish may use the `NEXT_PUBLIC_` prefix, and a test checks the built files.
+- **Cost and licensing:** Free; MIT.
+- **Rollback:** The API does not depend on the frontend, so it can be replaced.
+
+## ADR-006: Synthetic data and simulated settlements only
+- **Decision:** All records are generated and fictional. No real patients, members, providers, tariffs or identifiers. No payment provider is connected; settlement references are simulated.
+- **Alternatives:** Anonymized real data (re-identification and legal risk); a payment sandbox (unnecessary exposure).
+- **Security and privacy:** Removes the most serious privacy harm, but does not replace security controls.
+- **Limits:** Results cannot show real-world accuracy, savings or regulatory compliance.
+- **Rollback:** Any use of real data needs a new ADR plus legal, privacy and security review.
+
+## ADR-008: Local-first, no Kubernetes
+- **Context:** Limited development memory, shared by Ubuntu and Docker.
+- **Decision:** Run the API and frontend directly in Ubuntu and only PostgreSQL in Docker Compose. Everything listens on the loopback address. No Kubernetes, message broker or always-on monitoring.
+- **Alternatives:** Everything in containers (slower to build and debug here); Kubernetes (unneeded).
+- **Security:** Nothing is reachable from the network. Compose uses its own project name, network and volume so other projects are untouched.
+- **Cost and licensing:** Free. The owner confirmed on 28 December 2026 that they qualify for Docker Desktop's free use.
+- **Rollback:** Containers for the API and frontend can be added later.
+
+## ADR-009: Same-origin web session cookie with antiforgery
+- **Context:** Tokens stored in a browser can be stolen by injected scripts.
+- **Decision:** From Phase 02, ASP.NET Core Identity issues a Secure, HttpOnly, SameSite cookie. Changes also need an antiforgery token. The browser talks only to the web origin, which forwards `/api` to the API. No cross-origin (CORS) access is enabled.
+- **Clarification:** Ports 3000 and 8080 are different origins, so forwarding through the web origin is what makes this same-origin during development.
+- **Alternatives:** Tokens in browser storage (theft risk); a custom JWT issuer (easy to get wrong; prohibited by the security architecture).
+- **Phase 01 effect:** Only the default-deny rule is built. No sign-in, cookie or forwarding of user requests exists yet.
+- **Mobile:** Remains undecided until Phase 09 (ADR-007).
+- **Rollback:** Sign-in can change without changing business modules, because they rely only on authorization policies.
+
+## ADR-011: Default deny before sign-in exists
+- **Context:** Phase 01 must prove that anonymous access is refused, but user accounts arrive in Phase 02.
+- **Decision:** A fallback authorization policy requires a signed-in user on every endpoint that does not say otherwise. Phase 01 registers a "reject all" authentication scheme that never signs anyone in and answers 401. Only `/health/live` and `/health/ready` are public, and a test holds that exact list.
+- **Test users:** A fake authentication scheme exists only in the test project, to prove that 200 and 403 work. It is not compiled into the API.
+- **Alternatives:** Mark each endpoint as protected (one forgotten attribute exposes data); start Identity early (outside this phase).
+- **Consequence:** Unknown addresses may also answer 401 instead of 404. This reveals less, and will be tested.
+- **Rollback:** Phase 02 replaces the reject-all scheme with Identity. The fallback policy stays.
+
+## ADR-012: Dependency policy
+- **Decision:** Exact versions, lock files, one NuGet source, and as few packages as possible. .NET packages stay on the 10.x line. Prefer built-in .NET features.
+- **Compatibility pins:** TypeScript 6.0.3, not 7.x, and ESLint 9.39.5, not 10.x, because the plugins used by Next.js's lint package do not accept the newer versions.
+- **Install scripts:** npm install scripts are off by default and allowed one by one after review.
+- **Scanners:** Trivy and Semgrep are pinned and checked by SHA-256. Trivy had a supply-chain compromise in March 2026 (GHSA-69fq-xp46-6x23). The Trivy GitHub Action will not be used; CI will download a pinned, checked binary.
+- **Licences:** Permissive licences preferred. Anything else is listed and reviewed.
+- **Rollback:** Every version change is its own commit.
+
+## ADR-013: Local database access and secrets
+- **Decision:** The PostgreSQL administrator account is used only for setup. The API uses `zubeclaim_app`, which can connect but is not a superuser and cannot create tables, roles or databases, or bypass row security.
+- **Phase 02:** Adds the schema owner and migration role, table permissions and row-level security, as the roadmap requires. Phase 01 has no tables.
+- **Secrets:** Random passwords are generated on this laptop into `~/.config/zubeclaim-ai`, outside the project, with owner-only access and without being displayed. The API reads its password from .NET user-secrets. These are not encrypted on disk, so they are for local synthetic data only.
+- **Tests:** A separate `zubeclaim_test` database in the same container. Tests never touch the development database.
+- **Alternatives:** The administrator account for everything (one flaw would expose everything); passwords in the Compose file (would reach Git).
+- **Rollback:** The container and volume belong only to ZubeClaim. Deleting them still needs owner approval.
+
+## New ADR template
+ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

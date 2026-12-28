@@ -1,0 +1,17 @@
+# Roles and permissions
+
+ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
+
+| Role | Scope | Allowed | Prohibited |
+|---|---|---|---|
+| Platform owner/operator | Platform metadata | Organizations, operational metrics, account suspension, configuration | Routine patient browsing, arbitrary adjudication |
+| Provider admin | Own provider | Staff invitations, provider profile, own aggregate reports | Other provider records |
+| Provider clinician/claims clerk | Own provider + active relationship | Eligibility, drafts, documents, submit, respond | Insurer decisions, settlement |
+| Insurer admin | Own insurer | Plan versions, network, assignments, enrollments | Other insurer records |
+| Claims reviewer | Assigned insurer and claim permission | Review evidence, request info, recommend or approve under policy | Pay own claim; edit submitted evidence |
+| Settlement officer | Own insurer, approved claims | Prepare/authorize simulated settlement, reconcile | Alter decision or amount without correction flow |
+| Member | Own verified enrollment/person | Coverage, own claim status, appeal | Other member data or staff tools |
+| Auditor | Explicitly granted scoped read | Audit events and masked evidence | Mutations, bulk unrestricted export |
+| AI service | Per-job capability | Read allowed snapshots, write AI findings only | Claim approval, payment, identity/admin changes |
+
+A user can hold memberships in multiple organizations. Set active organization only after server verifies membership. Authorization checks consider membership, permitted role, resource ownership, insurer/provider relationship, action and claim state; URL ids and token claims alone are insufficient. Auditor and platform exceptional access require purpose, time limit, approval and audit. Never use UI visibility as security. Test every permission with a second provider and second insurer.

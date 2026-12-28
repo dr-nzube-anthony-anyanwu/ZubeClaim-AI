@@ -1,0 +1,21 @@
+# Approved technology stack
+
+ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Backend | .NET 10 LTS/C#, ASP.NET Core, EF Core/Npgsql | Check current patches, compatible provider versions |
+| Frontend | Next.js/TypeScript/Tailwind/shadcn/ui | Pin supported Node LTS and lockfiles |
+| DB | PostgreSQL, optional pgvector | Native local or container; managed Neon for synthetic demo only |
+| Auth | ASP.NET Core Identity | Same-origin web cookie; mobile standard OIDC provider, Authorization Code + PKCE; defer mobile if unresolved |
+| AI | Microsoft Agent Framework through adapter, Microsoft.Extensions.AI or equivalent OpenAI-compatible HTTP adapter | Validate exact packages and OpenRouter capabilities, never fabricate SDK APIs |
+| ML/OCR | Python, FastAPI, scikit-learn, SHAP, Tesseract, pypdf | Verify licensing and OCR isolation; use Python venv |
+| Storage | Local private directory abstraction then S3-compatible if necessary | No public bucket |
+| Testing | xUnit, PostgreSQL integration tests, pytest, Playwright | Use local/test DB, never production |
+| Security | Gitleaks, Trivy, Semgrep CE, OWASP ZAP, ClamAV | Check latest supported versions/terms |
+| Ops | GitHub Actions, Docker Engine/Compose or native, OpenTelemetry | Avoid always-on monitoring stack on 16GB laptop |
+| Mobile | .NET MAUI Android-first | macOS build host needed for iOS |
+## Cost and licensing policy
+Existing Claude Code and OpenRouter account; no mandatory paid SaaS, no Ollama, no paid SMS or real money services. Prefer permissive licenses; review transitive license report and commercial terms (including Docker Desktop if used). Any new paid dependency or credit spend needs owner approval. Pin versions after verification, record in ADR, use lock files. Free tiers can change; see deployment guide. 
+## Workstation
+`~/projects/ZubeClaim-AI` in Ubuntu 22.04 on WSL 2, on the internal drive (ADR-010). Windows 10 edition/support check before installing .NET 10 and Docker; upgrade to supported OS or use supported Linux environment if necessary. Keep source and database backup separate. No production credentials or patient data.

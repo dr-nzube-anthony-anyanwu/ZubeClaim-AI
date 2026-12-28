@@ -1,0 +1,18 @@
+# Claims lifecycle and rules
+
+ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
+
+## State machine
+Draft -> Submitted -> UnderReview -> NeedsInformation -> Resubmitted -> UnderReview.
+UnderReview -> Approved | PartiallyApproved | Denied.
+Denied/PartiallyApproved -> AppealPending -> UnderReview (new decision revision).
+Approved/PartiallyApproved -> SettlementPending -> Settled (simulated).
+SettlementPending -> SettlementFailed -> SettlementPending (authorized retry).
+Draft -> Cancelled; other cancellation/reversal is a separately authorized compensating event, not deletion.
+Only insurer review staff may record decisions; required reason codes and notes. Each transition stores actor, UTC time, from/to, version, reason and correlation id. Validate expected revision for concurrency; reject invalid transitions with 409. Claim content immutable after submission, amendments create revisions. An appeal does not erase history.
+## Deterministic rules
+Evaluate plan effective as of service date, enrollment, contract, benefit coverage, tariff, authorized units, waiting periods if configured, and prior usage. Rule result PASS/FAIL/UNKNOWN with rule version and evidence. Missing data -> manual review, never infer coverage. Use decimal and NGN currency, explicit rounding to 2 places, never float. Allowed amount bounded by submitted item, contractual tariff and remaining applicable benefit; copay rules versioned and configurable, no invented Nigerian tariff. Reserve benefits on approval transactionally and release on reversal. Separate submitted, approved, member share and insurer payable. Handle competing approvals with DB constraints/locking.
+## Settlement
+Immutable decision amount; two distinct roles for preparation and approval; unique idempotency key by settlement obligation. Ledger entries append-only, correction by reversal; simulated payment reference and reconciliation record. Never move real money. Retry after status lookup; never duplicate a settlement on uncertain response.
+## Example (fictional)
+Claim NGN 20,000; allowed tariff NGN 15,000; configured member copay 10% of allowed = NGN 1,500; insurer payable NGN 13,500; NGN 5,000 disallowed subject to documented contract, not automatically member liability. Reviewer confirms and records reasons. This is test data, not a real policy.

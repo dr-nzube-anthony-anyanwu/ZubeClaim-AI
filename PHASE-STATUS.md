@@ -1,0 +1,29 @@
+# Phase status
+Phase 00 is ACCEPTED. Phase 01 implementation is authorized and in progress. Phase 02 is not authorized.
+| Phase | Status | Evidence | Owner approval |
+|---|---|---|---|
+| 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
+| 01 Repository and secure foundation | IN_PROGRESS | [Plan](evidence/phase-01/implementation-plan.md) | Implementation authorized by the owner, 28 December 2026 |
+| 02 Identity, organizations and tenant isolation | NOT_STARTED | — | — |
+| 03 Insurance catalog, contracts and eligibility | NOT_STARTED | — | — |
+| 04 Claims workflow and document security | NOT_STARTED | — | — |
+| 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
+| 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
+| 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
+| 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
+| 09 Android mobile client | NOT_STARTED | — | — |
+| 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
+## Status vocabulary
+NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or IN_PROGRESS.
+## Phase 00 summary
+All entries are dated 28 December 2026. The complete history is kept locally in `evidence/phase-00/`, which is not committed because it describes the owner's computer.
+
+1. First readiness check: BLOCKED. A supported OS, the .NET 10 SDK and a verified backup were missing.
+2. Verified backups made; project moved to Ubuntu on WSL 2 with matching hashes; ADR-010 approved.
+3. Owner approved the revised exit gate, G1 to G12 and A1 to A4.
+4. Owner installed the tools and made a tested, encrypted off-device backup.
+5. Final check: G1 to G12 and A1 to A4 PASS. **Accepted by Dr. Anthony Anyanwu.**
+
+## Phase 01 log
+- 28 December 2026: planning authorized, then implementation authorized with decisions D1 to D7. ADRs 001, 002, 003, 006, 008, 009, 011, 012 and 013 approved; 004, 005 and 007 deferred to their phases.
+- Owner's added requirements: a database outage must fail readiness without crashing the API, while missing required configuration must be reported separately; vulnerability checks must enforce the gate; no remote repository without separate authorization.

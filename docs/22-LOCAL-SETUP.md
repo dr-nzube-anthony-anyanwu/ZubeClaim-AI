@@ -1,0 +1,89 @@
+# Local setup: Ubuntu on WSL 2
+
+Run these yourself: `sudo` asks for your Ubuntu password, which should never be shared with Claude. Run one block at a time and stop if anything fails. These versions were installed and verified on 28 December 2026.
+
+Open Ubuntu from the Start menu ("Ubuntu 22.04"), or run `wsl -d Ubuntu-22.04` in PowerShell.
+
+## 1. System packages (administrator)
+```bash
+sudo apt-get update
+sudo apt-get upgrade
+sudo apt-get install -y ca-certificates curl git unzip xz-utils build-essential python3-venv
+```
+
+## 2. .NET 10 SDK (administrator)
+Uses the Ubuntu .NET backports source named in Microsoft's instructions. Version found: 10.0.116.
+```bash
+sudo add-apt-repository ppa:dotnet/backports
+sudo apt-get update
+sudo apt-get install -y dotnet-sdk-10.0
+dotnet --info
+```
+
+## 3. Node.js 24 LTS (last line needs administrator)
+`sha256sum` must print `OK`; otherwise nothing is installed.
+```bash
+cd "$(mktemp -d)"
+curl -fsSLO https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+echo "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17  node-v24.24.0-linux-x64.tar.xz" | sha256sum -c - \
+  && sudo tar -C /usr/local --strip-components=1 --no-same-owner -xJf node-v24.24.0-linux-x64.tar.xz
+hash -r; which node npm; node --version; npm --version
+```
+Both paths should start with `/usr/local/bin`, not `/mnt/c`.
+
+## 4. Gitleaks 8.30.1 (last line needs administrator)
+```bash
+cd "$(mktemp -d)"
+curl -fsSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c - \
+  && tar -xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks && sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+gitleaks version
+```
+
+## 5. Git identity (no administrator)
+Your GitHub no-reply address keeps your personal email out of commits.
+```bash
+git config --global user.name "YOUR NAME"
+git config --global init.defaultBranch main
+```
+Then, inside the repository, set the no-reply address and turn on the commit check:
+```bash
+cd ~/projects/ZubeClaim-AI
+git config --local user.email "ID+USERNAME@users.noreply.github.com"
+git config --local core.hooksPath scripts/git-hooks
+```
+
+## 6. Docker Desktop integration (in Windows)
+1. In Docker Desktop, open **Settings > Resources > WSL Integration**.
+2. Turn on **Ubuntu-22.04** and select **Apply**.
+3. In a new Ubuntu window, run `docker version`.
+
+Do not install Docker Engine inside Ubuntu, and do not use Docker's clean-up, prune or reset options.
+
+## 7. VS Code and Claude Code
+Claude Code, using Anthropic's installer (no administrator):
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+Open a new Ubuntu window, then:
+```bash
+cd ~/projects/ZubeClaim-AI
+claude --version
+code .
+```
+The VS Code window should show **WSL: Ubuntu-22.04** at the bottom left. In Extensions, install **Claude Code** (Anthropic) and **C#** (`ms-dotnettools.csharp`) in WSL. C# Dev Kit is optional and has its own licence terms.
+
+ZubeClaim does not need cloud credentials: do not run `aws` or `az` for this project or let any tool read cloud credential folders.
+
+## 8. Final checks
+```bash
+cd ~/projects/ZubeClaim-AI
+dotnet --info; node --version; npm --version; python3 --version; git --version
+gitleaks version; docker version; claude --version
+gitleaks dir --redact .
+df -h /mnt/c
+
+# Temporary build test, outside the project
+T=$(mktemp -d) && dotnet new console -o "$T/hello" && dotnet run --project "$T/hello"
+```
+The last command should print `Hello, World!`. Then ask Claude to rerun and record the Phase 00 checks.

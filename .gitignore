@@ -1,0 +1,36 @@
+# Local-only configuration / credentials
+.env
+.env.*
+!.env.example
+**/secrets/
+*.pem
+*.pfx
+*.key
+*.p12
+*.kdbx
+*.zip
+*.7z
+*.db
+*.sqlite*
+*.sql.gz
+**/bin/
+**/obj/
+**/TestResults/
+**/node_modules/
+**/.next/
+**/out/
+**/coverage/
+**/.venv/
+**/__pycache__/
+*.tsbuildinfo
+*.user
+*.suo
+.DS_Store
+# Keep raw local diagnostic reports out of Git; review existing evidence before staging.
+evidence/phase-00/
+evidence/**/private/
+evidence/**/raw/
+starter-kit/
+*.log
+*.sarif
+/artifacts/
