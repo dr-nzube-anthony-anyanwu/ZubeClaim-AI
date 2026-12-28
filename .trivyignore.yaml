@@ -1,0 +1,128 @@
+# Exceptions to the image scan. Each needs a reason and an expiry date, and the owner reviews them (docs/12).
+# After the date, the finding fails the scan again.
+#
+# All entries below: gosu, a helper in the official PostgreSQL image that drops administrator rights once
+# at startup and then exits. It was built with an older Go version. Its compiled code was inspected on
+# 28 December 2026: the affected parts (TLS, certificates, HTTP, URL, XML, HTML, mail, MIME, DNS, os.Root)
+# are not in the program, and it handles no network data. Next step: remove these when the image is rebuilt.
+vulnerabilities:
+  - id: CVE-2025-61726
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2025-61729
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2025-68121
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-111943
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-25679
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-27145
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-32280
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-32281
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-32283
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-33811
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-33814
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-33818
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-39820
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-39821
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-39822
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-39836
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-42499
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-42504
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-56853
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-56858
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-56859
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-56860
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-56862
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-78667
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-78669
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-97031
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-97044
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-97048
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-97049
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
+  - id: CVE-2026-97053
+    paths: ["usr/local/bin/gosu"]
+    expired_at: 2027-03-31
+    statement: "Affected Go package is not in gosu; no network input"
