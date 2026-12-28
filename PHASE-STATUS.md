@@ -42,6 +42,8 @@ Next: the owner authorizes Phase 02 planning. Implementation needs a separate ap
 
 - 28 December 2026: **Phase 02 accepted by Dr. Anthony Anyanwu** in the Claude Code session. The owner also created a GitHub repository and authorized pushing this project to it.
 
+- 28 December 2026: the owner was told the GitHub repository is public and chose to keep it public for now. The pre-upload review (A3) was repeated on the full history: no secrets, private reports or details of other projects found. The review must be repeated before later pushes.
+
 Carried forward: password and lost-phone reset (TR-21), leaked-password checks (TR-02), and a click-through of the signed-in pages in a real browser.
 
 Next: the owner authorizes Phase 03 planning.
