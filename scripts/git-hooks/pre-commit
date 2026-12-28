@@ -11,7 +11,7 @@ for ident in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
 done
 
 private=$(git diff --cached --name-only --diff-filter=ACMR |
-  grep -E '^(starter-kit/|evidence/phase-00/)|(^|/)(private|raw|secrets)/|(^|/)\.env($|\.)|\.(pem|pfx|p12|key|kdbx|7z|zip)$' |
+  grep -E '^(starter-kit/|evidence/phase-00/)|(^|/)(private|raw|secrets|\.next|node_modules)/|(^|/)\.env($|\.)|\.(pem|pfx|p12|key|kdbx|7z|zip)$' |
   grep -vE '(^|/)\.env\.example$' || true)
 if [ -n "$private" ]; then
   echo "Commit refused: these files must stay local:" >&2

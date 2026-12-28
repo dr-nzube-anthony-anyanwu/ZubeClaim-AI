@@ -24,7 +24,7 @@ check() { # name, command...
 
 has_history() { git rev-parse --verify --quiet HEAD >/dev/null; }
 
-check "Secrets in files" gitleaks dir --redact=100 --no-banner --no-color .
+check "Secrets in files" gitleaks dir --config scripts/gitleaks-files.toml --redact=100 --no-banner --no-color .
 if has_history; then
   check "Secrets in Git history" gitleaks git --redact=100 --no-banner --no-color .
 else

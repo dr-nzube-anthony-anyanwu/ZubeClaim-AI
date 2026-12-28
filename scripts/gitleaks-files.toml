@@ -1,0 +1,9 @@
+# Used only by the file scan in scan.sh. The commit check and history scan use the full default rules.
+title = "ZubeClaim file scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated folders, never committed. Next.js writes random per-build keys here."
+paths = ['''(^|/)frontend/\.next/''', '''(^|/)node_modules/''', '''(^|/)backend/.+/(bin|obj)/''']
