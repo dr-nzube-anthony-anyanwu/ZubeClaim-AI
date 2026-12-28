@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1 --port 3071",
+    "dev": "node server.mjs --dev --hostname 127.0.0.1 --port 3071",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 --port 3071",
+    "start": "node server.mjs --hostname 127.0.0.1 --port 3071",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",

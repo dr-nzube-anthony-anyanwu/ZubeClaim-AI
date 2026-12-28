@@ -1,0 +1,48 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+
+export function Field({ label, name, hint, ...input }:
+  { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input name={name} required aria-describedby={hint ? `${name}-hint` : undefined} {...input} />
+      {hint && <small id={`${name}-hint`}>{hint}</small>}
+    </label>
+  );
+}
+
+/** Shows progress and problems the same way everywhere. */
+export function Form({ button, onSend, children }:
+  { button: string; onSend: (values: Record<string, string>) => Promise<string | void>; children: ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; good: boolean } | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, String(value)]));
+    setBusy(true);
+    setMessage(null);
+    try {
+      const done = await onSend(values);
+      if (done) {
+        form.reset();
+        setMessage({ text: done, good: true });
+      }
+    } catch (error) {
+      setMessage({ text: error instanceof Error ? error.message : "Something went wrong.", good: false });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      {children}
+      <button type="submit" disabled={busy}>{busy ? "Please wait" : button}</button>
+      <p role="status" className={message?.good ? "good" : "problem"}>{message?.text}</p>
+    </form>
+  );
+}

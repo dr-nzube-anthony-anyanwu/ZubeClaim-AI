@@ -9,7 +9,13 @@ using ZubeClaim.Api.Observability;
 using ZubeClaim.Api.Security;
 using ZubeClaim.Infrastructure;
 
-var builder = WebApplication.CreateBuilder(args);
+// Settings are always read from beside the program. Started from another folder, .NET would otherwise find no
+// settings file and quietly use its own defaults for the port, allowed hosts and logging.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options => options.UseUtcTimestamp = true);
@@ -77,10 +83,13 @@ try
     // Check settings before the host starts, or .NET would log a full stack trace first.
     app.Services.GetRequiredService<IStartupValidator>().Validate();
 }
-catch (OptionsValidationException ex)
+catch (Exception ex) when (ex is OptionsValidationException ||
+    ex is AggregateException { InnerExceptions: var all } && all.All(inner => inner is OptionsValidationException))
 {
-    // Missing or invalid required settings: stop with a clear, safe message.
-    var problems = string.Join(" ", ex.Failures);
+    // Missing or invalid required settings: stop with a clear, safe message. One problem arrives as a single
+    // exception, several arrive together.
+    var failures = ex is AggregateException several ? several.InnerExceptions : [ex];
+    var problems = string.Join(" ", failures.Cast<OptionsValidationException>().SelectMany(failure => failure.Failures));
     StartupLog.InvalidConfiguration(app.Logger, problems);
     return 1;
 }

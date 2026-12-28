@@ -23,3 +23,20 @@ h1 span { color:var(--violet); }
 footer { padding:30px 0; color:#64748b; font-size:14px; }
 a:focus-visible { outline:3px solid var(--violet); outline-offset:5px; }
 @media(max-width:700px) { .shell { padding:0 20px; } .features { grid-template-columns:1fr; } .hero { padding:60px 0 40px; } .brand {font-size:17px;} .status {font-size:11px;} }
+.panel-page { max-width:760px; padding:48px 0; }
+.page-title { font-size:36px; letter-spacing:-.02em; margin:0 0 24px; }
+.panel { background:white; border:1px solid #dce1eb; border-radius:16px; padding:26px; margin-bottom:20px; line-height:1.6; }
+.panel h2 { font-size:20px; margin:0 0 10px; } .panel h3 { font-size:16px; margin:22px 0 8px; }
+.form { display:grid; gap:16px; max-width:420px; }
+.field { display:grid; gap:6px; font-weight:600; } .field small { font-weight:400; color:#475569; }
+.field input, .field select { font:inherit; font-weight:400; padding:10px 12px; border:1px solid #64748b; border-radius:8px; background:white; color:var(--navy); }
+button { font:inherit; font-weight:600; padding:10px 18px; border:0; border-radius:8px; background:var(--violet); color:white; cursor:pointer; justify-self:start; }
+button:disabled { opacity:.6; cursor:wait; }
+button.quiet { background:white; color:var(--navy); border:1px solid #64748b; }
+button.link { background:none; color:var(--violet); padding:0; text-decoration:underline; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--violet); outline-offset:2px; }
+.problem { color:#b42318; } .good { color:var(--teal); } .problem:empty, .good:empty { display:none; }
+.table { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid #dce1eb; }
+.codes { columns:2; list-style:none; padding:0; } .secret { font-size:18px; letter-spacing:.05em; overflow-wrap:anywhere; }
+.hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.panel-page a:not(.brand) { color:var(--violet); text-decoration:underline; }

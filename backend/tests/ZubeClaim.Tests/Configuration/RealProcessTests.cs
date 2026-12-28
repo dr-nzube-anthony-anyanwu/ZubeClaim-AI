@@ -50,6 +50,20 @@ public sealed class RealProcessTests
     }
 
     [Fact]
+    public async Task Settings_file_is_used_even_when_started_from_another_folder()
+    {
+        await using var api = ApiProcess.Start(ApiFactory.UnreachableDatabase);
+        await api.WaitUntilLiveAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/health/live");
+        request.Headers.Host = "attacker.example";
+
+        using var response = await api.Client.SendAsync(request, Cancel);
+
+        // The list of allowed host names exists only in appsettings.json.
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Api_listens_only_on_this_computer()
     {
         await using var api = ApiProcess.Start(ApiFactory.UnreachableDatabase);
