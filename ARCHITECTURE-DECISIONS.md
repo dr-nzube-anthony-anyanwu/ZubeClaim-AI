@@ -18,6 +18,8 @@
 | 015 | Follows the plan approved 28 December 2026 | One HTTPS front door that forwards /api | Same-origin cookies; small custom server to maintain |
 | 016 | Follows the plan approved 28 December 2026 | Organization separation in the API and the database | Two independent layers; every query needs an identity |
 | 017 | Follows the plan approved 28 December 2026 | Server-side sessions and encrypted sign-in keys | Instant sign-out and role changes; one more database read per request |
+| 018 | Follows the plan approved 28 December 2026 | Coverage rules: fixed versions, exact money, answers of yes, no or unknown | Explainable and repeatable; corrections need a new version |
+| 019 | Follows the plan approved 28 December 2026 | Eligibility through one narrow database function; guarded sign-in reset | Clinics cannot browse members; some people cannot be reset by their administrator |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -135,6 +137,22 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Passwords:** at least 14 characters, no forced symbols, PBKDF2 with 210,000 rounds, lockout for 15 minutes after 5 failures.
 - **No public registration,** so the ready-made Identity endpoints are not used; the same Identity library is.
 - **If the certificate is lost:** everyone is signed out and must set up two-step sign-in again.
+
+## ADR-018: Coverage rules
+- **Decision:** The rules are plain C# in `CoverageEvaluator`, with no database, clock or randomness. The same facts always give the same answer, and each answer stores the rule version.
+- **Three answers:** covered, not covered, unknown. Missing information is always unknown, never a guess.
+- **Published is final.** A published plan version cannot be changed by anyone, including the account that owns the tables. Overlapping dates for versions, contracts and enrollments are refused by the database, even when two people save at once.
+- **Money:** `decimal` in C#, `numeric(19,2)` in the database, text in JSON. Only the member's share is rounded; the insurer pays the remainder, so the parts always equal the price.
+- **Dates:** whole days, first and last included, using the calendar date in Nigeria. A renewal without a gap does not restart a waiting period.
+- **Not yet:** the yearly limit is stored but not checked, because there are no claims to count until Phase 04.
+- **Rollback:** publish a corrected version; past answers keep their rule version.
+
+## ADR-019: Narrow access for clinics, and sign-in reset
+- **Decision:** A clinic cannot read members, enrollments, plans or prices. One database function answers for one person, named by member number and date of birth, and only while a contract is active.
+- **Guessing:** a wrong number and a wrong birth date give the same answer. After 10 unconfirmed people in 15 minutes the clinic must wait, even with the right details.
+- **What a clinic sees:** the outcome, the reason, the plan's name and the member's share.
+- **Sign-in reset:** an administrator can start it, but the link goes to the person, works once and lasts one hour. It is refused for anyone who also belongs to another organization or is an insured member. Otherwise one administrator could take over an account that reaches someone else's data.
+- **Limit:** a busy clinic with many typing mistakes may have to wait 15 minutes.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

@@ -26,4 +26,8 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-18 | One organization reads or changes another's data | API checks plus database rules | `SeparationTests`, `RowSecurityTests` | Tested | Account names and emails have no database-level separation |
 | TR-19 | Another website acts through a signed-in browser | Anti-forgery token on every change, strict cookies | `RequestForgeryTests` | Tested | None known |
 | TR-20 | Stolen or reused invitation | 256-bit secret, only its hash stored, one use, 3 days, tied to one email | `SeparationTests` | Tested | Invitation files are readable by anyone using this Ubuntu account |
-| TR-21 | Lost password or phone locks a person out | Recovery codes | None | Open | No password reset or administrator reset yet; needs email or an approved procedure |
+| TR-21 | Lost password or phone locks a person out | Recovery codes; administrators can reset their own staff | `SignInResetTests` | Partly solved | An organization's only administrator, and anyone who belongs to several organizations, still cannot be reset |
+| TR-22 | A clinic searches for insured people | Number and birth date both needed, same answer for both mistakes, limit on failures, active contract required | `EligibilityTests`, `CoverageSeparationTests` | Tested | A clinic with a contract can still confirm someone whose details it already has |
+| TR-23 | Plan or price changed after publishing | Database refuses it for every account | `CoverageSeparationTests` | Tested | The PostgreSQL administrator could still remove the rule |
+| TR-24 | Administrator takes over an account that reaches another organization | Reset refused, and checked again when the link is used | `SignInResetTests` | Tested | None known |
+| TR-25 | Wrong coverage answer | Pure rules, date and money tests, "unknown" when information is missing | `CoverageRuleTests` | Tested | Yearly limits are not checked until Phase 04 |

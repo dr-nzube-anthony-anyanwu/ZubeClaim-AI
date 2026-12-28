@@ -1,25 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Field, Form } from "../../components/form";
-import { get, rolesFor, send, type InsuredMember, type Me, type Organization, type Staff } from "../../lib/api-client";
+import { State, useList } from "../../components/list";
+import { rolesFor, send, type InsuredMember, type Me, type Organization, type Staff } from "../../lib/api-client";
 import { words } from "./account";
-
-function useList<T>(path: string) {
-  const [items, setItems] = useState<T[] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const load = useCallback(() => {
-    get<T[]>(path).then(setItems, (error: unknown) => setProblem(error instanceof Error ? error.message : "Something went wrong."));
-  }, [path]);
-  useEffect(load, [load]);
-  return { items, problem, load };
-}
-
-function State({ items, problem }: { items: unknown[] | null; problem: string | null }) {
-  if (problem) return <p role="alert" className="problem">{problem}</p>;
-  if (!items) return <p role="status">Loading</p>;
-  return items.length === 0 ? <p>Nothing here yet.</p> : null;
-}
 
 export function StaffPanel({ organization }: { organization: NonNullable<Me["organization"]> }) {
   const base = `/organizations/${organization.id}`;
@@ -31,6 +16,16 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
     try {
       await send("PATCH", `${base}/staff/${person.id}`, { role: person.role, status: person.status, ...update });
       load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Something went wrong.");
+    }
+  }
+
+  async function reset(person: Staff) {
+    if (!window.confirm(`Reset sign-in for ${person.displayName}? They will need a new password and must set up two-step sign-in again.`)) return;
+    try {
+      await send("POST", `${base}/staff/${person.id}/reset-sign-in`);
+      setMessage(`A reset link was sent to ${person.email}. While testing, it is in your private outbox folder.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
     }
@@ -48,11 +43,13 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
               <td>{person.displayName}</td><td>{person.email}</td><td>{words(person.role)}</td>
               <td><button type="button" className="quiet"
                 onClick={() => change(person, { status: person.status === "Active" ? "Suspended" : "Active" })}>
-                {person.status === "Active" ? "Suspend" : "Restore"}<span className="hidden"> {person.displayName}</span></button></td>
+                {person.status === "Active" ? "Suspend" : "Restore"}<span className="hidden"> {person.displayName}</span></button>{" "}
+                {person.status === "Active" && <button type="button" className="quiet" onClick={() => reset(person)}>
+                  Reset sign-in<span className="hidden"> for {person.displayName}</span></button>}</td>
             </tr>))}</tbody>
         </table></div>
       )}
-      <p role="status" className="problem">{message}</p>
+      <p role="status">{message}</p>
       <h3>Invite someone</h3>
       <Form button="Send invitation" onSend={async ({ email, role }) => {
         await send("POST", `${base}/invitations`, { email, role });

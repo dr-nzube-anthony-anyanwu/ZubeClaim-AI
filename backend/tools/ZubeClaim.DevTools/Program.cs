@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
@@ -78,4 +79,35 @@ async Task SeedAsync(string outbox)
     }
 
     await database.SaveChangesAsync();
+    await SeedCoverageAsync(now);
+}
+
+// One published plan, one contract and one enrolled member, so coverage can be tried straight away.
+async Task SeedCoverageAsync(DateTimeOffset now)
+{
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    if (await database.Plans.AnyAsync(p => p.InsurerId == insurer.Id))
+    {
+        return;
+    }
+
+    var clinic = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Eye Clinic");
+    var member = await database.InsuredMembers.OrderBy(m => m.MemberNumber).FirstAsync(m => m.InsurerId == insurer.Id);
+    var today = BusinessCalendar.Today(now);
+    var plan = InsurancePlan.Create(insurer.Id, "ZC-Fictional Silver", now);
+    var version = PlanVersion.Draft(plan, 1, today.AddDays(-180), today.AddDays(365), 500_000m, now);
+    database.AddRange(plan, version);
+    await database.SaveChangesAsync();
+    database.AddRange(
+        PlanService.Create(version, "CONSULT", "Eye consultation", true, 15_000m, 10m, 0, now),
+        PlanService.Create(version, "CATARACT", "Cataract surgery", true, 350_000m, 20m, 270, now),
+        PlanService.Create(version, "COSMETIC", "Cosmetic lenses", false, 60_000m, 0m, 0, now));
+    await database.SaveChangesAsync();
+    version.Publish(3, now);
+    await database.SaveChangesAsync();
+    database.AddRange(
+        ProviderContract.Create(insurer.Id, clinic.Id, today.AddDays(-180), null, now),
+        Enrollment.Create(insurer.Id, member.Id, version, today.AddDays(-90), today.AddDays(270), now));
+    await database.SaveChangesAsync();
+    Console.WriteLine($"Try coverage with member {member.MemberNumber}, born {member.DateOfBirth:yyyy-MM-dd}, service CONSULT.");
 }

@@ -23,5 +23,7 @@ Base /api/v1, JSON, OpenAPI generated, bearer token for native clients or secure
 | GET /analytics/summary; POST /analytics/questions | scoped role | Allowlisted metrics, no arbitrary SQL |
 | GET /audit/events | authorized auditor | Scoped, redacted and paginated |
 Use RFC-style ProblemDetails, 400 invalid, 401 unauthenticated, 403 forbidden or 404 to avoid existence leakage, 409 concurrency/state conflict, 422 business validation (consistent documented choice), 429 rate limited, 503 dependency unavailable. Never leak stack traces. Idempotency key scoped to actor org/operation, hash normalized request; replay same response, reject differing payload. ETag/If-Match or explicit version. 
+## Built so far
+Sign-in and organizations (Phase 02); plans, versions, services, contracts, members, enrollments and eligibility checks (Phase 03). Money is a decimal string with a currency. A conflict such as overlapping dates answers 409; a broken business rule answers 422 with an explanation. A clinic without a contract gets 404.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Field, Form } from "../../components/form";
 import { ApiError, get, send, type Me } from "../../lib/api-client";
 import { InsuredMembers, Organizations, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
@@ -47,6 +48,9 @@ export function Account() {
         <button type="button" onClick={() => signOut("/auth/sign-out")}>Sign out</button>{" "}
         <button type="button" className="quiet" onClick={() => signOut("/auth/sign-out-everywhere")}>Sign out on all devices</button>
       </div>
+      {me.organization && me.organization.type !== "Platform" && !me.mustSetUpTwoSteps && (
+        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link></p>
+      )}
       {!me.twoStepsEnabled && <TwoSteps required={me.mustSetUpTwoSteps} onDone={load} />}
       {me.organization && !me.mustSetUpTwoSteps && (
         <div key={me.organization.id}>
@@ -55,6 +59,16 @@ export function Account() {
           {me.organization.type === "Insurer" && <InsuredMembers />}
         </div>
       )}
+      <div className="panel">
+        <h2>Change your password</h2>
+        <Form button="Change password" onSend={async ({ currentPassword, newPassword }) => {
+          await send("POST", "/auth/change-password", { currentPassword, newPassword });
+          return "Password changed. Your other devices were signed out.";
+        }}>
+          <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" />
+          <Field label="New password" name="newPassword" type="password" autoComplete="new-password" minLength={14} hint="At least 14 characters." />
+        </Form>
+      </div>
     </>
   );
 }
