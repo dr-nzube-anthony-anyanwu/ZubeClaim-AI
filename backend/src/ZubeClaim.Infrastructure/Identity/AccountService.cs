@@ -262,6 +262,70 @@ public sealed class AccountService(
             : null);
     }
 
+    /// <summary>
+    /// Finishes a reset: new password, two-step sign-in off until it is set up again, every session ended.
+    /// Null means the link is not valid; otherwise a list of password problems, empty when it worked.
+    /// </summary>
+    public async Task<IReadOnlyList<string>?> FinishResetAsync(string token, string newPassword, CancellationToken cancellationToken)
+    {
+        var hash = InvitationTokens.Hash(token);
+        if (await FindResetAsync(hash, cancellationToken) is not { } target)
+        {
+            return null;
+        }
+
+        var user = await RequireUserAsync(target.UserId);
+        foreach (var validator in users.PasswordValidators)
+        {
+            var result = await validator.ValidateAsync(users, user, newPassword);
+            if (!result.Succeeded)
+            {
+                return Problems(result);
+            }
+        }
+
+        // Use up the link first. If anything later fails, a new link is needed, which is the safe direction.
+        DateTimeOffset? now = clock.GetUtcNow();
+        var used = await transactions.RunAsync(null, null, async context =>
+        {
+            var changed = await context.SignInResets.Where(r => r.TokenHash == hash && r.UsedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(r => r.UsedAt, now), cancellationToken);
+            audit.Add("account.sign_in_reset", null, null, target.UserId);
+            await context.SaveChangesAsync(cancellationToken);
+            return changed == 1;
+        }, cancellationToken, hash);
+        if (!used)
+        {
+            return null;
+        }
+
+        await EndSessionsAsync(user.Id, null, cancellationToken);
+        Require(await users.RemovePasswordAsync(user));
+        Require(await users.AddPasswordAsync(user, newPassword));
+        Require(await users.SetTwoFactorEnabledAsync(user, false));
+        Require(await users.ResetAuthenticatorKeyAsync(user));
+        Require(await users.SetLockoutEndDateAsync(user, null));
+        Require(await users.ResetAccessFailedCountAsync(user));
+        await EndSessionsAsync(user.Id, null, cancellationToken);
+        return [];
+    }
+
+    // The database confirms the link and, again at this moment, that the reset is still allowed.
+    private Task<ResetTarget?> FindResetAsync(byte[] hash, CancellationToken cancellationToken) =>
+        transactions.RunAsync(null, null, context => context.Database
+            .SqlQuery<ResetTarget>($"SELECT id AS \"Id\", user_id AS \"UserId\" FROM app.reset_target()")
+            .SingleOrDefaultAsync(cancellationToken), cancellationToken, hash);
+
+    private static void Require(IdentityResult result)
+    {
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException("The account could not be updated.");
+        }
+    }
+
+    private sealed record ResetTarget(Guid Id, Guid UserId);
+
     private async Task<bool> UseCodeAsync(ApplicationUser user, string code)
     {
         var digits = code.Replace(" ", string.Empty, StringComparison.Ordinal);

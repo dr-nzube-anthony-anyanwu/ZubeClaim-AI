@@ -1,0 +1,121 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using Microsoft.AspNetCore.Http.HttpResults;
+using ZubeClaim.Api.Security;
+using ZubeClaim.Application.Coverage;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Coverage;
+
+namespace ZubeClaim.Api.Endpoints;
+
+// Money travels as text ("15000.00"). JSON numbers can lose kobo in some programs.
+public sealed record NameRequest([property: Required, StringLength(120, MinimumLength = 2)] string Name);
+public sealed record VersionRequest(
+    DateOnly StartsOn, DateOnly EndsOn,
+    [property: Required, RegularExpression(Money.Pattern)] string AnnualLimit);
+public sealed record PlanServiceRequest(
+    [property: Required, StringLength(30)] string Code,
+    [property: Required, StringLength(200)] string Description,
+    bool IsCovered,
+    [property: Required, RegularExpression(Money.Pattern)] string Price,
+    [property: Range(0, 100)] decimal MemberPercent,
+    [property: Range(0, 730)] int WaitingDays);
+public sealed record ContractRequest(Guid ProviderId, DateOnly StartsOn, DateOnly? EndsOn);
+public sealed record EndRequest(DateOnly EndsOn);
+public sealed record MemberRequest(
+    [property: Required, StringLength(30)] string MemberNumber,
+    [property: Required, StringLength(100)] string DisplayName,
+    DateOnly DateOfBirth);
+public sealed record EnrollmentRequest(Guid MemberId, Guid PlanVersionId, DateOnly StartsOn, DateOnly EndsOn);
+public sealed record EligibilityRequest(
+    Guid InsurerId,
+    [property: Required, StringLength(30)] string MemberNumber,
+    DateOnly DateOfBirth, DateOnly ServiceDate,
+    [property: Required, StringLength(30)] string ServiceCode);
+
+public sealed record CreatedResponse(Guid Id);
+public sealed record PlanResponse(Guid Id, string Name, IReadOnlyList<PlanVersionResponse> Versions);
+public sealed record PlanVersionResponse(Guid Id, int Number, PlanVersionStatus Status, DateOnly StartsOn, DateOnly EndsOn,
+    string AnnualLimit, IReadOnlyList<PlanServiceResponse> Services);
+public sealed record PlanServiceResponse(
+    Guid Id, string Code, string Description, bool IsCovered, string Price, decimal MemberPercent, int WaitingDays);
+public sealed record EligibilityResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
+    string? MemberShare, string Currency, DateTimeOffset ValidUntil);
+
+public static class Money
+{
+    public const string Pattern = @"^\d{1,13}(\.\d{1,2})?$";
+
+    public static decimal Read(string text) => decimal.Parse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+    public static string Write(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
+}
+
+public sealed class CoverageEndpoints : IEndpointModule
+{
+    public void Map(IEndpointRouteBuilder endpoints)
+    {
+        var read = endpoints.MapGroup("/api/v1").RequireAuthorization(Policies.InsurerStaff);
+        read.MapGet("/plans", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            TypedResults.Ok((await service.ListPlansAsync(actors.Current!, cancel)).Select(Describe)));
+        read.MapGet("/enrollments", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            TypedResults.Ok(await service.ListEnrollmentsAsync(actors.Current!, cancel)));
+
+        var manage = endpoints.MapGroup("/api/v1").RequireAuthorization(Policies.InsurerAdministrator);
+        manage.MapPost("/plans", async (NameRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.CreatePlanAsync(actors.Current!, request.Name, cancel)));
+        manage.MapPost("/plans/{id:guid}/versions", async (Guid id, VersionRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.AddVersionAsync(actors.Current!, id, request.StartsOn, request.EndsOn, Money.Read(request.AnnualLimit), cancel)));
+        manage.MapPost("/plan-versions/{id:guid}/services", async (Guid id, PlanServiceRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.AddServiceAsync(actors.Current!, id, new NewPlanService(request.Code, request.Description,
+                request.IsCovered, Money.Read(request.Price), request.MemberPercent, request.WaitingDays), cancel)));
+        manage.MapDelete("/plan-versions/{id:guid}/services/{serviceId:guid}", async (Guid id, Guid serviceId, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Done(await service.RemoveServiceAsync(actors.Current!, id, serviceId, cancel)));
+        manage.MapPost("/plan-versions/{id:guid}/publish", async (Guid id, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Done(await service.PublishAsync(actors.Current!, id, cancel)));
+        manage.MapGet("/providers", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            TypedResults.Ok(await service.ListProvidersAsync(actors.Current!, cancel)));
+        manage.MapPost("/contracts", async (ContractRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.CreateContractAsync(actors.Current!, request.ProviderId, request.StartsOn, request.EndsOn, cancel)));
+        manage.MapPatch("/contracts/{id:guid}", async (Guid id, EndRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Done(await service.EndContractAsync(actors.Current!, id, request.EndsOn, cancel)));
+        manage.MapPost("/insured-members", async (MemberRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.AddMemberAsync(actors.Current!, request.MemberNumber, request.DisplayName, request.DateOfBirth, cancel)));
+        manage.MapPost("/enrollments", async (EnrollmentRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Created(await service.EnrollAsync(actors.Current!, request.MemberId, request.PlanVersionId, request.StartsOn, request.EndsOn, cancel)));
+        manage.MapPatch("/enrollments/{id:guid}", async (Guid id, EndRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Done(await service.EndEnrollmentAsync(actors.Current!, id, request.EndsOn, cancel)));
+
+        endpoints.MapGet("/api/v1/contracts", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            TypedResults.Ok(await service.ListContractsAsync(actors.Current!, cancel))).RequireAuthorization(Policies.InsurerOrProviderStaff);
+
+        var provider = endpoints.MapGroup("/api/v1/eligibility").RequireAuthorization(Policies.ProviderStaff);
+        provider.MapGet("/insurers", async (IActorAccessor actors, IEligibilityService service, CancellationToken cancel) =>
+            TypedResults.Ok(await service.ListInsurersAsync(actors.Current!, cancel)));
+        provider.MapPost("/checks", CheckAsync);
+    }
+
+    private static async Task<Results<Ok<EligibilityResponse>, NotFound, StatusCodeHttpResult>> CheckAsync(
+        EligibilityRequest request, IActorAccessor actors, IEligibilityService service, CancellationToken cancel)
+    {
+        var result = await service.CheckAsync(actors.Current!, new EligibilityQuestion(
+            request.InsurerId, request.MemberNumber, request.DateOfBirth, request.ServiceDate, request.ServiceCode), cancel);
+        return result.Status switch
+        {
+            EligibilityStatus.Answered => TypedResults.Ok(new EligibilityResponse(result.Answer!.CheckId, result.Answer.Outcome,
+                result.Answer.Reason, result.Answer.PlanName,
+                result.Answer.MemberShare is { } share ? Money.Write(share) : null, Naira.Currency, result.Answer.ValidUntil)),
+            EligibilityStatus.NoContract => TypedResults.NotFound(),
+            _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
+        };
+    }
+
+    private static PlanResponse Describe(PlanView plan) => new(plan.Id, plan.Name,
+        [.. plan.Versions.Select(v => new PlanVersionResponse(v.Id, v.Number, v.Status, v.StartsOn, v.EndsOn, Money.Write(v.AnnualLimit),
+            [.. v.Services.Select(s => new PlanServiceResponse(
+                s.Id, s.Code, s.Description, s.IsCovered, Money.Write(s.Price), s.MemberPercent, s.WaitingDays))]))]);
+
+    private static Results<Created<CreatedResponse>, NotFound> Created(Guid? id) =>
+        id is { } value ? TypedResults.Created((string?)null, new CreatedResponse(value)) : TypedResults.NotFound();
+
+    private static Results<NoContent, NotFound> Done(bool done) => done ? TypedResults.NoContent() : TypedResults.NotFound();
+}

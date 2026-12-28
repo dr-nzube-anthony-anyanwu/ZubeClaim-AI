@@ -7,7 +7,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Coverage;
 using ZubeClaim.Application.Organizations;
+using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Identity;
 using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
@@ -24,6 +26,8 @@ public static class DependencyInjection
         services.AddOptions<InvitationOptions>().BindConfiguration("Invitations");
         services.AddSingleton<IInvitationDelivery, FileInvitationDelivery>();
         services.AddScoped<IOrganizationService, OrganizationService>();
+        services.AddScoped<ICoverageService, CoverageService>();
+        services.AddScoped<IEligibilityService, EligibilityService>();
         return services;
     }
 

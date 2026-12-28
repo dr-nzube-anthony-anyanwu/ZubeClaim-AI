@@ -24,6 +24,9 @@ public sealed record AcceptInvitationRequest(
     [property: Required, StringLength(100)] string Token,
     [property: StringLength(100, MinimumLength = 2)] string? DisplayName,
     [property: StringLength(128)] string? Password);
+public sealed record FinishResetRequest(
+    [property: Required, StringLength(100)] string Token,
+    [property: Required, StringLength(128)] string NewPassword);
 public sealed record SwitchOrganizationRequest(Guid OrganizationId);
 
 public sealed record CsrfResponse(string Token);
@@ -43,6 +46,7 @@ public sealed class AccountEndpoints : IEndpointModule
         auth.MapGet("/csrf", GetToken).AllowAnonymous();
         auth.MapPost("/sign-in", SignInAsync).AllowAnonymous().RequireRateLimiting(RateLimits.Credentials);
         auth.MapPost("/accept-invitation", AcceptAsync).AllowAnonymous().RequireRateLimiting(RateLimits.Credentials);
+        auth.MapPost("/finish-reset", FinishResetAsync).AllowAnonymous().RequireRateLimiting(RateLimits.Credentials);
         auth.MapPost("/sign-out", (IActorAccessor actors, AccountService accounts, HttpContext context) =>
             SignOutAsync(actors, accounts, context, everywhere: false));
         auth.MapPost("/sign-out-everywhere", (IActorAccessor actors, AccountService accounts, HttpContext context) =>
@@ -107,6 +111,15 @@ public sealed class AccountEndpoints : IEndpointModule
                 return TypedResults.NotFound();
         }
     }
+
+    private static async Task<Results<NoContent, ValidationProblem, NotFound>> FinishResetAsync(
+        FinishResetRequest request, AccountService accounts, CancellationToken cancellationToken) =>
+        await accounts.FinishResetAsync(request.Token, request.NewPassword, cancellationToken) switch
+        {
+            null => TypedResults.NotFound(),
+            { Count: 0 } => TypedResults.NoContent(),
+            var problems => Problem("newPassword", [.. problems]),
+        };
 
     private static async Task<NoContent> SignOutAsync(
         IActorAccessor actors, AccountService accounts, HttpContext context, bool everywhere)

@@ -1,0 +1,63 @@
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Coverage;
+
+namespace ZubeClaim.Application.Coverage;
+
+public sealed record PlanView(Guid Id, string Name, IReadOnlyList<PlanVersionView> Versions);
+public sealed record PlanVersionView(
+    Guid Id, int Number, PlanVersionStatus Status, DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit,
+    IReadOnlyList<PlanServiceView> Services);
+public sealed record PlanServiceView(
+    Guid Id, string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+public sealed record NewPlanService(
+    string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+public sealed record PartnerView(Guid Id, string Name);
+public sealed record ContractView(Guid Id, Guid PartnerId, string PartnerName, DateOnly StartsOn, DateOnly? EndsOn);
+public sealed record EnrollmentView(Guid Id, Guid MemberId, string PlanName, int VersionNumber, DateOnly StartsOn, DateOnly EndsOn);
+
+/// <summary>What an insurer manages. Every method works only inside the actor's own insurer.</summary>
+public interface ICoverageService
+{
+    Task<IReadOnlyList<PlanView>> ListPlansAsync(Actor actor, CancellationToken cancellationToken);
+    Task<Guid> CreatePlanAsync(Actor actor, string name, CancellationToken cancellationToken);
+    Task<Guid?> AddVersionAsync(Actor actor, Guid planId, DateOnly startsOn, DateOnly endsOn, decimal annualLimit, CancellationToken cancellationToken);
+    Task<Guid?> AddServiceAsync(Actor actor, Guid versionId, NewPlanService service, CancellationToken cancellationToken);
+    Task<bool> RemoveServiceAsync(Actor actor, Guid versionId, Guid serviceId, CancellationToken cancellationToken);
+    Task<bool> PublishAsync(Actor actor, Guid versionId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PartnerView>> ListProvidersAsync(Actor actor, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ContractView>> ListContractsAsync(Actor actor, CancellationToken cancellationToken);
+    Task<Guid?> CreateContractAsync(Actor actor, Guid providerId, DateOnly startsOn, DateOnly? endsOn, CancellationToken cancellationToken);
+    Task<bool> EndContractAsync(Actor actor, Guid contractId, DateOnly endsOn, CancellationToken cancellationToken);
+    Task<Guid> AddMemberAsync(Actor actor, string memberNumber, string displayName, DateOnly dateOfBirth, CancellationToken cancellationToken);
+    Task<IReadOnlyList<EnrollmentView>> ListEnrollmentsAsync(Actor actor, CancellationToken cancellationToken);
+    Task<Guid?> EnrollAsync(Actor actor, Guid memberId, Guid versionId, DateOnly startsOn, DateOnly endsOn, CancellationToken cancellationToken);
+    Task<bool> EndEnrollmentAsync(Actor actor, Guid enrollmentId, DateOnly endsOn, CancellationToken cancellationToken);
+}
+
+public sealed record EligibilityQuestion(
+    Guid InsurerId, string MemberNumber, DateOnly DateOfBirth, DateOnly ServiceDate, string ServiceCode);
+
+/// <summary>All a provider learns: the answer, why, the plan's name and what the member pays.</summary>
+public sealed record EligibilityAnswer(
+    Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, decimal? MemberShare, DateTimeOffset ValidUntil);
+
+public enum EligibilityStatus
+{
+    Answered,
+
+    /// <summary>The provider has no contract with this insurer today, so it learns nothing.</summary>
+    NoContract,
+
+    /// <summary>Too many people could not be confirmed, which looks like guessing.</summary>
+    TooManyUnconfirmed,
+}
+
+public sealed record EligibilityResult(EligibilityStatus Status, EligibilityAnswer? Answer = null);
+
+public interface IEligibilityService
+{
+    /// <summary>Insurers this provider has a contract with today.</summary>
+    Task<IReadOnlyList<PartnerView>> ListInsurersAsync(Actor actor, CancellationToken cancellationToken);
+
+    Task<EligibilityResult> CheckAsync(Actor actor, EligibilityQuestion question, CancellationToken cancellationToken);
+}

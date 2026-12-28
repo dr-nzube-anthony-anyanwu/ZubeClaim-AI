@@ -63,7 +63,7 @@ public sealed class DefaultDenyTests
             .Select(endpoint => endpoint.RoutePattern.RawText)
             .Order();
 
-        Assert.Equal(["/api/v1/auth/accept-invitation", "/api/v1/auth/csrf", "/api/v1/auth/sign-in",
+        Assert.Equal(["/api/v1/auth/accept-invitation", "/api/v1/auth/csrf", "/api/v1/auth/finish-reset", "/api/v1/auth/sign-in",
             HealthEndpoints.LivePath, HealthEndpoints.ReadyPath], publicRoutes);
     }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using ZubeClaim.Domain;
+using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Api.Errors;
 
@@ -41,6 +42,7 @@ public sealed partial class GlobalExceptionHandler(
             // The framework uses this type for requests it refuses, such as an oversized body.
             BadHttpRequestException badRequest => badRequest.StatusCode,
             DomainRuleException => StatusCodes.Status422UnprocessableEntity,
+            _ when DatabaseErrors.IsConflict(exception) => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError,
         };
 

@@ -11,6 +11,10 @@ public static class Policies
     public const string Staff = nameof(Staff);
     public const string OrganizationAdministrator = nameof(OrganizationAdministrator);
     public const string PlatformOperator = nameof(PlatformOperator);
+    public const string InsurerStaff = nameof(InsurerStaff);
+    public const string InsurerAdministrator = nameof(InsurerAdministrator);
+    public const string ProviderStaff = nameof(ProviderStaff);
+    public const string InsurerOrProviderStaff = nameof(InsurerOrProviderStaff);
 }
 
 public static class AuthorizationSetup
@@ -30,7 +34,11 @@ public static class AuthorizationSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Staff, Require(_ => true))
             .AddPolicy(Policies.OrganizationAdministrator, Require(role => role.IsAdministrator()))
-            .AddPolicy(Policies.PlatformOperator, Require(role => role is StaffRole.PlatformOperator));
+            .AddPolicy(Policies.PlatformOperator, Require(role => role is StaffRole.PlatformOperator))
+            .AddPolicy(Policies.InsurerStaff, Require(role => role.BelongsTo(OrganizationType.Insurer)))
+            .AddPolicy(Policies.InsurerAdministrator, Require(role => role is StaffRole.InsurerAdmin))
+            .AddPolicy(Policies.ProviderStaff, Require(role => role.BelongsTo(OrganizationType.Provider)))
+            .AddPolicy(Policies.InsurerOrProviderStaff, Require(role => !role.BelongsTo(OrganizationType.Platform)));
 
         return services;
     }

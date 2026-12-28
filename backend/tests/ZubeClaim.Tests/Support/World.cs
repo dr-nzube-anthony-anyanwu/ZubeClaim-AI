@@ -27,7 +27,7 @@ public sealed class World(ApiFactory factory)
 
     public static async Task<InsuredMember> InsuredMemberAsync(Organization insurer, Guid? userId = null)
     {
-        var member = InsuredMember.Create(insurer.Id, $"SYN-{Guid.NewGuid():N}", "Fictional Member", userId, Now);
+        var member = InsuredMember.Create(insurer.Id, $"SYN-{Guid.NewGuid().ToString("N")[..20]}", "Fictional Member", new DateOnly(1990, 1, 1), userId, Now);
         await SaveAsync(member);
         return member;
     }
@@ -77,11 +77,11 @@ public sealed class World(ApiFactory factory)
         return client;
     }
 
-    public async Task<string> LastInvitationTokenAsync()
+    public async Task<string> LastInvitationTokenAsync(char after = '#')
     {
         var file = new DirectoryInfo(factory.OutboxDirectory).GetFiles().OrderBy(f => f.LastWriteTimeUtc).Last();
         var text = await File.ReadAllTextAsync(file.FullName, Cancel);
-        return text[(text.IndexOf('#', StringComparison.Ordinal) + 1)..].Trim();
+        return text[(text.IndexOf(after, StringComparison.Ordinal) + 1)..].Split('\n')[0].Trim();
     }
 
     public static ZubeClaimDbContext SetupDatabase() => new(MigrationOptions.Create(TestSettings.MigrationDatabase));

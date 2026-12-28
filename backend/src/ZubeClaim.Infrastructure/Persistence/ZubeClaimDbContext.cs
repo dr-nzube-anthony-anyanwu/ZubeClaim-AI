@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Domain.Audit;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Identity;
 
@@ -26,6 +27,13 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<InsuredMember> InsuredMembers => Set<InsuredMember>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<SignInReset> SignInResets => Set<SignInReset>();
+    public DbSet<InsurancePlan> Plans => Set<InsurancePlan>();
+    public DbSet<PlanVersion> PlanVersions => Set<PlanVersion>();
+    public DbSet<PlanService> PlanServices => Set<PlanService>();
+    public DbSet<ProviderContract> Contracts => Set<ProviderContract>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<EligibilityCheck> EligibilityChecks => Set<EligibilityCheck>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -98,10 +106,79 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             audit.HasIndex(a => new { a.OrganizationId, a.At });
         });
 
+        builder.Entity<SignInReset>(reset =>
+        {
+            reset.ToTable("sign_in_resets", AppSchema);
+            reset.Property(r => r.Id).ValueGeneratedNever();
+            reset.Property(r => r.TokenHash).HasMaxLength(32);
+            reset.HasIndex(r => r.TokenHash).IsUnique();
+            reset.HasOne<Organization>().WithMany().HasForeignKey(r => r.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            reset.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        ConfigureCoverage(builder);
+
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
             property.SetColumnName(WordStart().Replace(property.Name, "_$1").ToLowerInvariant());
         }
+    }
+
+    private static void ConfigureCoverage(ModelBuilder builder)
+    {
+        builder.Entity<InsurancePlan>(plan =>
+        {
+            plan.ToTable("plans", AppSchema);
+            plan.Property(p => p.Id).ValueGeneratedNever();
+            plan.Property(p => p.Name).HasMaxLength(120);
+            plan.HasIndex(p => new { p.InsurerId, p.Name }).IsUnique();
+            plan.HasOne<Organization>().WithMany().HasForeignKey(p => p.InsurerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<PlanVersion>(version =>
+        {
+            version.ToTable("plan_versions", AppSchema);
+            version.Property(v => v.Id).ValueGeneratedNever();
+            version.Property(v => v.AnnualLimit).HasPrecision(19, 2);
+            version.Ignore(v => v.Period);
+            version.HasIndex(v => new { v.PlanId, v.Number }).IsUnique();
+            version.HasOne<InsurancePlan>().WithMany().HasForeignKey(v => v.PlanId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<PlanService>(service =>
+        {
+            service.ToTable("plan_services", AppSchema);
+            service.Property(s => s.Id).ValueGeneratedNever();
+            service.Property(s => s.Code).HasMaxLength(30);
+            service.Property(s => s.Description).HasMaxLength(200);
+            service.Property(s => s.Price).HasPrecision(19, 2);
+            service.Property(s => s.MemberPercent).HasPrecision(5, 2);
+            service.HasIndex(s => new { s.PlanVersionId, s.Code }).IsUnique();
+            service.HasOne<PlanVersion>().WithMany().HasForeignKey(s => s.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ProviderContract>(contract =>
+        {
+            contract.ToTable("provider_contracts", AppSchema);
+            contract.Property(c => c.Id).ValueGeneratedNever();
+            contract.HasIndex(c => new { c.ProviderId, c.InsurerId });
+            contract.HasOne<Organization>().WithMany().HasForeignKey(c => c.InsurerId).OnDelete(DeleteBehavior.Restrict);
+            contract.HasOne<Organization>().WithMany().HasForeignKey(c => c.ProviderId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Enrollment>(enrollment =>
+        {
+            enrollment.ToTable("enrollments", AppSchema);
+            enrollment.Property(e => e.Id).ValueGeneratedNever();
+            enrollment.HasIndex(e => e.MemberId);
+            enrollment.HasOne<InsuredMember>().WithMany().HasForeignKey(e => e.MemberId).OnDelete(DeleteBehavior.Restrict);
+            enrollment.HasOne<PlanVersion>().WithMany().HasForeignKey(e => e.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<EligibilityCheck>(check =>
+        {
+            check.ToTable("eligibility_checks", AppSchema);
+            check.Property(c => c.Id).ValueGeneratedNever();
+            check.Property(c => c.ServiceCode).HasMaxLength(30);
+            check.Property(c => c.RuleVersion).HasMaxLength(20);
+            check.Property(c => c.MemberShare).HasPrecision(19, 2);
+            check.HasIndex(c => new { c.ProviderId, c.CheckedAt });
+            check.HasOne<Enrollment>().WithMany().HasForeignKey(c => c.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+        });
     }
 
     [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]

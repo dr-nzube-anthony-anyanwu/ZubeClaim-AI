@@ -58,6 +58,7 @@ builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, FoundationEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, AccountEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, OrganizationEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, CoverageEndpoints>();
 
 await using var app = builder.Build();
 

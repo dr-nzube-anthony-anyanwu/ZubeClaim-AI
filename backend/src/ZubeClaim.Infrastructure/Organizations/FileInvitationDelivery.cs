@@ -17,8 +17,26 @@ public sealed class InvitationOptions
 /// </summary>
 public sealed class FileInvitationDelivery(IOptions<InvitationOptions> options) : IInvitationDelivery
 {
-    public async Task DeliverAsync(Guid invitationId, string email, string organizationName, string token,
-        CancellationToken cancellationToken)
+    public Task DeliverAsync(Guid invitationId, string email, string organizationName, string token,
+        CancellationToken cancellationToken) => WriteAsync(invitationId, $"""
+            To: {email}
+            You are invited to join {organizationName}.
+            Open this link within 3 days. It works once:
+            {options.Value.WebAddress}/invitation#{token}
+
+            """, cancellationToken);
+
+    public Task DeliverResetAsync(Guid resetId, string email, string token, CancellationToken cancellationToken) =>
+        WriteAsync(resetId, $"""
+            To: {email}
+            Your administrator asked us to reset your ZubeClaim AI sign-in.
+            Open this link within 1 hour. It works once:
+            {options.Value.WebAddress}/reset#{token}
+            If you did not expect this, tell your administrator and do not open it.
+
+            """, cancellationToken);
+
+    private async Task WriteAsync(Guid id, string text, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(options.Value.OutboxDirectory))
         {
@@ -32,19 +50,13 @@ public sealed class FileInvitationDelivery(IOptions<InvitationOptions> options) 
 
         var folder = Directory.CreateDirectory(options.Value.OutboxDirectory,
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        await using var file = new FileStream(Path.Combine(folder.FullName, $"{invitationId:N}.txt"), new FileStreamOptions
+        await using var file = new FileStream(Path.Combine(folder.FullName, $"{id:N}.txt"), new FileStreamOptions
         {
             Mode = FileMode.CreateNew,
             Access = FileAccess.Write,
             UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
         });
         await using var writer = new StreamWriter(file);
-        await writer.WriteAsync($"""
-            To: {email}
-            You are invited to join {organizationName}.
-            Open this link within 3 days. It works once:
-            {options.Value.WebAddress}/invitation#{token}
-
-            """.AsMemory(), cancellationToken);
+        await writer.WriteAsync(text.AsMemory(), cancellationToken);
     }
 }

@@ -1,8 +1,9 @@
+using ZubeClaim.Domain.Coverage;
+
 namespace ZubeClaim.Domain.Organizations;
 
 /// <summary>
-/// A person covered by one insurer. Phase 02 keeps only what is needed to prove separation;
-/// plans and enrollment dates arrive in Phase 03. Fictional people only.
+/// A person known to one insurer. Enrollments say which plan covers them and when. Fictional people only.
 /// </summary>
 public sealed class InsuredMember
 {
@@ -13,14 +14,18 @@ public sealed class InsuredMember
     public Guid? UserId { get; private set; }
     public string MemberNumber { get; private set; } = null!;
     public string DisplayName { get; private set; } = null!;
+    public DateOnly DateOfBirth { get; private set; }
 
     public static InsuredMember Create(
-        Guid insurerId, string memberNumber, string displayName, Guid? userId, DateTimeOffset now) => new()
+        Guid insurerId, string memberNumber, string displayName, DateOnly dateOfBirth, Guid? userId, DateTimeOffset now) => new()
         {
             Id = Guid.CreateVersion7(now),
             InsurerId = insurerId,
-            MemberNumber = memberNumber,
-            DisplayName = displayName,
+            MemberNumber = ServiceCode.Require(memberNumber),
+            DisplayName = PlainText.Require(displayName, "name", 100),
+            DateOfBirth = dateOfBirth <= BusinessCalendar.Today(now) && dateOfBirth.Year >= 1900
+                ? dateOfBirth
+                : throw new DomainRuleException("The date of birth is not possible."),
             UserId = userId,
         };
 }

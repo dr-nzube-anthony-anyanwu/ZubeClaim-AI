@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using ZubeClaim.Api.Security;
 using ZubeClaim.Application.Organizations;
 using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
 using ZubeClaim.Domain.Organizations;
 
 namespace ZubeClaim.Api.Endpoints;
@@ -37,6 +38,15 @@ public sealed class OrganizationEndpoints : IEndpointModule
         own.MapGet("/staff", async (Guid id, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             Found(await service.ListStaffAsync(actors.Current!, id, cancel)));
         own.MapPatch("/staff/{membershipId:guid}", ChangeStaffAsync);
+        own.MapPost("/staff/{membershipId:guid}/reset-sign-in", async Task<Results<NoContent, NotFound>> (Guid id, Guid membershipId,
+            IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
+            await service.StartSignInResetAsync(actors.Current!, id, membershipId, cancel) switch
+            {
+                ResetOutcome.Sent => TypedResults.NoContent(),
+                ResetOutcome.NotAllowed => throw new DomainRuleException(
+                    "This person also belongs to another organization, so you cannot reset their sign-in."),
+                _ => TypedResults.NotFound(),
+            }).RequireRateLimiting(RateLimits.Credentials);
         own.MapPost("/invitations", async (Guid id, InviteRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             Found(await service.InviteAsync(actors.Current!, id, request.Email, request.Role, cancel)));
 

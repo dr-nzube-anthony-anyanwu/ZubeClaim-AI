@@ -61,7 +61,7 @@ async Task SeedAsync(string outbox)
             for (var i = 0; type is OrganizationType.Insurer && i < 3; i++, next++)
             {
                 database.InsuredMembers.Add(InsuredMember.Create(
-                    organization.Id, $"SYN-MEM-{next:0000}", $"Fictional Member {next}", null, now));
+                    organization.Id, $"SYN-MEM-{next:0000}", $"Fictional Member {next}", new DateOnly(1990, 1, next), null, now));
             }
         }
 

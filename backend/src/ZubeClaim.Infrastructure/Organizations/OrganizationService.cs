@@ -127,6 +127,44 @@ public sealed class OrganizationService(
         }, cancellationToken);
     }
 
+    public async Task<ResetOutcome> StartSignInResetAsync(
+        Actor actor, Guid organizationId, Guid membershipId, CancellationToken cancellationToken)
+    {
+        if (!Administers(actor, organizationId))
+        {
+            return ResetOutcome.NotFound;
+        }
+
+        return await RunAsync(actor, async database =>
+        {
+            var person = await (
+                from membership in database.StaffMemberships.AsNoTracking()
+                join user in database.Users on membership.UserId equals user.Id
+                where membership.Id == membershipId && membership.OrganizationId == organizationId
+                    && membership.Status == MembershipStatus.Active && user.Id != actor.UserId
+                select new { user.Id, user.Email }).SingleOrDefaultAsync(cancellationToken);
+            if (person is null)
+            {
+                return ResetOutcome.NotFound;
+            }
+
+            var allowed = await database.Database
+                .SqlQuery<bool>($"SELECT app.can_reset_sign_in({person.Id}, {organizationId}) AS \"Value\"").SingleAsync(cancellationToken);
+            if (!allowed)
+            {
+                return ResetOutcome.NotAllowed;
+            }
+
+            var (token, hash) = InvitationTokens.Create();
+            var reset = SignInReset.Create(organizationId, person.Id, hash, actor.UserId, clock.GetUtcNow());
+            database.SignInResets.Add(reset);
+            audit.Add("staff.sign_in_reset_started", actor.UserId, organizationId, membershipId);
+            await database.SaveChangesAsync(cancellationToken);
+            await delivery.DeliverResetAsync(reset.Id, person.Email!, token, cancellationToken);
+            return ResetOutcome.Sent;
+        }, cancellationToken);
+    }
+
     public Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync<IReadOnlyList<InsuredMemberView>>(actor, async database => await database.InsuredMembers.AsNoTracking()
             .OrderBy(m => m.MemberNumber).Take(200)
