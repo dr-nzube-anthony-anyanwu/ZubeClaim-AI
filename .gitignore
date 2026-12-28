@@ -19,7 +19,8 @@
 **/node_modules/
 **/.next/
 **/out/
-**/coverage/
+/frontend/coverage/
+/backend/coverage/
 **/.venv/
 **/__pycache__/
 *.tsbuildinfo
