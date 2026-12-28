@@ -1,11 +1,11 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is READY_FOR_REVIEW and not accepted. Phase 04 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 01 Repository and secure foundation | ACCEPTED | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 02 Identity, organizations and tenant isolation | ACCEPTED | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 03 Insurance catalog, contracts and eligibility | READY_FOR_REVIEW | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Plan and implementation approved by the owner, 28 December 2026 |
+| 03 Insurance catalog, contracts and eligibility | ACCEPTED | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 04 Claims workflow and document security | NOT_STARTED | — | — |
 | 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
 | 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
@@ -53,4 +53,9 @@ Next: the owner authorizes Phase 03 planning.
 - 28 December 2026: owner approved the plan and authorized implementation, with these decisions: a clinic enters member number and date of birth; it sees only the outcome, plan name and member's share; an answer is valid for 24 hours; administrators can reset sign-in for their own staff.
 - 28 December 2026: implementation complete. 182 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. Marked READY_FOR_REVIEW. CI for this phase: NOT RUN until pushed.
 
-Next: the owner tries the application, reviews the report and accepts Phase 03 or asks for changes. Phase 04 needs separate authorization.
+- 28 December 2026: the owner reported a development warning caused by a browser extension; fixed in commit `0d11737`.
+- 28 December 2026: **Phase 03 accepted by Dr. Anthony Anyanwu** in the Claude Code session.
+
+Carried into Phase 04: check yearly limits against claims; decide who may file an appeal (docs/03 and docs/08 differ); buttons for ending contracts and enrollments. Still open: sign-in reset for an only administrator (TR-21) and leaked-password checks (TR-02).
+
+Next: the owner authorizes Phase 04 planning.

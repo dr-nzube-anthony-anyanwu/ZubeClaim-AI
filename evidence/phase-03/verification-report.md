@@ -1,6 +1,6 @@
 # Phase 03: verification report
 
-Date: 28 December 2026. Code tested: commit `cfb4798`. Result: **READY_FOR_REVIEW**. Not accepted. Phase 04 is not authorized.
+Date: 28 December 2026. Code tested: commit `cfb4798`. Result: **ACCEPTED by the owner, 28 December 2026**. Phase 04 is not authorized.
 
 ## Acceptance criteria
 | Criterion (roadmap) | Result | Evidence |
@@ -46,3 +46,6 @@ The first run, on the Phase 02 code, passed the build, all tests and all scans. 
 ## Additions beyond the approved plan
 - Demo data now includes one published plan, one contract and one enrolled member.
 - A change-password form, which was missing after Phase 02.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 03 on 28 December 2026. The known limits above stay open.
