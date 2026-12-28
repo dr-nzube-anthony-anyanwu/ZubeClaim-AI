@@ -15,6 +15,9 @@
 | 012 | Approved by owner, 28 December 2026 | Dependency policy: exact pins, lock files, enforced audits | Safer updates; needs regular review |
 | 013 | Approved by owner, 28 December 2026 | Restricted local database login; secrets outside the project | Least privilege from the start; roles expand in Phase 02 |
 | 014 | Decided by owner, 28 December 2026 | Dedicated local ports | Avoids conflicts with the owner's other projects |
+| 015 | Follows the plan approved 28 December 2026 | One HTTPS front door that forwards /api | Same-origin cookies; small custom server to maintain |
+| 016 | Follows the plan approved 28 December 2026 | Organization separation in the API and the database | Two independent layers; every query needs an identity |
+| 017 | Follows the plan approved 28 December 2026 | Server-side sessions and encrypted sign-in keys | Instant sign-out and role changes; one more database read per request |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -109,6 +112,29 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Security:** No change: loopback only, and the browser will use only the web origin (ADR-009).
 - **Alternatives:** Common defaults such as 3000 and 8080 (conflicts); random ports (hard to document and secure).
 - **Rollback:** Change the file and the settings the test names.
+
+## ADR-015: One HTTPS front door
+- **Decision:** `frontend/server.mjs` serves the website over HTTPS on 3071 and forwards `/api` to the API on loopback. It replaces the caller's forwarding headers with true values and refuses unknown host names.
+- **Why not Next.js rewrites:** several past Next.js advisories concerned request forwarding, and rewrites are fixed when the site is built.
+- **Certificate:** valid for `localhost` only and unable to sign others. The owner trusts it in Windows once. Its private key stays outside the repository.
+- **HSTS is not sent locally.** Browsers apply it to every port on `localhost`, so it would break the owner's other projects. It is required on a real domain.
+- **Rollback:** a standard reverse proxy can replace this file in deployment.
+
+## ADR-016: Two layers of organization separation
+- **Decision:** The API checks organization, role and two-step sign-in. PostgreSQL row-level security checks again. The API tells the database who is asking, for one transaction only; the database confirms the membership itself.
+- **Accounts:** `zubeclaim_migrator` owns the tables and changes them. `zubeclaim_app` runs the API, owns nothing, and cannot delete staff, audit entries or users.
+- **Rules in the database:** membership only through a valid invitation; nobody changes their own role; audit entries can only be added; the platform operator sees organization names but no staff lists or insured members.
+- **Hidden records:** another organization's record answers 404, the same as a missing one.
+- **Limit:** user accounts are not owned by one organization, so the `identity` tables have no row rules. A serious API flaw could expose names and emails (TR-18).
+- **Alternatives:** filters in the API only (one mistake exposes data); a database per organization (too heavy here).
+- **Rollback:** forward only, through a new migration.
+
+## ADR-017: Server-side sessions and sign-in keys
+- **Decision:** The cookie holds two IDs. The session is a database row, checked on every request, so sign-out, suspension and role changes work immediately. Limits: 30 minutes idle, 8 hours in total.
+- **Keys:** the keys that protect cookies are stored in the database, encrypted with a certificate kept outside it. Authenticator secrets and recovery codes are encrypted with those keys.
+- **Passwords:** at least 14 characters, no forced symbols, PBKDF2 with 210,000 rounds, lockout for 15 minutes after 5 failures.
+- **No public registration,** so the ready-made Identity endpoints are not used; the same Identity library is.
+- **If the certificate is lost:** everyone is signed out and must set up two-step sign-in again.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

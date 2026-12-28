@@ -88,6 +88,11 @@ T=$(mktemp -d) && dotnet new console -o "$T/hello" && dotnet run --project "$T/h
 ```
 The last command should print `Hello, World!`. Then ask Claude to rerun and record the Phase 00 checks.
 
+## Local HTTPS
+Run `scripts/setup-local-https.sh` once. It creates a certificate that is valid only for `localhost` and prints a command for Windows PowerShell. Windows asks you to confirm; choose **Yes**. Without this step the browser shows a warning.
+
+To remove the trust later, run `certutil -user -delstore Root localhost` in PowerShell. The certificate lasts one year; run the script again to renew it.
+
 ## Ports
 All services listen on `127.0.0.1` only (ADR-014).
 

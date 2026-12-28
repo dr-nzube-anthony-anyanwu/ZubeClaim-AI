@@ -2,24 +2,21 @@
 Smarter claims. Faster decisions. Better healthcare.
 ZubeVision Technologies Ltd | Dr. Anthony Anyanwu
 ## What works today
-Phase 01 is a secure foundation only: a .NET 10 API that refuses anonymous access, health checks, a local PostgreSQL database, a Next.js start page and security checks. **There is no sign-in, claims processing or AI yet.** See PHASE-STATUS.md.
+Invitation-only sign-in, two-step sign-in, organizations with roles, and strict separation between them. **There are no insurance plans, claims, payments or AI yet.** See PHASE-STATUS.md.
 
 ## Run it
 First-time setup of the computer: docs/22-LOCAL-SETUP.md. Then, from `~/projects/ZubeClaim-AI` in Ubuntu:
 ```bash
-scripts/setup-local-db.sh                                   # database, random passwords
-(cd frontend && npm ci)                                     # frontend packages, first time only
+scripts/setup-local-db.sh       # database, tables, fictional organizations and their invitations
+scripts/setup-local-https.sh    # local certificate; prints one command to run in Windows
+(cd frontend && npm ci)         # frontend packages, first time only
 ```
 In two terminals:
 ```bash
 cd backend && dotnet run --project src/ZubeClaim.Api        # API on http://127.0.0.1:8071
-cd frontend && npm run dev                                  # website on http://127.0.0.1:3071
+cd frontend && npm run dev                                  # website on https://localhost:3071
 ```
-Try it:
-```bash
-curl -i http://127.0.0.1:8071/health/ready                  # 200 healthy, or 503 if the database is stopped
-curl -i http://127.0.0.1:8071/api/v1/foundation/protected   # 401, because nobody can sign in yet
-```
+Invitations are text files in `~/.config/zubeclaim-ai/outbox`. Open the link inside one to create that person's account. Run `scripts/setup-local-db.sh` again if they have expired.
 
 ## Check it
 ```bash

@@ -21,8 +21,9 @@ Dependencies point inward: Api -> Infrastructure -> Application -> Domain. A tes
 ## Adding an API feature
 1. Put rules in Domain, use cases in Application, and database or external access in Infrastructure.
 2. In Api, add a class that implements `IEndpointModule` and register it in `Program.cs`. Its endpoints are private automatically.
-3. Write the refusal tests first: anonymous, wrong permission and, from Phase 02, wrong organization.
-4. Never log request bodies, addresses, headers or exception messages.
+3. For a new table: add a migration, enable row-level security, grant the API only what it needs, and use `ActorTransaction` to read it. `RowSecurityTests` fails if a table has no rules.
+4. Write the refusal tests first: anonymous, wrong permission and, from Phase 02, wrong organization.
+5. Never log request bodies, addresses, headers or exception messages.
 
 ## Every session
 1. Read status and roadmap. Select approved phase; if previous gate not accepted, stop.
