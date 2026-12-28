@@ -2,7 +2,7 @@
 Smarter claims. Faster decisions. Better healthcare.
 ZubeVision Technologies Ltd | Dr. Anthony Anyanwu
 ## What works today
-Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans with fixed versions, clinic contracts, member enrollment and coverage checks. **There are no claims, payments or AI yet.** See PHASE-STATUS.md.
+Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, appeals and yearly limits. **There are no payments or AI yet.** See PHASE-STATUS.md.
 
 ## Run it
 First-time setup of the computer: docs/22-LOCAL-SETUP.md. Then, from `~/projects/ZubeClaim-AI` in Ubuntu:
@@ -16,6 +16,8 @@ In two terminals:
 cd backend && dotnet run --project src/ZubeClaim.Api        # API on http://127.0.0.1:8071
 cd frontend && npm run dev                                  # website on https://localhost:3071
 ```
+To add documents to a claim, also run `scripts/scanner.sh start`.
+
 Invitations are text files in `~/.config/zubeclaim-ai/outbox`. Open the link inside one to create that person's account. Run `scripts/setup-local-db.sh` again if they have expired.
 
 ## Check it

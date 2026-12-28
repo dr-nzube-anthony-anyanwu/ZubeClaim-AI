@@ -93,6 +93,9 @@ Run `scripts/setup-local-https.sh` once. It creates a certificate that is valid 
 
 The script also prints a command that removes the trust later. Use exactly that command: it names this one certificate by its fingerprint. Never remove by the name `localhost`, because other projects may use certificates with the same name. The certificate lasts one year; run the script again to renew it.
 
+## Virus scanner
+Uploaded documents stay locked until they are scanned. Start the scanner when you need it with `scripts/scanner.sh start`, and stop it with `scripts/scanner.sh stop`. The first start downloads its virus list. It uses about 1 GB of memory while running.
+
 ## Ports
 All services listen on `127.0.0.1` only (ADR-014).
 
@@ -102,6 +105,7 @@ All services listen on `127.0.0.1` only (ADR-014).
 | API (ASP.NET Core) | 8071 | `appsettings.json`, `launchSettings.json` | `Kestrel__Endpoints__LocalHttp__Url` |
 | Address the website uses for the API | 8071 | `frontend/lib/api-status.ts` | `ZUBECLAIM_API_URL` |
 | Python AI/ML service, from Phase 07 | 8072 | Reserved | None |
+| Virus scanner, only when started | 8073 | `config/local-ports.env`, `appsettings.json` | `Scanner__Port` |
 | PostgreSQL | 5433 | `config/local-ports.env` | None |
 
 To change a port, edit `config/local-ports.env`, then run the tests. They name every file that still differs.

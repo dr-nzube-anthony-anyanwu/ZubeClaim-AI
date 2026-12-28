@@ -80,6 +80,21 @@ async Task SeedAsync(string outbox)
 
     await database.SaveChangesAsync();
     await SeedCoverageAsync(now);
+
+    // Two reviewers, because an appeal must be decided by a different one.
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    if (!await database.StaffMemberships.AnyAsync(m => m.OrganizationId == insurer.Id && m.Role == StaffRole.ClaimsReviewer))
+    {
+        foreach (var email in new[] { "reviewer-one@health-plan.example", "reviewer-two@health-plan.example" })
+        {
+            var (token, hash) = InvitationTokens.Create();
+            var invitation = Invitation.Create(insurer, email.ToUpperInvariant(), StaffRole.ClaimsReviewer, hash, null, now);
+            database.Invitations.Add(invitation);
+            await database.SaveChangesAsync();
+            await delivery.DeliverAsync(invitation.Id, email, insurer.DisplayName, token, CancellationToken.None);
+            Console.WriteLine($"Invitation written for {email}");
+        }
+    }
 }
 
 // One published plan, one contract and one enrolled member, so coverage can be tried straight away.

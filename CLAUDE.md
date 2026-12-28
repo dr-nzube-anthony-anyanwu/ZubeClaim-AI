@@ -24,4 +24,4 @@ Changed files; commands and actual pass/fail/skip counts; security/AI risks; loc
 - Never commit machine details, raw logs or private evidence. Review staged files and scan for secrets before every commit.
 - Report checks that did not run as NOT RUN.
 - At the end of each phase give: implementation summary, actual test results, security verification, how to run and test it, outstanding risks, and a recommendation on acceptance.
-- Local ports are fixed by ADR-014 and config/local-ports.env: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433, all on 127.0.0.1. Do not use 8080 or change other projects to free a port.
+- Local ports are fixed by ADR-014 and config/local-ports.env: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433, virus scanner 8073 (when started), all on 127.0.0.1. Do not use 8080 or change other projects to free a port.

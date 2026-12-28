@@ -20,6 +20,8 @@
 | 017 | Follows the plan approved 28 December 2026 | Server-side sessions and encrypted sign-in keys | Instant sign-out and role changes; one more database read per request |
 | 018 | Follows the plan approved 28 December 2026 | Coverage rules: fixed versions, exact money, answers of yes, no or unknown | Explainable and repeatable; corrections need a new version |
 | 019 | Follows the plan approved 28 December 2026 | Eligibility through one narrow database function; guarded sign-in reset | Clinics cannot browse members; some people cannot be reset by their administrator |
+| 020 | Follows the plan approved 28 December 2026 | Claims: fixed steps, fixed versions, limits kept by the database | Safe with many people at once; every rule exists twice |
+| 021 | Follows the plan approved 28 December 2026 | Documents: recognized by content, scanned, encrypted, download only | Uploads wait while the scanner is off |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -108,7 +110,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Rollback:** The container and volume belong only to ZubeClaim. Deleting them still needs owner approval.
 
 ## ADR-014: Dedicated local ports
-- **Decision:** ZubeClaim AI uses its own ports on 127.0.0.1: web **3071**, API **8071**, Python AI/ML service **8072** (reserved for Phase 07) and PostgreSQL **5433**.
+- **Decision:** ZubeClaim AI uses its own ports on 127.0.0.1: web **3071**, API **8071**, Python AI/ML service **8072** (reserved for Phase 07) and PostgreSQL **5433**. Phase 04 added the virus scanner on **8073**, checked in the same way.
 - **Context:** Port 8080 is used by another of the owner's projects. The four ports were checked in Ubuntu and Windows, including Windows' reserved ranges.
 - **How it stays correct:** `config/local-ports.env` is the reference. The database script reads it. .NET, Next.js and VS Code settings hold the number in their own files, and `PortAssignmentTests` fails if one differs or an old port returns.
 - **Security:** No change: loopback only, and the browser will use only the web origin (ADR-009).
@@ -153,6 +155,27 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **What a clinic sees:** the outcome, the reason, the plan's name and the member's share.
 - **Sign-in reset:** an administrator can start it, but the link goes to the person, works once and lasts one hour. It is refused for anyone who also belongs to another organization or is an insured member. Otherwise one administrator could take over an account that reaches someone else's data.
 - **Limit:** a busy clinic with many typing mistakes may have to wait 15 minutes.
+
+## ADR-020: Claims
+- **Steps:** twelve allowed steps, each open to one side only. C# and the database both check them.
+- **Start:** a claim can start only from the clinic's own coverage check, less than 24 hours old, for an enrolled person. The clinic never needs access to member records.
+- **Submitted is final.** A question from the insurer opens a new version; earlier versions stay readable. The insurer does not see drafts.
+- **People acting together:** each step locks the claim and carries the version the person saw. Creating and submitting twice has the effect of once.
+- **Decisions:** the reviewer sets an amount per service; the server works out the outcome and every total. An amount can never exceed the claim or the plan's price, and is zero when the rules give no clear yes. A decision is never edited; an appeal adds another.
+- **Separation of duties:** only the reviewer who took the claim decides it. The same person never decides it twice, and never decides a claim about themselves.
+- **Yearly limit:** an approval sets the insurer's part aside. The database refuses to go over the limit, even when two reviewers approve at the same moment. An appeal releases the old amount and sets aside the new one.
+- **Appeals:** the clinic now; the member with their own pages in Phase 06. Never the reviewer. This settles the difference between docs/03 and docs/08.
+- **Privacy:** the clinic does not see the plan's price list or the reviewer's name. Notices hold no personal detail. Only reviewers, not other insurer staff, can open documents.
+- **Rollback:** new rules arrive as new migrations; decisions keep their rule version.
+
+## ADR-021: Documents and virus scanning
+- **Type:** decided from the first bytes of the file. The name and the type claimed by the browser are not trusted; names are cleaned and get the real extension.
+- **Locked until clean:** nobody can open a file before the scanner clearly says it is clean. A stopped, slow, confused or out-of-date scanner (virus list older than 7 days) means the file stays locked. Infected files are destroyed at once.
+- **Storage:** outside the project and the website, encrypted per document, readable only by the owner's account. A file altered on disk is refused.
+- **Opening:** always a download, never shown inside our pages, and recorded each time.
+- **Scanner:** ClamAV 1.5.5, in its own container and network, without access to the database. It is free software under the GPL, runs as a separate program and is not part of our code.
+- **Limits:** scanning cannot find every threat. Page limits and safe reading of file contents come with document reading in Phase 07.
+- **Alternatives:** online scanning services (would send medical files to others); no scanning (unsafe).
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

@@ -5,7 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 tools="${ZUBECLAIM_TOOLS_DIR:-$HOME/.local/share/zubeclaim-tools}"
 rules="$tools/semgrep-rules-bcee624f"
 semgrep="$tools/semgrep-1.190.0/bin/semgrep"
-image=$(sed -n 's/^ *image: *//p' infrastructure/compose.yaml)
+mapfile -t images < <(sed -n 's/^ *image: *//p' infrastructure/compose.yaml)
 export PATH="$tools/bin:$PATH" SEMGREP_SEND_METRICS=off SEMGREP_ENABLE_VERSION_CHECK=0
 export TRIVY_DISABLE_VEX_NOTICE=true TRIVY_SKIP_VERSION_CHECK=true
 mkdir -p artifacts
@@ -40,8 +40,10 @@ check "Code (Semgrep)" "$semgrep" scan --metrics=off --error --quiet --severity 
 check "Packages, secrets and settings (Trivy)" trivy fs --quiet --scanners vuln,secret,misconfig \
   --severity HIGH,CRITICAL --exit-code 1 --skip-dirs starter-kit --skip-dirs evidence/phase-00 \
   --skip-dirs '**/node_modules' --skip-dirs '**/bin' --skip-dirs '**/obj' --skip-dirs frontend/.next .
-check "Database image (Trivy)" trivy image --quiet --scanners vuln --severity HIGH,CRITICAL \
-  --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1 "$image"
+for image in "${images[@]}"; do
+  check "Image ${image%%@*} (Trivy)" trivy image --quiet --scanners vuln --severity HIGH,CRITICAL \
+    --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1 "$image"
+done
 check "Software bill of materials" trivy fs --quiet --format cyclonedx --output artifacts/sbom.cdx.json \
   --skip-dirs starter-kit --skip-dirs evidence .
 
