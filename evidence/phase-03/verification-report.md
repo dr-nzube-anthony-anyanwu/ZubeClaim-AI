@@ -30,7 +30,7 @@ Microsoft Edge was driven through the pages by a script that filled in the forms
 It ran once by hand and is not part of the automatic tests. Not clicked through: the sign-in reset page and the change-password form; their API behaviour is covered by automatic tests.
 
 ## CI on GitHub
-The first run, on the Phase 02 code, passed the build, all tests and all scans. Phase 03 has not been pushed, so its CI is **NOT RUN**.
+The first run, on the Phase 02 code, passed the build, all tests and all scans. The run on the Phase 03 code (commit `0d11737`) also passed.
 
 ## Known limits
 - The yearly limit is stored but not checked until claims exist (Phase 04).

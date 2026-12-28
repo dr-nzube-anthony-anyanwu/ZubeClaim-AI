@@ -1,0 +1,149 @@
+using ZubeClaim.Domain.Coverage;
+
+namespace ZubeClaim.Domain.Claims;
+
+/// <summary>One edition of a claim's content. After it is submitted it never changes.</summary>
+public sealed class ClaimRevision
+{
+    private ClaimRevision() { }
+
+    public Guid Id { get; private set; }
+    public Guid ClaimId { get; private set; }
+    public int Number { get; private set; }
+    public string? Note { get; private set; }
+    public decimal Total { get; private set; }
+    public DateTimeOffset? SubmittedAt { get; private set; }
+    public Guid? SubmittedBy { get; private set; }
+
+    public static ClaimRevision Create(Guid claimId, int number, DateTimeOffset now, string? note = null, decimal total = 0) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        ClaimId = claimId,
+        Number = number,
+        Note = note,
+        Total = total,
+    };
+
+    public void SetContent(string? note, IReadOnlyCollection<ClaimLine> lines)
+    {
+        Note = string.IsNullOrWhiteSpace(note) ? null : PlainNote.Require(note);
+        Total = Naira.Require(lines.Sum(line => line.Amount), "total");
+    }
+
+    public void Submit(int lines, Guid by, DateTimeOffset now)
+    {
+        if (lines == 0)
+        {
+            throw new DomainRuleException("Add at least one service before submitting.");
+        }
+
+        SubmittedAt = now;
+        SubmittedBy = by;
+    }
+}
+
+public sealed class ClaimLine
+{
+    public const int Most = 50;
+
+    private ClaimLine() { }
+
+    public Guid Id { get; private set; }
+    public Guid RevisionId { get; private set; }
+    public int Position { get; private set; }
+    public string ServiceCode { get; private set; } = null!;
+    public string Description { get; private set; } = null!;
+    public int Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
+
+    /// <summary>Always worked out here, never accepted from the browser.</summary>
+    public decimal Amount { get; private set; }
+
+    public static ClaimLine Create(Guid revisionId, int position, string serviceCode, string description,
+        int quantity, decimal unitPrice, DateTimeOffset now)
+    {
+        if (quantity is < 1 or > 1000)
+        {
+            throw new DomainRuleException("The quantity must be between 1 and 1,000.");
+        }
+
+        var price = Naira.Require(unitPrice, "price");
+        return new ClaimLine
+        {
+            Id = Guid.CreateVersion7(now),
+            RevisionId = revisionId,
+            Position = position,
+            ServiceCode = Coverage.ServiceCode.Require(serviceCode),
+            Description = PlainText.Require(description, "description", 200),
+            Quantity = quantity,
+            UnitPrice = price,
+            Amount = Naira.Require(price * quantity, "amount"),
+        };
+    }
+
+    public ClaimLine CopyTo(Guid revisionId, DateTimeOffset now) =>
+        Create(revisionId, Position, ServiceCode, Description, Quantity, UnitPrice, now);
+}
+
+/// <summary>Longer text written by a person. Line breaks are allowed, other control characters are not.</summary>
+public static class PlainNote
+{
+    public static string Require(string value)
+    {
+        var text = value.Trim();
+        return text.Length is >= 5 and <= 1000 && !text.Any(c => char.IsControl(c) && c is not ('\n' or '\r'))
+            ? text
+            : throw new DomainRuleException("The explanation must have 5 to 1,000 ordinary characters.");
+    }
+}
+
+/// <summary>History that both sides can read. It is only ever added to.</summary>
+public sealed class ClaimEvent
+{
+    private ClaimEvent() { }
+
+    public Guid Id { get; private set; }
+    public Guid ClaimId { get; private set; }
+    public ClaimState? From { get; private set; }
+    public ClaimState To { get; private set; }
+    public int Revision { get; private set; }
+    public string? Note { get; private set; }
+    public Guid ActorId { get; private set; }
+    public DateTimeOffset At { get; private set; }
+
+    public static ClaimEvent Record(Claim claim, ClaimState? from, Guid actorId, string? note, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        ClaimId = claim.Id,
+        From = from,
+        To = claim.State,
+        Revision = claim.CurrentRevision,
+        Note = note,
+        ActorId = actorId,
+        At = now,
+    };
+}
+
+/// <summary>Tells an organization that a claim needs attention. It holds no patient or medical detail.</summary>
+public sealed class Notice
+{
+    private Notice() { }
+
+    public Guid Id { get; private set; }
+    public Guid OrganizationId { get; private set; }
+    public Guid ClaimId { get; private set; }
+    public ClaimState State { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? ReadAt { get; private set; }
+
+    public static Notice Create(Guid organizationId, Claim claim, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        OrganizationId = organizationId,
+        ClaimId = claim.Id,
+        State = claim.State,
+        CreatedAt = now,
+    };
+
+    public void Read(DateTimeOffset now) => ReadAt ??= now;
+}

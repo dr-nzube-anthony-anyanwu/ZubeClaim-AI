@@ -41,6 +41,7 @@ public sealed class ApiProcess : IAsyncDisposable
         start.Environment["Kestrel__Endpoints__LocalHttp__Url"] = $"http://127.0.0.1:{port}";
         start.Environment["KeyProtection__CertificatePath"] = TestSettings.CertificatePath;
         start.Environment["KeyProtection__CertificatePassword"] = certificatePassword ?? TestSettings.CertificatePassword;
+        start.Environment["Documents__Directory"] = "/tmp/zubeclaim-not-used";
         start.Environment.Remove("ConnectionStrings__ZubeClaim");
         if (connectionString is not null)
         {

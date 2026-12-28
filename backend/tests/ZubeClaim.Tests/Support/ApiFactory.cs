@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using ZubeClaim.Api.Endpoints;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Claims;
 
 namespace ZubeClaim.Tests.Support;
 
@@ -26,6 +27,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public int CredentialsPerMinute { get; init; } = 1000;
     public TimeProvider? Clock { get; init; }
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
+    public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
+    public StubScanner Scanner { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -36,11 +39,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("KeyProtection:CertificatePassword", TestSettings.CertificatePassword);
         builder.UseSetting("RateLimits:CredentialsPerMinute", CredentialsPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
+        builder.UseSetting("RateLimits:UploadsPerMinute", "100000");
+        builder.UseSetting("Documents:Directory", DocumentsDirectory);
         builder.UseSetting("Invitations:OutboxDirectory", OutboxDirectory);
         builder.UseSetting("Kestrel:Endpoints:LocalHttp:Url", "http://127.0.0.1:0");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<IVirusScanner>();
+            services.AddSingleton<IVirusScanner>(Scanner);
             if (Clock is not null)
             {
                 services.RemoveAll<TimeProvider>();
@@ -69,9 +76,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && Directory.Exists(OutboxDirectory))
+        foreach (var folder in new[] { OutboxDirectory, DocumentsDirectory }.Where(f => disposing && Directory.Exists(f)))
         {
-            Directory.Delete(OutboxDirectory, recursive: true);
+            Directory.Delete(folder, recursive: true);
         }
     }
 

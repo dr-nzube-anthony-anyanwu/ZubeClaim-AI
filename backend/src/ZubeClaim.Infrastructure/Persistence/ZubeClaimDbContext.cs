@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Domain.Audit;
+using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Identity;
@@ -34,6 +35,15 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<ProviderContract> Contracts => Set<ProviderContract>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<EligibilityCheck> EligibilityChecks => Set<EligibilityCheck>();
+    public DbSet<Claim> Claims => Set<Claim>();
+    public DbSet<ClaimRevision> ClaimRevisions => Set<ClaimRevision>();
+    public DbSet<ClaimLine> ClaimLines => Set<ClaimLine>();
+    public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
+    public DbSet<ClaimDecision> ClaimDecisions => Set<ClaimDecision>();
+    public DbSet<ClaimDecisionLine> ClaimDecisionLines => Set<ClaimDecisionLine>();
+    public DbSet<BenefitReservation> BenefitReservations => Set<BenefitReservation>();
+    public DbSet<ClaimEvent> ClaimEvents => Set<ClaimEvent>();
+    public DbSet<Notice> Notices => Set<Notice>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -116,6 +126,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             reset.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
         });
         ConfigureCoverage(builder);
+        ConfigureClaims(builder);
 
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
@@ -178,6 +189,105 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             check.Property(c => c.MemberShare).HasPrecision(19, 2);
             check.HasIndex(c => new { c.ProviderId, c.CheckedAt });
             check.HasOne<Enrollment>().WithMany().HasForeignKey(c => c.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureClaims(ModelBuilder builder)
+    {
+        builder.Entity<Claim>(claim =>
+        {
+            claim.ToTable("claims", AppSchema);
+            claim.Property(c => c.Id).ValueGeneratedNever();
+            claim.Ignore(c => c.ContentIsOpen);
+            claim.HasIndex(c => new { c.ProviderId, c.CreationKey }).IsUnique();
+            claim.HasIndex(c => new { c.InsurerId, c.State });
+            claim.HasOne<Organization>().WithMany().HasForeignKey(c => c.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            claim.HasOne<Organization>().WithMany().HasForeignKey(c => c.InsurerId).OnDelete(DeleteBehavior.Restrict);
+            claim.HasOne<InsuredMember>().WithMany().HasForeignKey(c => c.MemberId).OnDelete(DeleteBehavior.Restrict);
+            claim.HasOne<Enrollment>().WithMany().HasForeignKey(c => c.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+            claim.HasOne<EligibilityCheck>().WithMany().HasForeignKey(c => c.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimRevision>(revision =>
+        {
+            revision.ToTable("claim_revisions", AppSchema);
+            revision.Property(r => r.Id).ValueGeneratedNever();
+            revision.Property(r => r.Note).HasMaxLength(1000);
+            revision.Property(r => r.Total).HasPrecision(19, 2);
+            revision.HasIndex(r => new { r.ClaimId, r.Number }).IsUnique();
+            revision.HasOne<Claim>().WithMany().HasForeignKey(r => r.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimLine>(line =>
+        {
+            line.ToTable("claim_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.ServiceCode).HasMaxLength(30);
+            line.Property(l => l.Description).HasMaxLength(200);
+            line.Property(l => l.UnitPrice).HasPrecision(19, 2);
+            line.Property(l => l.Amount).HasPrecision(19, 2);
+            line.HasIndex(l => l.RevisionId);
+            line.HasOne<ClaimRevision>().WithMany().HasForeignKey(l => l.RevisionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimDocument>(document =>
+        {
+            document.ToTable("claim_documents", AppSchema);
+            document.Property(d => d.Id).ValueGeneratedNever();
+            document.Property(d => d.FileName).HasMaxLength(100);
+            document.Property(d => d.ContentType).HasMaxLength(40);
+            document.Property(d => d.Sha256).HasMaxLength(32);
+            document.HasIndex(d => d.ClaimId);
+            document.HasOne<Claim>().WithMany().HasForeignKey(d => d.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            document.HasOne<ClaimRevision>().WithMany().HasForeignKey(d => d.RevisionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimDecision>(decision =>
+        {
+            decision.ToTable("claim_decisions", AppSchema);
+            decision.Property(d => d.Id).ValueGeneratedNever();
+            decision.Property(d => d.Note).HasMaxLength(1000);
+            decision.Property(d => d.RuleVersion).HasMaxLength(20);
+            decision.Property(d => d.Submitted).HasPrecision(19, 2);
+            decision.Property(d => d.Allowed).HasPrecision(19, 2);
+            decision.Property(d => d.MemberPays).HasPrecision(19, 2);
+            decision.Property(d => d.InsurerPays).HasPrecision(19, 2);
+            decision.HasIndex(d => new { d.ClaimId, d.Round }).IsUnique();
+            decision.HasOne<Claim>().WithMany().HasForeignKey(d => d.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            decision.HasOne<ClaimRevision>().WithMany().HasForeignKey(d => d.RevisionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimDecisionLine>(line =>
+        {
+            line.ToTable("claim_decision_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.Allowed).HasPrecision(19, 2);
+            line.Property(l => l.MemberPays).HasPrecision(19, 2);
+            line.Property(l => l.InsurerPays).HasPrecision(19, 2);
+            line.HasIndex(l => new { l.DecisionId, l.LineId }).IsUnique();
+            line.HasOne<ClaimDecision>().WithMany().HasForeignKey(l => l.DecisionId).OnDelete(DeleteBehavior.Restrict);
+            line.HasOne<ClaimLine>().WithMany().HasForeignKey(l => l.LineId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<BenefitReservation>(reservation =>
+        {
+            reservation.ToTable("benefit_reservations", AppSchema);
+            reservation.Property(r => r.Id).ValueGeneratedNever();
+            reservation.Property(r => r.Amount).HasPrecision(19, 2);
+            reservation.HasIndex(r => new { r.MemberId, r.PlanVersionId });
+            reservation.HasIndex(r => r.ClaimId).IsUnique().HasFilter("released_at IS NULL");
+            reservation.HasOne<Claim>().WithMany().HasForeignKey(r => r.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            reservation.HasOne<ClaimDecision>().WithMany().HasForeignKey(r => r.DecisionId).OnDelete(DeleteBehavior.Restrict);
+            reservation.HasOne<PlanVersion>().WithMany().HasForeignKey(r => r.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimEvent>(change =>
+        {
+            change.ToTable("claim_events", AppSchema);
+            change.Property(e => e.Id).ValueGeneratedNever();
+            change.Property(e => e.Note).HasMaxLength(1000);
+            change.HasIndex(e => new { e.ClaimId, e.At });
+            change.HasOne<Claim>().WithMany().HasForeignKey(e => e.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Notice>(notice =>
+        {
+            notice.ToTable("notices", AppSchema);
+            notice.Property(n => n.Id).ValueGeneratedNever();
+            notice.HasIndex(n => new { n.OrganizationId, n.CreatedAt });
+            notice.HasOne<Claim>().WithMany().HasForeignKey(n => n.ClaimId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

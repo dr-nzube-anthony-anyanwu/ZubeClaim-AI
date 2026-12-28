@@ -74,8 +74,8 @@ ZUBECLAIM_MIGRATIONS_CONNECTION=$(connection zubeclaim zubeclaim_migrator "$migr
 
 common=$(printf '"KeyProtection:CertificatePath":"%s","KeyProtection:CertificatePassword":"%s"' \
   "$secrets/key-protection.pfx" "$(<"$secrets/key-protection.password")")
-printf '{"ConnectionStrings:ZubeClaim":"%s","Invitations:OutboxDirectory":"%s",%s}' \
-  "$(connection zubeclaim zubeclaim_app "$app_password")" "$secrets/outbox" "$common" |
+printf '{"ConnectionStrings:ZubeClaim":"%s","Invitations:OutboxDirectory":"%s","Documents:Directory":"%s",%s}' \
+  "$(connection zubeclaim zubeclaim_app "$app_password")" "$secrets/outbox" "$secrets/documents" "$common" |
   dotnet user-secrets set --id ZubeClaim-AI-Local-Development >/dev/null
 # Only the tests also get the migration account, and only for the test database.
 printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Migrations":"%s",%s}' \

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using ZubeClaim.Domain;
+using ZubeClaim.Domain.Claims;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Api.Errors;
@@ -42,6 +43,8 @@ public sealed partial class GlobalExceptionHandler(
             // The framework uses this type for requests it refuses, such as an oversized body.
             BadHttpRequestException badRequest => badRequest.StatusCode,
             DomainRuleException => StatusCodes.Status422UnprocessableEntity,
+            ClaimConflictException => StatusCodes.Status409Conflict,
+            _ when DatabaseErrors.IsOverLimit(exception) => StatusCodes.Status422UnprocessableEntity,
             _ when DatabaseErrors.IsConflict(exception) => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError,
         };
@@ -56,10 +59,17 @@ public sealed partial class GlobalExceptionHandler(
         {
             HttpContext = httpContext,
             // A broken business rule is explained; its message is written for the user.
-            ProblemDetails = { Status = status, Title = (exception as DomainRuleException)?.Message },
+            ProblemDetails = { Status = status, Title = Explain(exception) },
         });
         return true;
     }
+
+    private static string? Explain(Exception exception) => exception switch
+    {
+        DomainRuleException or ClaimConflictException => exception.Message,
+        _ when DatabaseErrors.IsOverLimit(exception) => "This is more than what is left of the member's yearly limit.",
+        _ => null,
+    };
 
     [LoggerMessage(EventId = 1002, Level = LogLevel.Error,
         Message = "Unhandled {ExceptionType}. Request {RequestId}")]

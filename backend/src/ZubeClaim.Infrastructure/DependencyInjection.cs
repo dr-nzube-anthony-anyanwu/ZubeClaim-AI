@@ -7,8 +7,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Claims;
 using ZubeClaim.Application.Coverage;
 using ZubeClaim.Application.Organizations;
+using ZubeClaim.Infrastructure.Claims;
 using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Identity;
 using ZubeClaim.Infrastructure.Organizations;
@@ -28,6 +30,14 @@ public static class DependencyInjection
         services.AddScoped<IOrganizationService, OrganizationService>();
         services.AddScoped<ICoverageService, CoverageService>();
         services.AddScoped<IEligibilityService, EligibilityService>();
+        services.AddOptions<ScannerOptions>().BindConfiguration("Scanner")
+            .Validate(options => options is { Port: > 0, TimeoutSeconds: > 0, OldestListDays: > 0 }, "Setting 'Scanner:Port' is required.")
+            .ValidateOnStart();
+        services.AddSingleton<IVirusScanner, ClamAvScanner>();
+        services.AddSingleton<IValidateOptions<DocumentStoreOptions>, DocumentStoreValidator>();
+        services.AddOptions<DocumentStoreOptions>().BindConfiguration("Documents").ValidateOnStart();
+        services.AddSingleton<IDocumentStore, EncryptedDocumentStore>();
+        services.AddScoped<IClaimService, ClaimService>();
         return services;
     }
 

@@ -1,0 +1,73 @@
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
+
+namespace ZubeClaim.Application.Claims;
+
+public sealed record ClaimSummary(
+    Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, decimal Total, bool IsMine, DateTimeOffset CreatedAt);
+public sealed record ClaimLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
+    CoverageReason? Finding, decimal? Most);
+public sealed record ClaimRevisionView(int Number, string? Note, decimal Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineView> Lines);
+public sealed record ClaimDocumentView(Guid Id, int Revision, string FileName, int Size, ScanStatus Scan, bool CanRemove);
+public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionReason Reason, string? Note,
+    decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset DecidedAt);
+public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, DateTimeOffset At);
+public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State, int Version, bool IsMine,
+    decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
+    IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History);
+public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice);
+public sealed record NoticeView(Guid Id, Guid ClaimId, ClaimState State, DateTimeOffset CreatedAt, bool IsRead);
+public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);
+
+/// <summary>
+/// The whole life of a claim. Null or false means "not found", which is also the answer for a claim that belongs
+/// to someone else. A step that is not possible right now throws ClaimConflictException.
+/// </summary>
+public interface IClaimService
+{
+    Task<IReadOnlyList<ClaimSummary>> ListAsync(Actor actor, CancellationToken cancellationToken);
+    Task<ClaimView?> GetAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
+
+    Task<Guid?> CreateAsync(Actor actor, Guid eligibilityCheckId, Guid creationKey, CancellationToken cancellationToken);
+    Task<bool> SetContentAsync(Actor actor, Guid claimId, int version, string? note, IReadOnlyList<NewClaimLine> lines, CancellationToken cancellationToken);
+    Task<bool> SubmitAsync(Actor actor, Guid claimId, int revision, CancellationToken cancellationToken);
+    Task<bool> CancelAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
+    Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);
+
+    Task<bool> TakeAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
+    Task<bool> ReleaseAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
+    Task<bool> AskForInformationAsync(Actor actor, Guid claimId, int version, string question, CancellationToken cancellationToken);
+    Task<bool> DecideAsync(Actor actor, Guid claimId, int version, IReadOnlyDictionary<Guid, decimal> amounts,
+        DecisionReason reason, string? note, CancellationToken cancellationToken);
+
+    Task<ClaimDocumentView?> AddDocumentAsync(Actor actor, Guid claimId, string fileName, byte[] content, CancellationToken cancellationToken);
+    Task<ScanStatus?> ScanDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken);
+    Task<bool> RemoveDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken);
+    Task<DocumentContent?> OpenDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<NoticeView>> ListNoticesAsync(Actor actor, CancellationToken cancellationToken);
+    Task<bool> ReadNoticeAsync(Actor actor, Guid noticeId, CancellationToken cancellationToken);
+}
+
+public enum ScanAnswer
+{
+    Clean,
+    Infected,
+
+    /// <summary>No trustworthy answer. The file stays locked.</summary>
+    Unavailable,
+}
+
+public interface IVirusScanner
+{
+    Task<ScanAnswer> ScanAsync(ReadOnlyMemory<byte> content, CancellationToken cancellationToken);
+}
+
+/// <summary>Keeps document bytes encrypted and outside anything the website serves.</summary>
+public interface IDocumentStore
+{
+    Task SaveAsync(Guid documentId, byte[] content, CancellationToken cancellationToken);
+    Task<byte[]?> ReadAsync(Guid documentId, CancellationToken cancellationToken);
+    void Delete(Guid documentId);
+}

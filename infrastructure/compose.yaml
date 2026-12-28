@@ -30,6 +30,32 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
 
+  # Virus scanner for uploaded documents. Run it only when needed: scripts/scanner.sh start | stop
+  scanner:
+    container_name: zubeclaim-scanner
+    profiles: [scanner]
+    image: clamav/clamav:1.5.5-debian13-slim@sha256:e5e9d956ed5e67841bb82c082f65ffd0057b15d70cbcf3a4524ce2f2ce8fd72e
+    ports:
+      - "127.0.0.1:${ZUBECLAIM_SCANNER_PORT:?Use scripts/scanner.sh}:3310" # this computer only; the scanner has no sign-in
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no" # halves peak memory; scans wait briefly during an update
+      CLAMD_CONF_StreamMaxLength: "12M"
+    volumes:
+      - zubeclaim_signatures:/var/lib/clamav
+    networks: [zubeclaim_scanner_net]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 10s
+      timeout: 10s
+      retries: 60
+      start_period: 300s
+    restart: "no"
+    mem_limit: 2500m
+    pids_limit: 200
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+
 secrets:
   postgres_admin_password:
     file: "${ZUBECLAIM_SECRETS_DIR:?Run scripts/setup-local-db.sh}/postgres-admin.password"
@@ -37,7 +63,12 @@ secrets:
 volumes:
   zubeclaim_pgdata:
     name: zubeclaim_pgdata
+  zubeclaim_signatures:
+    name: zubeclaim_signatures
 
 networks:
   zubeclaim_net:
     name: zubeclaim_net
+  # Separate, so the scanner cannot reach the database.
+  zubeclaim_scanner_net:
+    name: zubeclaim_scanner_net

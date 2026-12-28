@@ -1,0 +1,535 @@
+using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using ZubeClaim.Application.Claims;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Infrastructure.Persistence;
+
+namespace ZubeClaim.Infrastructure.Claims;
+
+/// <summary>
+/// Runs each step in one transaction: lock the claim, check, change, write the history and the audit entry.
+/// The lock makes people who act at the same moment take turns.
+/// </summary>
+public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit, IDocumentStore store, IVirusScanner scanner,
+    TimeProvider clock) : IClaimService
+{
+    private sealed record Label(Guid ClaimId, string Partner, string MemberNumber, string PlanName);
+    private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
+
+    // ---------------------------------------------------------------- reading
+
+    public Task<IReadOnlyList<ClaimSummary>> ListAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<ClaimSummary>>(actor, async database =>
+        {
+            var claims = await database.Claims.AsNoTracking().OrderByDescending(c => c.CreatedAt).Take(200).ToListAsync(cancellationToken);
+            var ids = claims.Select(c => c.Id).ToList();
+            var totals = (await database.ClaimRevisions.AsNoTracking().Where(r => ids.Contains(r.ClaimId))
+                .Select(r => new { r.ClaimId, r.Number, r.Total }).ToListAsync(cancellationToken)).ToLookup(r => r.ClaimId);
+            var labels = await LabelsAsync(database, cancellationToken);
+            return [.. claims.Where(c => labels.ContainsKey(c.Id)).Select(c => new ClaimSummary(
+                c.Id, labels[c.Id].Partner, labels[c.Id].MemberNumber, c.ServiceDate, c.State,
+                totals[c.Id].OrderByDescending(r => r.Number).Select(r => r.Total).FirstOrDefault(), c.AssignedTo == actor.UserId, c.CreatedAt))];
+        }, cancellationToken);
+
+    public Task<ClaimView?> GetAsync(Actor actor, Guid claimId, CancellationToken cancellationToken) =>
+        RunAsync(actor, async database =>
+        {
+            var claim = await database.Claims.AsNoTracking().SingleOrDefaultAsync(c => c.Id == claimId, cancellationToken);
+            if (claim is null || !(await LabelsAsync(database, cancellationToken)).TryGetValue(claimId, out var label))
+            {
+                return null;
+            }
+
+            var ours = claim.ProviderId == actor.Organization!.Id;
+            var revisions = await database.ClaimRevisions.AsNoTracking().Where(r => r.ClaimId == claimId)
+                .OrderBy(r => r.Number).ToListAsync(cancellationToken);
+            var revisionIds = revisions.Select(r => r.Id).ToList();
+            var lines = await database.ClaimLines.AsNoTracking().Where(l => revisionIds.Contains(l.RevisionId))
+                .OrderBy(l => l.Position).ToListAsync(cancellationToken);
+            // Only the insurer sees what the plan allows; a clinic would otherwise learn the price list.
+            var allowances = ours
+                ? []
+                : (await AllowancesAsync(database, claim, [.. lines], cancellationToken)).ToDictionary(a => a.Line.Id);
+            var documents = await database.ClaimDocuments.AsNoTracking().Where(d => d.ClaimId == claimId)
+                .OrderBy(d => d.UploadedAt).ToListAsync(cancellationToken);
+            var decisions = await database.ClaimDecisions.AsNoTracking().Where(d => d.ClaimId == claimId)
+                .OrderBy(d => d.Round).ToListAsync(cancellationToken);
+            var history = await database.ClaimEvents.AsNoTracking().Where(e => e.ClaimId == claimId)
+                .OrderBy(e => e.At).ToListAsync(cancellationToken);
+            return new ClaimView(claim.Id, label.Partner, label.MemberNumber, label.PlanName, claim.ServiceDate, claim.State, claim.Version,
+                claim.AssignedTo == actor.UserId, ours ? null : await LimitLeftAsync(database, claim, cancellationToken),
+                [.. revisions.Select(r => new ClaimRevisionView(r.Number, r.Note, r.Total, r.SubmittedAt,
+                    [.. lines.Where(l => l.RevisionId == r.Id).Select(l => new ClaimLineView(l.Id, l.ServiceCode, l.Description,
+                        l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding, allowances.GetValueOrDefault(l.Id)?.Most))]))],
+                [.. documents.Select(d => new ClaimDocumentView(d.Id, revisions.Single(r => r.Id == d.RevisionId).Number, d.FileName, d.Size, d.Scan,
+                    ours && revisions.Single(r => r.Id == d.RevisionId).SubmittedAt is null))],
+                [.. decisions.Select(d => new ClaimDecisionView(d.Round, d.Outcome, d.Reason, d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.DecidedAt))],
+                [.. history.Select(e => new ClaimEventView(e.To, e.Revision, e.Note, IsOurs(e, ours), e.At))]);
+        }, cancellationToken);
+
+    // ---------------------------------------------------------------- the clinic's steps
+
+    public Task<Guid?> CreateAsync(Actor actor, Guid eligibilityCheckId, Guid creationKey, CancellationToken cancellationToken) =>
+        AsProviderAsync(actor, async database =>
+        {
+            var provider = actor.Organization!.Id;
+            // The same key again returns the first claim. A lock makes two identical requests take turns.
+            await database.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({provider.ToString() + creationKey}, 5))", cancellationToken);
+            var existing = await database.Claims.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.ProviderId == provider && c.CreationKey == creationKey, cancellationToken);
+            if (existing is not null)
+            {
+                return existing.EligibilityCheckId == eligibilityCheckId
+                    ? existing.Id
+                    : throw new ClaimConflictException("This request key was already used for another claim.");
+            }
+
+            var person = await database.Database.SqlQuery<CheckedPerson>($"""
+                SELECT insurer_id AS "InsurerId", member_id AS "MemberId", enrollment_id AS "EnrollmentId", service_date AS "ServiceDate"
+                FROM app.claimable_check({eligibilityCheckId})
+                """).SingleOrDefaultAsync(cancellationToken);
+            if (person is null)
+            {
+                return (Guid?)null;
+            }
+
+            var now = clock.GetUtcNow();
+            var claim = Claim.Create(provider, person.InsurerId, person.MemberId, person.EnrollmentId,
+                eligibilityCheckId, creationKey, person.ServiceDate, actor.UserId, now);
+            database.Claims.Add(claim);
+            await database.SaveChangesAsync(cancellationToken);
+            database.ClaimRevisions.Add(ClaimRevision.Create(claim.Id, 1, now));
+            Record(database, actor, claim, null, "claim.created", null);
+            await database.SaveChangesAsync(cancellationToken);
+            return claim.Id;
+        }, cancellationToken);
+
+    public Task<bool> SetContentAsync(Actor actor, Guid claimId, int version, string? note, IReadOnlyList<NewClaimLine> lines,
+        CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Provider, claimId, version, async (database, claim) =>
+        {
+            claim.RequireOpenContent();
+            if (lines.Count > ClaimLine.Most)
+            {
+                throw new DomainRuleException($"A claim can have at most {ClaimLine.Most} services.");
+            }
+
+            var now = clock.GetUtcNow();
+            var revision = await OpenRevisionAsync(database, claim, cancellationToken);
+            database.ClaimLines.RemoveRange(await database.ClaimLines.Where(l => l.RevisionId == revision.Id).ToListAsync(cancellationToken));
+            var added = lines.Select((l, i) => ClaimLine.Create(
+                revision.Id, i + 1, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, now)).ToList();
+            database.ClaimLines.AddRange(added);
+            revision.SetContent(note, added);
+            claim.Touch();
+            await database.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+
+    public Task<bool> SubmitAsync(Actor actor, Guid claimId, int revision, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Provider, claimId, null, async (database, claim) =>
+        {
+            if (claim.CurrentRevision == revision && !claim.ContentIsOpen && claim.State is not ClaimState.Cancelled)
+            {
+                return; // pressing Submit twice: the first one already did it
+            }
+
+            claim.RequireOpenContent();
+            if (claim.CurrentRevision != revision)
+            {
+                throw new ClaimConflictException("Someone changed this claim. Reload it and try again.");
+            }
+
+            var open = await OpenRevisionAsync(database, claim, cancellationToken);
+            var documents = await database.ClaimDocuments.AsNoTracking().Where(d => d.ClaimId == claimId).ToListAsync(cancellationToken);
+            if (documents.Any(d => d.Scan is not ScanStatus.Clean))
+            {
+                throw new DomainRuleException("Every document must pass the virus scan first. Scan or remove the others.");
+            }
+
+            open.Submit(await database.ClaimLines.CountAsync(l => l.RevisionId == open.Id, cancellationToken), actor.UserId, clock.GetUtcNow());
+            await database.SaveChangesAsync(cancellationToken);
+            var next = claim.State is ClaimState.Draft ? ClaimState.Submitted : ClaimState.Resubmitted;
+            await StepAsync(database, actor, claim, next, ClaimParty.Provider, "claim.submitted", null, cancellationToken);
+        }, cancellationToken);
+
+    public Task<bool> CancelAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Provider, claimId, version, (database, claim) =>
+            StepAsync(database, actor, claim, ClaimState.Cancelled, ClaimParty.Provider, "claim.cancelled", null, cancellationToken), cancellationToken);
+
+    public Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Provider, claimId, version, (database, claim) =>
+            StepAsync(database, actor, claim, ClaimState.AppealPending, ClaimParty.Provider, "claim.appealed", PlainNote.Require(reason), cancellationToken),
+            cancellationToken);
+
+    // ---------------------------------------------------------------- the insurer's steps
+
+    public Task<bool> TakeAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Reviewer, claimId, version, async (database, claim) =>
+        {
+            var may = await database.Database.SqlQuery<bool>($"SELECT app.may_decide({claimId}) AS \"Value\"").SingleAsync(cancellationToken);
+            if (!may)
+            {
+                throw new DomainRuleException("You already decided this claim, or it is about you. Another reviewer must take it.");
+            }
+
+            claim.AssignTo(actor.UserId);
+            if (claim.State is ClaimState.UnderReview)
+            {
+                claim.Touch();
+                audit.Add("claim.taken", actor.UserId, claim.InsurerId, claimId);
+                await database.SaveChangesAsync(cancellationToken);
+                return;
+            }
+
+            await StepAsync(database, actor, claim, ClaimState.UnderReview, ClaimParty.Reviewer, "claim.taken", null, cancellationToken);
+        }, cancellationToken);
+
+    public async Task<bool> ReleaseAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken)
+    {
+        if (actor.Organization?.Role is not (StaffRole.InsurerAdmin or StaffRole.ClaimsReviewer))
+        {
+            throw new DomainRuleException("This is for insurer staff.");
+        }
+
+        return await ChangeAsync(actor, null, claimId, version, async (database, claim) =>
+        {
+            if (actor.Organization.Role is StaffRole.ClaimsReviewer)
+            {
+                claim.RequireReviewer(actor.UserId);
+            }
+
+            claim.Release();
+            audit.Add("claim.released", actor.UserId, claim.InsurerId, claimId);
+            await database.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    public Task<bool> AskForInformationAsync(Actor actor, Guid claimId, int version, string question, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Reviewer, claimId, version, async (database, claim) =>
+        {
+            claim.RequireReviewer(actor.UserId);
+            var note = PlainNote.Require(question);
+            var from = claim.State;
+            claim.AskForInformation();
+            Record(database, actor, claim, from, "claim.information_requested", note);
+            await database.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+
+    public Task<bool> DecideAsync(Actor actor, Guid claimId, int version, IReadOnlyDictionary<Guid, decimal> amounts,
+        DecisionReason reason, string? note, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Reviewer, claimId, version, async (database, claim) =>
+        {
+            claim.RequireReviewer(actor.UserId);
+            var now = clock.GetUtcNow();
+            var revision = await database.ClaimRevisions.AsNoTracking().Where(r => r.ClaimId == claimId && r.SubmittedAt != null)
+                .OrderByDescending(r => r.Number).FirstAsync(cancellationToken);
+            var lines = await database.ClaimLines.AsNoTracking().Where(l => l.RevisionId == revision.Id)
+                .OrderBy(l => l.Position).ToListAsync(cancellationToken);
+            var allowances = await AllowancesAsync(database, claim, lines, cancellationToken);
+            var round = await database.ClaimDecisions.CountAsync(d => d.ClaimId == claimId, cancellationToken) + 1;
+            var (decision, decisionLines) = ClaimDecision.Make(
+                claimId, revision.Id, round, allowances, amounts, reason, note, actor.UserId, now);
+            database.ClaimDecisions.Add(decision);
+            await database.SaveChangesAsync(cancellationToken);
+            database.ClaimDecisionLines.AddRange(decisionLines);
+
+            // An appeal replaces what the earlier decision set aside.
+            foreach (var earlier in await database.BenefitReservations
+                .Where(r => r.ClaimId == claimId && r.ReleasedAt == null).ToListAsync(cancellationToken))
+            {
+                earlier.Release(now);
+            }
+
+            await database.SaveChangesAsync(cancellationToken);
+            if (decision.InsurerPays > 0)
+            {
+                var plan = await database.Enrollments.Where(e => e.Id == claim.EnrollmentId).Select(e => e.PlanVersionId).SingleAsync(cancellationToken);
+                database.BenefitReservations.Add(BenefitReservation.Create(claim, plan, decision, now));
+                await database.SaveChangesAsync(cancellationToken);
+            }
+
+            await StepAsync(database, actor, claim, decision.Outcome, ClaimParty.Reviewer, "claim.decided", decision.Note, cancellationToken);
+        }, cancellationToken);
+
+    // ---------------------------------------------------------------- documents
+
+    public async Task<ClaimDocumentView?> AddDocumentAsync(
+        Actor actor, Guid claimId, string fileName, byte[] content, CancellationToken cancellationToken)
+    {
+        if (content.Length is 0 or > ClaimDocument.LargestBytes || FileKinds.Recognize(content) is not { } kind)
+        {
+            throw new DomainRuleException("Send a PDF, JPG or PNG file of at most 10 MB.");
+        }
+
+        ClaimDocument? document = null;
+        var stored = false;
+        try
+        {
+            var found = await ChangeAsync(actor, ClaimParty.Provider, claimId, null, async (database, claim) =>
+            {
+                claim.RequireOpenContent();
+                if (await database.ClaimDocuments.CountAsync(d => d.ClaimId == claimId, cancellationToken) >= ClaimDocument.MostPerClaim)
+                {
+                    throw new DomainRuleException($"A claim can have at most {ClaimDocument.MostPerClaim} documents.");
+                }
+
+                var revision = await OpenRevisionAsync(database, claim, cancellationToken);
+                document = ClaimDocument.Create(claimId, revision.Id, fileName, kind, content.Length,
+                    SHA256.HashData(content), actor.UserId, clock.GetUtcNow());
+                database.ClaimDocuments.Add(document);
+                claim.Touch();
+                audit.Add("document.uploaded", actor.UserId, claim.ProviderId, document.Id);
+                await database.SaveChangesAsync(cancellationToken);
+                await store.SaveAsync(document.Id, content, cancellationToken);
+                stored = true;
+            }, cancellationToken);
+            if (!found)
+            {
+                return null;
+            }
+        }
+        catch when (stored)
+        {
+            store.Delete(document!.Id); // the record was not saved, so the file must not stay
+            throw;
+        }
+
+        var scan = await ScanDocumentAsync(actor, claimId, document!.Id, cancellationToken) ?? ScanStatus.Waiting;
+        return new ClaimDocumentView(document.Id, 0, document.FileName, document.Size, scan, true);
+    }
+
+    public async Task<ScanStatus?> ScanDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken)
+    {
+        var waiting = await AsProviderAsync(actor, database => database.ClaimDocuments.AsNoTracking()
+            .SingleOrDefaultAsync(d => d.Id == documentId && d.ClaimId == claimId, cancellationToken), cancellationToken);
+        if (waiting is null || waiting.Scan is not ScanStatus.Waiting)
+        {
+            return waiting?.Scan;
+        }
+
+        // The scan can take a while, so it happens outside any database transaction.
+        var content = await store.ReadAsync(documentId, cancellationToken);
+        var answer = content is null || !SHA256.HashData(content).AsSpan().SequenceEqual(waiting.Sha256)
+            ? ScanAnswer.Unavailable
+            : await scanner.ScanAsync(content, cancellationToken);
+        if (answer is ScanAnswer.Unavailable)
+        {
+            return ScanStatus.Waiting;
+        }
+
+        var result = answer is ScanAnswer.Clean ? ScanStatus.Clean : ScanStatus.Infected;
+        var saved = await AsProviderAsync(actor, async database =>
+        {
+            var document = await database.ClaimDocuments.SingleOrDefaultAsync(d => d.Id == documentId, cancellationToken);
+            if (document is null || document.Scan is not ScanStatus.Waiting)
+            {
+                return document?.Scan;
+            }
+
+            document.Record(result, clock.GetUtcNow());
+            audit.Add(result is ScanStatus.Clean ? "document.clean" : "document.infected", actor.UserId, actor.Organization!.Id, documentId, result is ScanStatus.Clean);
+            await database.SaveChangesAsync(cancellationToken);
+            return document.Scan;
+        }, cancellationToken);
+        if (saved is ScanStatus.Infected)
+        {
+            store.Delete(documentId);
+        }
+
+        return saved;
+    }
+
+    public async Task<bool> RemoveDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken)
+    {
+        var removed = false;
+        await ChangeAsync(actor, ClaimParty.Provider, claimId, null, async (database, claim) =>
+        {
+            claim.RequireOpenContent();
+            if (await database.ClaimDocuments.SingleOrDefaultAsync(d => d.Id == documentId && d.ClaimId == claimId, cancellationToken) is { } document)
+            {
+                database.ClaimDocuments.Remove(document);
+                claim.Touch();
+                audit.Add("document.removed", actor.UserId, claim.ProviderId, documentId);
+                await database.SaveChangesAsync(cancellationToken);
+                removed = true;
+            }
+        }, cancellationToken);
+        if (removed)
+        {
+            store.Delete(documentId);
+        }
+
+        return removed;
+    }
+
+    public async Task<DocumentContent?> OpenDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken)
+    {
+        var document = await RunAsync(actor, async database =>
+        {
+            var found = await database.ClaimDocuments.AsNoTracking()
+                .SingleOrDefaultAsync(d => d.Id == documentId && d.ClaimId == claimId && d.Scan == ScanStatus.Clean, cancellationToken);
+            if (found is not null)
+            {
+                audit.Add("document.opened", actor.UserId, actor.Organization!.Id, documentId);
+                await database.SaveChangesAsync(cancellationToken);
+            }
+
+            return found;
+        }, cancellationToken);
+        if (document is null || await store.ReadAsync(documentId, cancellationToken) is not { } content ||
+            !SHA256.HashData(content).AsSpan().SequenceEqual(document.Sha256))
+        {
+            return null;
+        }
+
+        return new DocumentContent(document.FileName, document.ContentType, content);
+    }
+
+    // ---------------------------------------------------------------- notices
+
+    public Task<IReadOnlyList<NoticeView>> ListNoticesAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<NoticeView>>(actor, async database => await database.Notices.AsNoTracking()
+            .OrderByDescending(n => n.CreatedAt).Take(50)
+            .Select(n => new NoticeView(n.Id, n.ClaimId, n.State, n.CreatedAt, n.ReadAt != null)).ToListAsync(cancellationToken), cancellationToken);
+
+    public Task<bool> ReadNoticeAsync(Actor actor, Guid noticeId, CancellationToken cancellationToken) =>
+        RunAsync(actor, async database =>
+        {
+            var notice = await database.Notices.SingleOrDefaultAsync(n => n.Id == noticeId, cancellationToken);
+            notice?.Read(clock.GetUtcNow());
+            await database.SaveChangesAsync(cancellationToken);
+            return notice is not null;
+        }, cancellationToken);
+
+    // ---------------------------------------------------------------- shared
+
+    private async Task<bool> ChangeAsync(Actor actor, ClaimParty? side, Guid claimId, int? version,
+        Func<ZubeClaimDbContext, Claim, Task> work, CancellationToken cancellationToken)
+    {
+        RequireSide(actor, side);
+        return await RunAsync(actor, async database =>
+        {
+            var claim = await database.Claims.FromSql($"SELECT * FROM app.claims WHERE id = {claimId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
+            if (claim is null)
+            {
+                return false;
+            }
+
+            if (version is { } seen)
+            {
+                claim.RequireVersion(seen);
+            }
+
+            await work(database, claim);
+            return true;
+        }, cancellationToken);
+    }
+
+    private async Task StepAsync(ZubeClaimDbContext database, Actor actor, Claim claim, ClaimState next, ClaimParty by,
+        string action, string? note, CancellationToken cancellationToken)
+    {
+        var from = claim.MoveTo(next, by);
+        Record(database, actor, claim, from, action, note);
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    private void Record(ZubeClaimDbContext database, Actor actor, Claim claim, ClaimState? from, string action, string? note)
+    {
+        var now = clock.GetUtcNow();
+        database.ClaimEvents.Add(ClaimEvent.Record(claim, from, actor.UserId, note, now));
+        audit.Add(action, actor.UserId, actor.Organization!.Id, claim.Id);
+        if (claim.State is not (ClaimState.Draft or ClaimState.Cancelled))
+        {
+            database.Notices.Add(Notice.Create(
+                claim.ProviderId == actor.Organization.Id ? claim.InsurerId : claim.ProviderId, claim, now));
+        }
+    }
+
+    /// <summary>After a question from the insurer, the clinic works on a copy; the submitted content stays as it was.</summary>
+    private async Task<ClaimRevision> OpenRevisionAsync(ZubeClaimDbContext database, Claim claim, CancellationToken cancellationToken)
+    {
+        var current = await database.ClaimRevisions.SingleOrDefaultAsync(
+            r => r.ClaimId == claim.Id && r.Number == claim.CurrentRevision, cancellationToken);
+        if (current is not null)
+        {
+            return current;
+        }
+
+        var now = clock.GetUtcNow();
+        var last = await database.ClaimRevisions.AsNoTracking().Where(r => r.ClaimId == claim.Id)
+            .OrderByDescending(r => r.Number).FirstAsync(cancellationToken);
+        var next = ClaimRevision.Create(claim.Id, claim.CurrentRevision, now, last.Note, last.Total);
+        database.ClaimRevisions.Add(next);
+        await database.SaveChangesAsync(cancellationToken);
+        database.ClaimLines.AddRange((await database.ClaimLines.AsNoTracking().Where(l => l.RevisionId == last.Id)
+            .ToListAsync(cancellationToken)).Select(l => l.CopyTo(next.Id, now)));
+        await database.SaveChangesAsync(cancellationToken);
+        return next;
+    }
+
+    private static async Task<IReadOnlyList<LineAllowance>> AllowancesAsync(
+        ZubeClaimDbContext database, Claim claim, IReadOnlyList<ClaimLine> lines, CancellationToken cancellationToken)
+    {
+        var enrollment = await database.Enrollments.AsNoTracking().SingleAsync(e => e.Id == claim.EnrollmentId, cancellationToken);
+        var version = await database.PlanVersions.AsNoTracking().SingleAsync(v => v.Id == enrollment.PlanVersionId, cancellationToken);
+        var contract = await database.Contracts.AsNoTracking().FirstOrDefaultAsync(c => c.ProviderId == claim.ProviderId
+            && c.StartsOn <= claim.ServiceDate && (c.EndsOn == null || c.EndsOn >= claim.ServiceDate), cancellationToken);
+        var first = await database.Database.SqlQuery<DateOnly>($"SELECT app.first_enrolled_on({enrollment.Id}) AS \"Value\"").SingleAsync(cancellationToken);
+        var services = await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == version.Id)
+            .ToDictionaryAsync(s => s.Code, cancellationToken);
+        return [.. lines.Select(line => LineAllowance.Work(line, new CoverageFacts(
+            contract is null ? null : new DatePeriod(contract.StartsOn, contract.EndsOn),
+            new EnrollmentFacts(new DatePeriod(enrollment.StartsOn, enrollment.EndsOn), first, version.Period),
+            services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays) : null),
+            claim.ServiceDate))];
+    }
+
+    private static async Task<decimal> LimitLeftAsync(ZubeClaimDbContext database, Claim claim, CancellationToken cancellationToken)
+    {
+        var plan = await (from e in database.Enrollments
+                          join v in database.PlanVersions on e.PlanVersionId equals v.Id
+                          where e.Id == claim.EnrollmentId
+                          select new { v.Id, v.AnnualLimit }).SingleAsync(cancellationToken);
+        return plan.AnnualLimit - await database.BenefitReservations
+            .Where(r => r.MemberId == claim.MemberId && r.PlanVersionId == plan.Id && r.ReleasedAt == null && r.ClaimId != claim.Id)
+            .SumAsync(r => r.Amount, cancellationToken);
+    }
+
+    private static Task<Dictionary<Guid, Label>> LabelsAsync(ZubeClaimDbContext database, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<Label>($"""
+            SELECT claim_id AS "ClaimId", partner AS "Partner", member_number AS "MemberNumber", plan_name AS "PlanName" FROM app.claim_labels()
+            """).ToDictionaryAsync(l => l.ClaimId, cancellationToken);
+
+    private static bool IsOurs(ClaimEvent change, bool weAreTheClinic) => weAreTheClinic ==
+        (change.To is ClaimState.Draft or ClaimState.Submitted or ClaimState.Resubmitted or ClaimState.AppealPending or ClaimState.Cancelled);
+
+    private static void RequireSide(Actor actor, ClaimParty? side)
+    {
+        var role = actor.Organization?.Role;
+        if (side is ClaimParty.Provider && role is not (StaffRole.ProviderAdmin or StaffRole.ProviderClerk))
+        {
+            throw new DomainRuleException("This is for provider staff.");
+        }
+
+        if (side is ClaimParty.Reviewer && role is not StaffRole.ClaimsReviewer)
+        {
+            throw new DomainRuleException("This is for the insurer's claims reviewers.");
+        }
+    }
+
+    private Task<T> AsProviderAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken)
+    {
+        RequireSide(actor, ClaimParty.Provider);
+        return RunAsync(actor, work, cancellationToken);
+    }
+
+    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
+        actor is { Organization: { } active, MustSetUpTwoSteps: false }
+            ? transactions.RunAsync(actor.UserId, active.Id, work, cancellationToken)
+            : throw new DomainRuleException("First finish setting up your account.");
+}

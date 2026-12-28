@@ -19,6 +19,7 @@ public sealed partial class PortAssignmentTests
         Assert.Equal("3071", Ports["ZUBECLAIM_WEB_PORT"]);
         Assert.Equal("8071", Ports["ZUBECLAIM_API_PORT"]);
         Assert.Equal("8072", Ports["ZUBECLAIM_AI_PORT"]);
+        Assert.Equal("8073", Ports["ZUBECLAIM_SCANNER_PORT"]);
         Assert.Equal("5433", Ports["ZUBECLAIM_DB_PORT"]);
     }
 
@@ -31,6 +32,9 @@ public sealed partial class PortAssignmentTests
 
         Assert.Equal(expected, settings.RootElement.GetProperty("Kestrel").GetProperty("Endpoints")
             .GetProperty("LocalHttp").GetProperty("Url").GetString());
+        Assert.Equal(("127.0.0.1", Ports["ZUBECLAIM_SCANNER_PORT"]), (
+            settings.RootElement.GetProperty("Scanner").GetProperty("Host").GetString(),
+            settings.RootElement.GetProperty("Scanner").GetProperty("Port").ToString()));
         Assert.All(launch.RootElement.GetProperty("profiles").EnumerateObject(), profile =>
             Assert.Equal(expected, profile.Value.GetProperty("applicationUrl").GetString()));
         Assert.Contains($"\"{expected}\"", Read("frontend/lib/api-status.ts"), StringComparison.Ordinal);
@@ -48,6 +52,7 @@ public sealed partial class PortAssignmentTests
                 scripts.GetProperty(name).GetString(), StringComparison.Ordinal);
         }
 
+        Assert.Contains("\"127.0.0.1:${ZUBECLAIM_SCANNER_PORT:?", Read("infrastructure/compose.yaml"), StringComparison.Ordinal);
         Assert.Contains("\"127.0.0.1:${ZUBECLAIM_DB_PORT:?", Read("infrastructure/compose.yaml"), StringComparison.Ordinal);
     }
 
