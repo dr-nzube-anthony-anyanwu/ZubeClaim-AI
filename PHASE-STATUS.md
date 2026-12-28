@@ -1,10 +1,10 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 implementation is authorized and in progress. Phase 03 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is READY_FOR_REVIEW and not accepted. Phase 03 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 01 Repository and secure foundation | ACCEPTED | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 02 Identity, organizations and tenant isolation | IN_PROGRESS | — | Plan and implementation approved by the owner, 28 December 2026 |
+| 02 Identity, organizations and tenant isolation | READY_FOR_REVIEW | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Plan and implementation approved by the owner, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | NOT_STARTED | — | — |
 | 04 Claims workflow and document security | NOT_STARTED | — | — |
 | 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
@@ -38,3 +38,6 @@ Next: the owner authorizes Phase 02 planning. Implementation needs a separate ap
 
 ## Phase 02 log
 - 28 December 2026: owner approved the plan and authorized implementation, with these decisions: invitations are written to a private local file (no email service); two-step sign-in is required for platform, provider and insurer administrators, reviewers, settlement officers and auditors; sessions end after 30 minutes idle or 8 hours; HTTPS is used locally with a certificate the owner approves in Windows; simple sign-in pages are built now and polished screens stay in Phase 06.
+- 28 December 2026: implementation complete. 151 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. Marked READY_FOR_REVIEW. Known gaps: no password or phone reset (TR-21); signed-in pages not yet clicked through in a real browser; CI on GitHub NOT RUN.
+
+Next: the owner tries the application, reviews the report and accepts Phase 02 or asks for changes. Phase 03 needs separate authorization.

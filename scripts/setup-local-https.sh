@@ -15,4 +15,7 @@ fi
 if [ -n "${WSL_DISTRO_NAME:-}" ]; then
   echo "To trust it, run this once in Windows PowerShell and choose Yes:"
   echo "  certutil -user -addstore Root \"\\\\wsl.localhost\\$WSL_DISTRO_NAME${folder//\//\\}\\localhost.crt\""
+  thumbprint=$(openssl x509 -noout -fingerprint -sha1 -in "$folder/localhost.crt" | cut -d= -f2 | tr -d :)
+  echo "To stop trusting only this certificate later:"
+  echo "  certutil -user -delstore Root $thumbprint"
 fi
