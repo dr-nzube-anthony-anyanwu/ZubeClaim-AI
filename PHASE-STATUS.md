@@ -1,12 +1,12 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is READY_FOR_REVIEW and not accepted. Phase 05 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 01 Repository and secure foundation | ACCEPTED | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 02 Identity, organizations and tenant isolation | ACCEPTED | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | ACCEPTED | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 04 Claims workflow and document security | READY_FOR_REVIEW | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Plan and implementation approved by the owner, 28 December 2026 |
+| 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
 | 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
 | 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
 | 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
@@ -65,4 +65,8 @@ Next: the owner authorizes Phase 04 planning.
 - 28 December 2026: the owner asked that Claude push to GitHub itself after asking each time. A key limited to this repository is used.
 - 29 December 2026: implementation complete. 225 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. Marked READY_FOR_REVIEW. CI for this phase: NOT RUN until pushed.
 
-Next: the owner tries the application, reviews the report and accepts Phase 04 or asks for changes. Phase 05 needs separate authorization.
+- 29 December 2026: **Phase 04 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: the ClamAV image findings without a fix, and approval by a single reviewer.
+
+Carried into Phase 05: decide on a second approval for large claims (TR-30). Carried into Phase 06: appeals by members. Still open: sign-in reset for an only administrator (TR-21) and leaked-password checks (TR-02).
+
+Next: the owner authorizes Phase 05 planning.

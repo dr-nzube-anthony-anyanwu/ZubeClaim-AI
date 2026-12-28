@@ -1,6 +1,6 @@
 # Phase 04: verification report
 
-Date: 28 and 29 December 2026. Code tested: commit `aca2812`. Result: **READY_FOR_REVIEW**. Not accepted. Phase 05 is not authorized.
+Date: 28 and 29 December 2026. Code tested: commit `aca2812`. Result: **ACCEPTED by the owner, 29 December 2026**. Phase 05 is not authorized.
 
 ## Acceptance criteria
 | Criterion (roadmap) | Result | Evidence |
@@ -54,3 +54,6 @@ A scratch copy of the Phase 03 demo data was upgraded. The structure matches the
 - Buttons to end a contract or an enrollment, carried over from Phase 03.
 - Invitations for two fictional reviewers in the demo data.
 - The security scan now covers every container image.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 04 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
