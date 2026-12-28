@@ -1,9 +1,9 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 implementation is authorized and in progress. Phase 02 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is READY_FOR_REVIEW and not accepted. Phase 02 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 01 Repository and secure foundation | IN_PROGRESS | [Plan](evidence/phase-01/implementation-plan.md) | Implementation authorized by the owner, 28 December 2026 |
+| 01 Repository and secure foundation | READY_FOR_REVIEW | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Implementation authorized by the owner, 28 December 2026 |
 | 02 Identity, organizations and tenant isolation | NOT_STARTED | — | — |
 | 03 Insurance catalog, contracts and eligibility | NOT_STARTED | — | — |
 | 04 Claims workflow and document security | NOT_STARTED | — | — |
@@ -28,3 +28,6 @@ All entries are dated 28 December 2026. The complete history is kept locally in 
 - 28 December 2026: planning authorized, then implementation authorized with decisions D1 to D7. ADRs 001, 002, 003, 006, 008, 009, 011, 012 and 013 approved; 004, 005 and 007 deferred to their phases.
 - Owner's added requirements: a database outage must fail readiness without crashing the API, while missing required configuration must be reported separately; vulnerability checks must enforce the gate; no remote repository without separate authorization.
 - 28 December 2026: owner assigned dedicated ports: web 3071, API 8071, Python service 8072 (reserved), PostgreSQL 5433. Checked in Ubuntu and Windows. See ADR-014.
+- 28 December 2026: implementation complete. 97 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. CI on GitHub: NOT RUN (no remote repository). Marked READY_FOR_REVIEW.
+
+Next: the owner reviews the report, including the three items under "For your review", and accepts Phase 01 or asks for changes. Phase 02 needs separate authorization, starting with its plan.
