@@ -1,6 +1,6 @@
 # Phase 02: verification report
 
-Date: 28 December 2026. Code tested: commit `3b03ed0`, plus a later fix to the certificate script. Result: **READY_FOR_REVIEW**. Not accepted. Phase 03 is not authorized.
+Date: 28 December 2026. Code tested: commit `3b03ed0`, plus a later fix to the certificate script. Result: **ACCEPTED by the owner, 28 December 2026**. Phase 03 is not authorized.
 
 ## Acceptance criteria
 | Criterion (roadmap) | Result | Evidence |
@@ -51,3 +51,6 @@ Website, API and test database together: accept an invitation, set up two-step s
 - `dotnet-ef` 10.0.16 (MIT), Microsoft's tool for creating database migrations. Development only.
 - `ZubeClaim.DevTools`, a small local program that creates tables and fictional organizations. It refuses any database that is not local.
 - A change-password address in the API. It has no screen yet.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 02 on 28 December 2026. The gaps listed above stay open in docs/21-THREAT-REGISTER.md.
