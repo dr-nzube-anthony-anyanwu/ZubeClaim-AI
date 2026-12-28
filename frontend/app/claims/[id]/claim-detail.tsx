@@ -1,0 +1,101 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Form, Area } from "../../../components/form";
+import { ApiError, get, send, type Claim, type Me } from "../../../lib/api-client";
+import { actionsFor, findingText, reasonText, stateText } from "../../../lib/claim-text";
+import { naira } from "../../../lib/coverage-text";
+import { Documents } from "./documents";
+import { DecisionForm } from "./decision-form";
+import { ContentEditor } from "./content-editor";
+
+export function ClaimDetail({ id }: { id: string }) {
+  const [claim, setClaim] = useState<Claim | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const path = `/claims/${encodeURIComponent(id)}`;
+
+  const load = useCallback(() => {
+    Promise.all([get<Me>("/me"), get<Claim>(path)]).then(([me, found]) => {
+      setRole(me.organization?.role ?? "");
+      setClaim(found);
+    }, (error: unknown) => setProblem(error instanceof ApiError && error.status === 404 ? "This claim was not found." : "Please sign in, or try again."));
+  }, [path]);
+  useEffect(load, [load]);
+
+  if (problem) return <p role="alert">{problem} <Link href="/claims">All claims</Link></p>;
+  if (!claim || role === null) return <p role="status">Loading</p>;
+
+  const actions = actionsFor(role, claim.state, claim.isMine);
+  const current = claim.revisions[claim.revisions.length - 1];
+  const question = claim.state === "NeedsInformation" ? claim.history.findLast((e) => e.state === "NeedsInformation")?.note : null;
+  // After a question the next revision does not exist until the clinic changes something.
+  const openRevision = claim.state === "NeedsInformation" && current?.submittedAt ? current.number + 1 : current?.number ?? 1;
+  const step = (name: string, extra: object = {}) => send("POST", `${path}/${name}`, { version: claim.version, ...extra }).then(load);
+
+  return (
+    <>
+      <p><Link href="/claims">All claims</Link></p>
+      <div className="panel">
+        <h2>{stateText[claim.state]}</h2>
+        <p>Member {claim.memberNumber}, plan {claim.planName}, service date {claim.serviceDate}, with {claim.partner}</p>
+        {claim.limitLeft !== null && <p>Left of the yearly limit: {naira(claim.limitLeft)}</p>}
+        {question && <div className="answer no"><h3>Question from the insurer</h3><p>{question}</p></div>}
+        {actions.includes("take") && <Form button="Take this claim" onSend={() => step("take")}><p>You will be the only reviewer working on it.</p></Form>}
+      </div>
+
+      {actions.includes("edit")
+        ? <ContentEditor key={claim.version} claim={claim} revision={current} onSaved={load} />
+        : claim.revisions.map((r) => <Revision key={r.number} claim={claim} number={r.number} />).reverse()}
+      <Documents claim={claim} canAdd={actions.includes("edit")} onChange={load} />
+
+      {actions.includes("submit") && (
+        <div className="panel">
+          <h2>{claim.state === "Draft" ? "Submit" : "Send your answer"}</h2>
+          <Form button="Submit to the insurer" onSend={async () => { await send("POST", `${path}/submit`, { revision: openRevision }); load(); }}>
+            <p>Total {naira(current?.total ?? "0")}. Save your changes first. After you submit, this version cannot be changed.</p>
+          </Form>
+          {actions.includes("cancel") && <Form button="Cancel this claim" onSend={async () => { if (window.confirm("Cancel this claim? This cannot be undone.")) await step("cancel"); }}><span /></Form>}
+        </div>
+      )}
+      {actions.includes("decide") && current && <DecisionForm claim={claim} revision={current} onDone={load} />}
+      {actions.includes("ask") && (
+        <div className="panel"><h2>Ask the clinic</h2>
+          <Form button="Send question" onSend={({ message }) => step("ask", { message })}><Area label="What do you need?" name="message" /></Form></div>
+      )}
+      {actions.includes("release") && <div className="panel"><Form button="Hand back to the queue" onSend={() => step("release")}><p>Another reviewer can then take it.</p></Form></div>}
+      {claim.decisions.map((d) => (
+        <div className="panel" key={d.round}>
+          <h2>Decision {d.round}: {stateText[d.outcome]}</h2>
+          <p>{reasonText[d.reason]}{d.note && `. ${d.note}`}</p>
+          <p>Claimed {naira(d.submitted)}, allowed {naira(d.allowed)}: insurer pays {naira(d.insurerPays)}, member pays {naira(d.memberPays)}.</p>
+        </div>))}
+      {actions.includes("appeal") && (
+        <div className="panel"><h2>Ask for a second look</h2>
+          <Form button="Appeal" onSend={({ message }) => step("appeal", { message })}>
+            <p>A different reviewer will decide. The first decision stays on record.</p><Area label="Why should it be looked at again?" name="message" /></Form></div>
+      )}
+      <div className="panel"><h2>History</h2>
+        <ol>{claim.history.map((e, i) => <li key={i}>{new Date(e.at).toLocaleString()}: {stateText[e.state]}{e.byUs ? " (by us)" : ""}{e.note && `. "${e.note}"`}</li>)}</ol></div>
+    </>
+  );
+}
+
+function Revision({ claim, number }: { claim: Claim; number: number }) {
+  const revision = claim.revisions.find((r) => r.number === number)!;
+  const forInsurer = revision.lines.some((l) => l.most !== null);
+  return (
+    <div className="panel">
+      <h2>{claim.revisions.length > 1 ? `Version ${revision.number}` : "Services"}</h2>
+      <div className="table"><table>
+        <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
+        <tbody>{revision.lines.map((l) => (
+          <tr key={l.id}><td>{l.serviceCode}, {l.description}</td><td>{l.quantity}</td><td>{naira(l.unitPrice)}</td><td>{naira(l.amount)}</td>
+            {forInsurer && <><td>{l.finding && findingText[l.finding]}</td><td>{l.most && naira(l.most)}</td></>}</tr>))}</tbody>
+      </table></div>
+      <p>Total {naira(revision.total)}</p>
+      {revision.note && <p>Note: {revision.note}</p>}
+    </div>
+  );
+}

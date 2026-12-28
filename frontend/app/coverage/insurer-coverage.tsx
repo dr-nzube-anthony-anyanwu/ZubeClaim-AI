@@ -102,9 +102,21 @@ function Contracts({ canChange }: { canChange: boolean }) {
     <div className="panel">
       <h2>Clinics and hospitals</h2>
       <State {...contracts} />
-      <ul>{contracts.items?.map((c) => <li key={c.id}>{c.partnerName}, {c.startsOn} to {c.endsOn ?? "further notice"}</li>)}</ul>
+      <ul>{contracts.items?.map((c) => (
+        <li key={c.id}>{c.partnerName}, {c.startsOn} to {c.endsOn ?? "further notice"}
+          {canChange && <EndOn name={c.partnerName} path={`/contracts/${c.id}`} onChange={contracts.load} />}</li>))}</ul>
       {canChange && <AddContract onChange={contracts.load} />}
     </div>
+  );
+}
+
+function EndOn({ name, path, onChange }: { name: string; path: string; onChange: () => void }) {
+  return (
+    <details><summary>End<span className="hidden"> {name}</span></summary>
+      <Form button="Set last day" onSend={async ({ endsOn }) => { await send("PATCH", path, { endsOn }); onChange(); return "Saved."; }}>
+        <Field label="Last day" name="endsOn" type="date" />
+      </Form>
+    </details>
   );
 }
 
@@ -136,7 +148,9 @@ function Members({ canChange, plans }: { canChange: boolean; plans: Plan[] }) {
       <State {...members} />
       <ul>{members.items?.map((m) => (
         <li key={m.id}>{m.memberNumber}, {m.displayName}: {enrollments.items?.filter((e) => e.memberId === m.id)
-          .map((e) => `${e.planName} version ${e.versionNumber}, ${e.startsOn} to ${e.endsOn}`).join("; ") || "not enrolled"}</li>))}</ul>
+          .map((e) => `${e.planName} version ${e.versionNumber}, ${e.startsOn} to ${e.endsOn}`).join("; ") || "not enrolled"}
+          {canChange && enrollments.items?.filter((e) => e.memberId === m.id).map((e) => (
+            <EndOn key={e.id} name={`${m.memberNumber} on ${e.planName}`} path={`/enrollments/${e.id}`} onChange={enrollments.load} />))}</li>))}</ul>
       {canChange && (
         <>
           <details><summary>Add a member</summary>

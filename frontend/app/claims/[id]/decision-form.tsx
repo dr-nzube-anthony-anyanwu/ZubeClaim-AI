@@ -1,0 +1,29 @@
+"use client";
+
+import { Area, Field, Form } from "../../../components/form";
+import { send, type Claim, type ClaimRevision } from "../../../lib/api-client";
+import { findingText, reasonText } from "../../../lib/claim-text";
+import { naira } from "../../../lib/coverage-text";
+
+export function DecisionForm({ claim, revision, onDone }: { claim: Claim; revision: ClaimRevision; onDone: () => void }) {
+  return (
+    <div className="panel">
+      <h2>Decide</h2>
+      <Form button="Record decision" onSend={async (values) => {
+        if (!window.confirm("Record this decision? It cannot be edited afterwards.")) return;
+        await send("POST", `/claims/${claim.id}/decisions`, {
+          version: claim.version, reason: values.reason, note: values.note || null,
+          lines: revision.lines.map((l) => ({ lineId: l.id, allowed: values[`allowed-${l.id}`] })),
+        });
+        onDone();
+      }}>
+        {revision.lines.map((l) => (
+          <Field key={l.id} label={`Allow for ${l.serviceCode}, claimed ${naira(l.amount)}`} name={`allowed-${l.id}`} inputMode="decimal"
+            pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.most ?? "0"} hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}`} />))}
+        <label className="field"><span>Main reason</span>
+          <select name="reason">{Object.entries(reasonText).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+        <Area label="Explanation for the clinic" name="note" required={false} hint="Needed when you allow less than was claimed." />
+      </Form>
+    </div>
+  );
+}

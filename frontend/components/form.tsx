@@ -13,6 +13,17 @@ export function Field({ label, name, hint, ...input }:
   );
 }
 
+export function Area({ label, name, hint, ...input }:
+  { label: string; name: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <textarea name={name} rows={3} maxLength={1000} required {...input} />
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
 /** Shows progress and problems the same way everywhere. */
 export function Form({ button, onSend, children }:
   { button: string; onSend: (values: Record<string, string>) => Promise<string | void>; children: ReactNode }) {

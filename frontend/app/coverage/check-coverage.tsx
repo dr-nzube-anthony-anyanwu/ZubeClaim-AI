@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
@@ -8,6 +9,7 @@ import { explain } from "../../lib/coverage-text";
 
 export function CheckCoverage() {
   const { items: insurers, problem } = useList<Partner>("/eligibility/insurers");
+  const router = useRouter();
   const [answer, setAnswer] = useState<Eligibility | null>(null);
   const text = answer && explain(answer);
 
@@ -41,6 +43,13 @@ export function CheckCoverage() {
             <h3>{text.title}</h3>
             <p>{text.detail}</p>
             {answer.planName && <p>Plan: {answer.planName}</p>}
+            {answer.reason !== "NotConfirmed" && (
+              <button type="button" onClick={async () => {
+                // One key per answer, so a double click creates one claim.
+                const { id } = await send<{ id: string }>("POST", "/claims", { eligibilityCheckId: answer.checkId }, { "Idempotency-Key": answer.checkId });
+                router.push(`/claims/${id}`);
+              }}>Start a claim</button>
+            )}
             <p>Valid until {new Date(answer.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}

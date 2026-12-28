@@ -44,3 +44,6 @@ details { margin:14px 0; } summary { cursor:pointer; color:var(--violet); font-w
 .card { border-top:1px solid #dce1eb; padding-top:14px; margin-top:14px; } .version { margin:10px 0 18px; }
 .answer { border-left:4px solid #b42318; background:#fef3f2; padding:12px 18px; margin-top:18px; } .answer.yes { border-color:var(--teal); background:#e9f3f1; } .answer h3 { margin:0; font-size:20px; }
 .panel h2, .panel h3, .answer h3, .page-title { font-weight:700; }
+.field textarea { font:inherit; font-weight:400; padding:10px 12px; border:1px solid #64748b; border-radius:8px; background:white; } textarea:focus-visible { outline:3px solid var(--violet); outline-offset:2px; }
+fieldset { border:1px solid #dce1eb; border-radius:10px; padding:14px; display:grid; gap:12px; } legend { font-weight:700; padding:0 6px; }
+.panel ol { list-style:decimal; padding-left:22px; } .panel li { margin:4px 0; }

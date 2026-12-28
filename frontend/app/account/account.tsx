@@ -49,7 +49,7 @@ export function Account() {
         <button type="button" className="quiet" onClick={() => signOut("/auth/sign-out-everywhere")}>Sign out on all devices</button>
       </div>
       {me.organization && me.organization.type !== "Platform" && !me.mustSetUpTwoSteps && (
-        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link></p>
+        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link>{" · "}<Link href="/claims">Claims</Link></p>
       )}
       {!me.twoStepsEnabled && <TwoSteps required={me.mustSetUpTwoSteps} onDone={load} />}
       {me.organization && !me.mustSetUpTwoSteps && (

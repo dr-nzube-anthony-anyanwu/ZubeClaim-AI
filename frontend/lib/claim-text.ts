@@ -1,0 +1,52 @@
+import type { ClaimState, DecisionReason, Eligibility } from "./api-client";
+
+export const stateText: Record<ClaimState, string> = {
+  Draft: "Draft",
+  Submitted: "Submitted, waiting for a reviewer",
+  UnderReview: "Being reviewed",
+  NeedsInformation: "The insurer has a question",
+  Resubmitted: "Answered, waiting for a reviewer",
+  Approved: "Approved",
+  PartiallyApproved: "Partly approved",
+  Denied: "Not approved",
+  AppealPending: "Appealed, waiting for another reviewer",
+  Cancelled: "Cancelled",
+};
+
+export const reasonText: Record<DecisionReason, string> = {
+  MeetsPlan: "Meets the plan",
+  PriceAbovePlan: "Price is above the plan's price",
+  ServiceNotCovered: "Service is not covered",
+  NotEnrolled: "Person was not enrolled",
+  MissingEvidence: "Evidence is missing",
+  PossibleDuplicate: "Possible duplicate",
+  LimitReached: "Yearly limit reached",
+  Other: "Other",
+};
+
+export const findingText: Record<Eligibility["reason"], string> = {
+  None: "Covered",
+  NotConfirmed: "Person not confirmed",
+  NoContractOnDate: "No contract on that date",
+  NotEnrolledOnDate: "Not enrolled on that date",
+  PlanNotEffective: "Plan not in force",
+  ServiceNotListed: "Not listed in the plan",
+  ServiceNotCovered: "Not covered",
+  WaitingPeriod: "Waiting period",
+};
+
+export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release";
+
+/** Which buttons to show. This is only a convenience: the API and the database decide what is really allowed. */
+export function actionsFor(role: string, state: ClaimState, isMine: boolean): ClaimAction[] {
+  if (role === "ProviderAdmin" || role === "ProviderClerk") {
+    if (state === "Draft") return ["edit", "submit", "cancel"];
+    if (state === "NeedsInformation") return ["edit", "submit"];
+    return state === "Denied" || state === "PartiallyApproved" ? ["appeal"] : [];
+  }
+  if (role === "ClaimsReviewer") {
+    if (state === "Submitted" || state === "Resubmitted" || state === "AppealPending") return ["take"];
+    if (state === "UnderReview") return isMine ? ["ask", "decide", "release"] : ["take"];
+  }
+  return role === "InsurerAdmin" && state === "UnderReview" ? ["release"] : [];
+}
