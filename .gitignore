@@ -34,3 +34,4 @@ starter-kit/
 *.log
 *.sarif
 /artifacts/
+next-env.d.ts
