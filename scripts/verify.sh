@@ -12,7 +12,7 @@ dotnet test --solution ZubeClaim.slnx --configuration Release --no-build
 
 echo "== Frontend"
 cd ../frontend
-npm ci --no-audit
+npm ci --no-audit --prefer-offline # cached files are still checked against the lock file
 npm run lint
 npm run typecheck
 npm test
