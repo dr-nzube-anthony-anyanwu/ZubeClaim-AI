@@ -1,7 +1,4 @@
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using ZubeClaim.Infrastructure.Persistence;
@@ -16,29 +13,12 @@ public sealed class RealDatabaseTests
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private static string ConnectionString
-    {
-        get
-        {
-            var value = new ConfigurationBuilder()
-                .AddUserSecrets<RealDatabaseTests>()
-                .AddEnvironmentVariables("ZUBECLAIM_TEST_")
-                .Build().GetConnectionString("ZubeClaim");
-            Assert.False(string.IsNullOrEmpty(value), "Test database is not set up. Run scripts/setup-local-db.sh.");
-            Assert.True(new NpgsqlConnectionStringBuilder(value).Database == "zubeclaim_test",
-                "Tests may use only the zubeclaim_test database.");
-            return value;
-        }
-    }
+    private static string ConnectionString => TestSettings.AppDatabase;
 
     [Fact]
     public async Task Api_reports_ready_with_the_real_database()
     {
-        await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:ZubeClaim", ConnectionString);
-        });
+        await using var factory = new ApiFactory { RealDatabase = true };
         using var client = factory.CreateClient();
 
         Assert.Equal("{\"status\":\"healthy\"}", await client.GetStringAsync("/health/ready", Cancel));
@@ -84,6 +64,17 @@ public sealed class RealDatabaseTests
     [InlineData("CREATE DATABASE should_fail")]
     [InlineData("CREATE ROLE should_fail")]
     [InlineData("SET ROLE zubeclaim_admin")]
+    [InlineData("SET ROLE zubeclaim_migrator")]
+    [InlineData("CREATE TABLE app.should_fail (id int)")]
+    [InlineData("ALTER TABLE app.organizations DISABLE ROW LEVEL SECURITY")]
+    [InlineData("DROP POLICY read_staff ON app.staff_memberships")]
+    [InlineData("UPDATE app.audit_events SET action = 'changed'")]
+    [InlineData("DELETE FROM app.audit_events")]
+    [InlineData("DELETE FROM app.staff_memberships")]
+    [InlineData("DELETE FROM identity.users")]
+    [InlineData("TRUNCATE app.insured_members")]
+    [InlineData("INSERT INTO app.insured_members VALUES (gen_random_uuid(), gen_random_uuid(), null, 'x', 'x')")]
+    [InlineData("UPDATE app.organizations SET type = 'Platform'")]
     [InlineData("ALTER ROLE zubeclaim_app BYPASSRLS")]
     [InlineData("SELECT rolpassword FROM pg_authid")]
     [InlineData("SELECT pg_read_file('/etc/passwd')")]

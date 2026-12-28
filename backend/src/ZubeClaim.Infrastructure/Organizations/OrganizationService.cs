@@ -1,0 +1,173 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using ZubeClaim.Application.Organizations;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
+using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Infrastructure.Persistence;
+
+namespace ZubeClaim.Infrastructure.Organizations;
+
+/// <summary>
+/// Checks access here and again in the database. Requests for another organization's record return null.
+/// </summary>
+public sealed class OrganizationService(
+    ActorTransaction transactions, AuditTrail audit, IInvitationDelivery delivery,
+    ILookupNormalizer normalizer, TimeProvider clock) : IOrganizationService
+{
+    public Task<IReadOnlyList<OrganizationView>> ListAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<OrganizationView>>(actor, async database => await database.Organizations.AsNoTracking()
+            .OrderBy(o => o.DisplayName).Take(200)
+            .Select(o => new OrganizationView(o.Id, o.Type, o.Status, o.DisplayName))
+            .ToListAsync(cancellationToken), cancellationToken);
+
+    public Task<OrganizationView?> GetAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken) =>
+        RunAsync(actor, database => database.Organizations.AsNoTracking()
+            .Where(o => o.Id == organizationId)
+            .Select(o => new OrganizationView(o.Id, o.Type, o.Status, o.DisplayName))
+            .SingleOrDefaultAsync(cancellationToken), cancellationToken);
+
+    public async Task<OrganizationView?> RenameAsync(
+        Actor actor, Guid organizationId, string displayName, CancellationToken cancellationToken)
+    {
+        if (!Administers(actor, organizationId))
+        {
+            return null;
+        }
+
+        return await RunAsync(actor, async database =>
+        {
+            var organization = await database.Organizations.SingleOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
+            if (organization is null)
+            {
+                return null;
+            }
+
+            organization.Rename(displayName);
+            audit.Add("organization.renamed", actor.UserId, organizationId, organizationId);
+            await database.SaveChangesAsync(cancellationToken);
+            return View(organization);
+        }, cancellationToken);
+    }
+
+    public async Task<OrganizationView> CreateAsync(Actor actor, OrganizationType type, string displayName,
+        string adminEmail, CancellationToken cancellationToken)
+    {
+        if (type is OrganizationType.Platform || actor.Organization?.Role is not StaffRole.PlatformOperator)
+        {
+            throw new DomainRuleException("Only the platform operator can add providers and insurers.");
+        }
+
+        return await RunAsync(actor, async database =>
+        {
+            var organization = Organization.Create(type, displayName, clock.GetUtcNow());
+            database.Organizations.Add(organization);
+            audit.Add("organization.created", actor.UserId, actor.Organization.Id, organization.Id);
+            await database.SaveChangesAsync(cancellationToken);
+            await AddInvitationAsync(database, actor, organization, adminEmail, RoleRules.FirstAdministrator(type), cancellationToken);
+            return View(organization);
+        }, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<StaffView>?> ListStaffAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken)
+    {
+        if (!Administers(actor, organizationId))
+        {
+            return Task.FromResult<IReadOnlyList<StaffView>?>(null);
+        }
+
+        return RunAsync<IReadOnlyList<StaffView>?>(actor, async database => await (
+            from membership in database.StaffMemberships.AsNoTracking()
+            join user in database.Users on membership.UserId equals user.Id
+            where membership.OrganizationId == organizationId
+            orderby user.DisplayName
+            select new StaffView(membership.Id, user.DisplayName, user.Email!, membership.Role, membership.Status))
+            .Take(500).ToListAsync(cancellationToken), cancellationToken);
+    }
+
+    public async Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role,
+        MembershipStatus status, CancellationToken cancellationToken)
+    {
+        if (!Administers(actor, organizationId))
+        {
+            return false;
+        }
+
+        return await RunAsync(actor, async database =>
+        {
+            var membership = await database.StaffMemberships.SingleOrDefaultAsync(
+                m => m.Id == membershipId && m.OrganizationId == organizationId, cancellationToken);
+            if (membership is null)
+            {
+                return false;
+            }
+
+            membership.Change(actor.UserId, actor.Organization!.Type, role, status);
+            audit.Add("staff.changed", actor.UserId, organizationId, membershipId);
+            await database.SaveChangesAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
+    public async Task<InvitationView?> InviteAsync(
+        Actor actor, Guid organizationId, string email, StaffRole role, CancellationToken cancellationToken)
+    {
+        if (!Administers(actor, organizationId))
+        {
+            return null;
+        }
+
+        return await RunAsync(actor, async database =>
+        {
+            var organization = await database.Organizations.AsNoTracking()
+                .SingleOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
+            return organization is null
+                ? null
+                : await AddInvitationAsync(database, actor, organization, email, role, cancellationToken);
+        }, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<InsuredMemberView>>(actor, async database => await database.InsuredMembers.AsNoTracking()
+            .OrderBy(m => m.MemberNumber).Take(200)
+            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName))
+            .ToListAsync(cancellationToken), cancellationToken);
+
+    public Task<InsuredMemberView?> GetInsuredMemberAsync(Actor actor, Guid memberId, CancellationToken cancellationToken) =>
+        RunAsync(actor, database => database.InsuredMembers.AsNoTracking()
+            .Where(m => m.Id == memberId)
+            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName))
+            .SingleOrDefaultAsync(cancellationToken), cancellationToken);
+
+    public Task<IReadOnlyList<MembershipView>> ListOwnMembershipsAsync(Guid userId, CancellationToken cancellationToken) =>
+        transactions.RunAsync<IReadOnlyList<MembershipView>>(userId, null, async database => await (
+            from membership in database.StaffMemberships.AsNoTracking()
+            join organization in database.Organizations on membership.OrganizationId equals organization.Id
+            where membership.UserId == userId && membership.Status == MembershipStatus.Active
+                && organization.Status == OrganizationStatus.Active
+            orderby membership.CreatedAt
+            select new MembershipView(organization.Id, organization.DisplayName, organization.Type, membership.Role))
+            .ToListAsync(cancellationToken), cancellationToken);
+
+    private async Task<InvitationView> AddInvitationAsync(ZubeClaimDbContext database, Actor actor,
+        Organization organization, string email, StaffRole role, CancellationToken cancellationToken)
+    {
+        var (token, hash) = InvitationTokens.Create();
+        var invitation = Invitation.Create(
+            organization, normalizer.NormalizeEmail(email.Trim()), role, hash, actor.UserId, clock.GetUtcNow());
+        database.Invitations.Add(invitation);
+        audit.Add("invitation.created", actor.UserId, actor.Organization!.Id, invitation.Id);
+        await database.SaveChangesAsync(cancellationToken);
+        await delivery.DeliverAsync(invitation.Id, email.Trim(), organization.DisplayName, token, cancellationToken);
+        return new InvitationView(invitation.Id, email.Trim(), role, invitation.ExpiresAt);
+    }
+
+    private static bool Administers(Actor actor, Guid organizationId) =>
+        actor.Organization is { } active && active.Id == organizationId && active.Role.IsAdministrator() && !actor.MustSetUpTwoSteps;
+
+    private static OrganizationView View(Organization o) => new(o.Id, o.Type, o.Status, o.DisplayName);
+
+    // Until two-step sign-in is set up, a privileged role gives no organization access at all.
+    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
+        transactions.RunAsync(actor.UserId, actor.MustSetUpTwoSteps ? null : actor.Organization?.Id, work, cancellationToken);
+}

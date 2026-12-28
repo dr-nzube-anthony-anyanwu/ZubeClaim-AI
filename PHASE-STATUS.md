@@ -1,10 +1,10 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 implementation is authorized and in progress. Phase 03 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 01 Repository and secure foundation | ACCEPTED | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 02 Identity, organizations and tenant isolation | NOT_STARTED | — | — |
+| 02 Identity, organizations and tenant isolation | IN_PROGRESS | — | Plan and implementation approved by the owner, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | NOT_STARTED | — | — |
 | 04 Claims workflow and document security | NOT_STARTED | — | — |
 | 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
@@ -35,3 +35,6 @@ All entries are dated 28 December 2026. The complete history is kept locally in 
 Carried into Phase 02: HTTPS before sign-in (TR-12), sign-in key storage (TR-14), rate limiting (TR-11), database owner and migration roles with row-level security (TR-06), and a recheck of the database image and ESLint. CI on GitHub is still NOT RUN.
 
 Next: the owner authorizes Phase 02 planning. Implementation needs a separate approval after that.
+
+## Phase 02 log
+- 28 December 2026: owner approved the plan and authorized implementation, with these decisions: invitations are written to a private local file (no email service); two-step sign-in is required for platform, provider and insurer administrators, reviewers, settlement officers and auditors; sessions end after 30 minutes idle or 8 hours; HTTPS is used locally with a certificate the owner approves in Windows; simple sign-in pages are built now and polished screens stay in Phase 06.

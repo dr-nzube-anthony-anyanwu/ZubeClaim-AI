@@ -1,0 +1,28 @@
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Organizations;
+
+namespace ZubeClaim.Application.Organizations;
+
+public sealed record OrganizationView(Guid Id, OrganizationType Type, OrganizationStatus Status, string DisplayName);
+public sealed record StaffView(Guid Id, string DisplayName, string Email, StaffRole Role, MembershipStatus Status);
+public sealed record InvitationView(Guid Id, string Email, StaffRole Role, DateTimeOffset ExpiresAt);
+public sealed record InsuredMemberView(Guid Id, string MemberNumber, string DisplayName);
+public sealed record MembershipView(Guid OrganizationId, string OrganizationName, OrganizationType Type, StaffRole Role);
+
+/// <summary>
+/// Every method takes the confirmed actor. A record outside the actor's reach is reported as missing (null),
+/// so a caller cannot learn that it exists.
+/// </summary>
+public interface IOrganizationService
+{
+    Task<IReadOnlyList<OrganizationView>> ListAsync(Actor actor, CancellationToken cancellationToken);
+    Task<OrganizationView?> GetAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
+    Task<OrganizationView?> RenameAsync(Actor actor, Guid organizationId, string displayName, CancellationToken cancellationToken);
+    Task<OrganizationView> CreateAsync(Actor actor, OrganizationType type, string displayName, string adminEmail, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StaffView>?> ListStaffAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
+    Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role, MembershipStatus status, CancellationToken cancellationToken);
+    Task<InvitationView?> InviteAsync(Actor actor, Guid organizationId, string email, StaffRole role, CancellationToken cancellationToken);
+    Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken);
+    Task<InsuredMemberView?> GetInsuredMemberAsync(Actor actor, Guid memberId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MembershipView>> ListOwnMembershipsAsync(Guid userId, CancellationToken cancellationToken);
+}

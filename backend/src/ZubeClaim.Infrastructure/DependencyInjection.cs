@@ -1,21 +1,38 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Organizations;
+using ZubeClaim.Infrastructure.Identity;
+using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddDatabase(services);
+        AddAccounts(services, configuration);
+
+        services.AddOptions<InvitationOptions>().BindConfiguration("Invitations");
+        services.AddSingleton<IInvitationDelivery, FileInvitationDelivery>();
+        services.AddScoped<IOrganizationService, OrganizationService>();
+        return services;
+    }
+
+    private static void AddDatabase(IServiceCollection services)
     {
         services.AddSingleton<IValidateOptions<DatabaseOptions>, DatabaseOptionsValidator>();
         services.AddOptions<DatabaseOptions>()
-            .Configure<IConfiguration>((options, configuration) =>
-                options.ConnectionString = configuration.GetConnectionString(DatabaseOptions.ConnectionStringName))
+            .Configure<IConfiguration>((options, settings) =>
+                options.ConnectionString = settings.GetConnectionString(DatabaseOptions.ConnectionStringName))
             .ValidateOnStart();
 
         // One shared source owns the connection pool. It connects only when first used,
@@ -35,7 +52,42 @@ public static class DependencyInjection
         services.AddSingleton<IDatabaseProbe, PostgresProbe>();
         services.AddDbContext<ZubeClaimDbContext>((provider, options) =>
             options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>()));
+        services.AddScoped<ActorTransaction>();
+        services.AddScoped<AuditTrail>();
+    }
 
-        return services;
+    private static void AddAccounts(IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpContextAccessor();
+        services.AddSingleton<IValidateOptions<KeyProtectionOptions>, KeyProtectionValidator>();
+        services.AddOptions<KeyProtectionOptions>().BindConfiguration(KeyProtectionOptions.Section).ValidateOnStart();
+
+        var protection = services.AddDataProtection()
+            .SetApplicationName("ZubeClaim-AI")
+            .PersistKeysToDbContext<ZubeClaimDbContext>();
+        if (KeyProtectionOptions.TryLoad(configuration) is { } certificate)
+        {
+            protection.ProtectKeysWithCertificate(certificate);
+        }
+
+        services.Configure<PasswordHasherOptions>(options => options.IterationCount = 210_000);
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                // Length matters most. Forced symbols lead people to predictable passwords.
+                options.Password.RequiredLength = 14;
+                options.Password.RequiredUniqueChars = 6;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
+            .AddUserStore<EncryptedUserStore>()
+            .AddTokenProvider<AuthenticatorTokenProvider<ApplicationUser>>(TokenOptions.DefaultAuthenticatorProvider);
+        services.AddScoped<AccountService>();
     }
 }

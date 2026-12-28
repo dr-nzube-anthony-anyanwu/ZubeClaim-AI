@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
+using ZubeClaim.Domain;
 
 namespace ZubeClaim.Api.Errors;
 
@@ -35,10 +36,13 @@ public sealed partial class GlobalExceptionHandler(
             return true;
         }
 
-        // The framework uses this type for requests it refuses, such as an oversized body.
-        var status = exception is BadHttpRequestException badRequest
-            ? badRequest.StatusCode
-            : StatusCodes.Status500InternalServerError;
+        var status = exception switch
+        {
+            // The framework uses this type for requests it refuses, such as an oversized body.
+            BadHttpRequestException badRequest => badRequest.StatusCode,
+            DomainRuleException => StatusCodes.Status422UnprocessableEntity,
+            _ => StatusCodes.Status500InternalServerError,
+        };
 
         if (status >= StatusCodes.Status500InternalServerError)
         {
@@ -49,7 +53,8 @@ public sealed partial class GlobalExceptionHandler(
         await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
-            ProblemDetails = { Status = status },
+            // A broken business rule is explained; its message is written for the user.
+            ProblemDetails = { Status = status, Title = (exception as DomainRuleException)?.Message },
         });
         return true;
     }

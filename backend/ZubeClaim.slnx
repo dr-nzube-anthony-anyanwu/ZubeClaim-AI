@@ -5,6 +5,9 @@
     <Project Path="src/ZubeClaim.Infrastructure/ZubeClaim.Infrastructure.csproj" />
     <Project Path="src/ZubeClaim.Api/ZubeClaim.Api.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/ZubeClaim.DevTools/ZubeClaim.DevTools.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ZubeClaim.Tests/ZubeClaim.Tests.csproj" />
   </Folder>

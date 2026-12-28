@@ -21,17 +21,33 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public bool? DatabaseReady { get; init; } = true;
     public bool AllowTestSignIn { get; init; }
     public IEndpointModule? ExtraEndpoints { get; init; }
+    /// <summary>Uses the real test database instead of an address where nothing answers.</summary>
+    public bool RealDatabase { get; init; }
+    public int CredentialsPerMinute { get; init; } = 1000;
+    public TimeProvider? Clock { get; init; }
+    public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public CapturedLogs Logs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(EnvironmentName);
-        builder.UseSetting("ConnectionStrings:ZubeClaim", UnreachableDatabase);
+        builder.UseSetting("ConnectionStrings:ZubeClaim", RealDatabase ? TestSettings.AppDatabase : UnreachableDatabase);
+        builder.UseSetting("KeyProtection:CertificatePath", TestSettings.CertificatePath);
+        builder.UseSetting("KeyProtection:CertificatePassword", TestSettings.CertificatePassword);
+        builder.UseSetting("RateLimits:CredentialsPerMinute", CredentialsPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
+        builder.UseSetting("Invitations:OutboxDirectory", OutboxDirectory);
         builder.UseSetting("Kestrel:Endpoints:LocalHttp:Url", "http://127.0.0.1:0");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
-            if (DatabaseReady is { } ready)
+            if (Clock is not null)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(Clock);
+            }
+
+            if (DatabaseReady is { } ready && !RealDatabase)
             {
                 services.RemoveAll<IDatabaseProbe>();
                 services.AddSingleton<IDatabaseProbe>(new StubProbe(ready));
@@ -48,6 +64,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                     .AddScheme<AuthenticationSchemeOptions, TestSignInHandler>(TestSignInHandler.SchemeName, null);
             }
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(OutboxDirectory))
+        {
+            Directory.Delete(OutboxDirectory, recursive: true);
+        }
     }
 
     private sealed class StubProbe(bool ready) : IDatabaseProbe

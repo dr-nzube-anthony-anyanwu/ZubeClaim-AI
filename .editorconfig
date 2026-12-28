@@ -8,3 +8,5 @@ indent_style = space
 indent_size = 4
 [*.{json,ts,tsx,css,yml,yaml}]
 indent_size = 2
+[backend/src/ZubeClaim.Infrastructure/Migrations/*.cs]
+generated_code = true

@@ -27,7 +27,7 @@ public sealed class ApiProcess : IAsyncDisposable
         get { lock (_output) { return _output.ToString(); } }
     }
 
-    public static ApiProcess Start(string? connectionString)
+    public static ApiProcess Start(string? connectionString, string? certificatePassword = null)
     {
         var port = FreePort();
         var start = new ProcessStartInfo("dotnet", [typeof(Program).Assembly.Location])
@@ -39,6 +39,8 @@ public sealed class ApiProcess : IAsyncDisposable
         };
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
         start.Environment["Kestrel__Endpoints__LocalHttp__Url"] = $"http://127.0.0.1:{port}";
+        start.Environment["KeyProtection__CertificatePath"] = TestSettings.CertificatePath;
+        start.Environment["KeyProtection__CertificatePassword"] = certificatePassword ?? TestSettings.CertificatePassword;
         start.Environment.Remove("ConnectionStrings__ZubeClaim");
         if (connectionString is not null)
         {

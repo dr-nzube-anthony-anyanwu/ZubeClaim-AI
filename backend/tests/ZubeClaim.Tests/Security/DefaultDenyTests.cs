@@ -1,11 +1,11 @@
 using System.Net;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ZubeClaim.Api.Endpoints;
 using ZubeClaim.Api.Health;
-using ZubeClaim.Api.Security;
 using ZubeClaim.Tests.Support;
 
 namespace ZubeClaim.Tests.Security;
@@ -53,7 +53,7 @@ public sealed class DefaultDenyTests
     }
 
     [Fact]
-    public async Task Only_the_two_health_addresses_are_public()
+    public async Task Only_the_listed_addresses_are_public()
     {
         await using var factory = new ApiFactory { ExtraEndpoints = new TestEndpoints() };
 
@@ -63,7 +63,8 @@ public sealed class DefaultDenyTests
             .Select(endpoint => endpoint.RoutePattern.RawText)
             .Order();
 
-        Assert.Equal([HealthEndpoints.LivePath, HealthEndpoints.ReadyPath], publicRoutes);
+        Assert.Equal(["/api/v1/auth/accept-invitation", "/api/v1/auth/csrf", "/api/v1/auth/sign-in",
+            HealthEndpoints.LivePath, HealthEndpoints.ReadyPath], publicRoutes);
     }
 
     [Fact]
@@ -80,13 +81,13 @@ public sealed class DefaultDenyTests
     }
 
     [Fact]
-    public async Task The_real_api_has_only_the_reject_all_sign_in_method()
+    public async Task The_real_api_has_only_the_cookie_sign_in_method()
     {
         await using var factory = new ApiFactory { EnvironmentName = "Production" };
 
         var schemes = await factory.Services.GetRequiredService<IAuthenticationSchemeProvider>().GetAllSchemesAsync();
 
-        Assert.Equal(ClosedAuthenticationHandler.SchemeName, Assert.Single(schemes).Name);
+        Assert.Equal(CookieAuthenticationDefaults.AuthenticationScheme, Assert.Single(schemes).Name);
     }
 
     [Fact]

@@ -1,7 +1,17 @@
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Organizations;
 
 namespace ZubeClaim.Api.Security;
+
+public static class Policies
+{
+    /// <summary>Works in an organization and has completed two-step sign-in if the role needs it.</summary>
+    public const string Staff = nameof(Staff);
+    public const string OrganizationAdministrator = nameof(OrganizationAdministrator);
+    public const string PlatformOperator = nameof(PlatformOperator);
+}
 
 public static class AuthorizationSetup
 {
@@ -11,13 +21,35 @@ public static class AuthorizationSetup
     /// </summary>
     public static IServiceCollection AddDefaultDenyAuthorization(this IServiceCollection services)
     {
-        services.AddAuthentication(ClosedAuthenticationHandler.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions, ClosedAuthenticationHandler>(
-                ClosedAuthenticationHandler.SchemeName, configureOptions: null);
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme, SessionCookie.Configure);
 
+        services.AddScoped<IActorAccessor, ActorAccessor>();
+        services.AddScoped<IAuthorizationHandler, ActorRequirementHandler>();
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(Policies.Staff, Require(_ => true))
+            .AddPolicy(Policies.OrganizationAdministrator, Require(role => role.IsAdministrator()))
+            .AddPolicy(Policies.PlatformOperator, Require(role => role is StaffRole.PlatformOperator));
 
         return services;
+    }
+
+    private static Action<AuthorizationPolicyBuilder> Require(Func<StaffRole, bool> role) => policy =>
+        policy.RequireAuthenticatedUser().AddRequirements(new ActorRequirement(role));
+}
+
+public sealed record ActorRequirement(Func<StaffRole, bool> Role) : IAuthorizationRequirement;
+
+public sealed class ActorRequirementHandler(IActorAccessor actors) : AuthorizationHandler<ActorRequirement>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, ActorRequirement requirement)
+    {
+        if (actors.Current is { Organization: { } active, MustSetUpTwoSteps: false } && requirement.Role(active.Role))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
     }
 }

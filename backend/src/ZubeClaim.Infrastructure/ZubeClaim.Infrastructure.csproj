@@ -2,6 +2,10 @@
   <ItemGroup>
     <ProjectReference Include="../ZubeClaim.Application/ZubeClaim.Application.csproj" />
     <ProjectReference Include="../ZubeClaim.Domain/ZubeClaim.Domain.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 </Project>
