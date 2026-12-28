@@ -11,11 +11,13 @@ public sealed record ClaimLineView(Guid Id, string ServiceCode, string Descripti
 public sealed record ClaimRevisionView(int Number, string? Note, decimal Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineView> Lines);
 public sealed record ClaimDocumentView(Guid Id, int Revision, string FileName, int Size, ScanStatus Scan, bool CanRemove);
 public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionReason Reason, string? Note,
-    decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset DecidedAt);
+    decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset DecidedAt,
+    bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
+public sealed record ClaimPaymentView(bool IsReversal, decimal Amount, string Reference, DateTimeOffset CompletedAt);
 public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, DateTimeOffset At);
 public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State, int Version, bool IsMine,
     decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
-    IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History);
+    IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments);
 public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice);
 public sealed record NoticeView(Guid Id, Guid ClaimId, ClaimState State, DateTimeOffset CreatedAt, bool IsRead);
 public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);
@@ -35,11 +37,16 @@ public interface IClaimService
     Task<bool> CancelAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
     Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);
 
+    Task<bool> AcceptAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
+
     Task<bool> TakeAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
     Task<bool> ReleaseAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
     Task<bool> AskForInformationAsync(Actor actor, Guid claimId, int version, string question, CancellationToken cancellationToken);
     Task<bool> DecideAsync(Actor actor, Guid claimId, int version, IReadOnlyDictionary<Guid, decimal> amounts,
         DecisionReason reason, string? note, CancellationToken cancellationToken);
+
+    /// <summary>A second reviewer agrees with a large decision, or sends it back.</summary>
+    Task<bool> ConfirmAsync(Actor actor, Guid claimId, int version, bool agreed, string? note, CancellationToken cancellationToken);
 
     Task<ClaimDocumentView?> AddDocumentAsync(Actor actor, Guid claimId, string fileName, byte[] content, CancellationToken cancellationToken);
     Task<ScanStatus?> ScanDocumentAsync(Actor actor, Guid claimId, Guid documentId, CancellationToken cancellationToken);

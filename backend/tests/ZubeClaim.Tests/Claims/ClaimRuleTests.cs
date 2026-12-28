@@ -11,13 +11,14 @@ public sealed class ClaimRuleTests
     private static readonly DatePeriod Year = new(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
 
     [Fact]
-    public void Only_the_twelve_listed_steps_exist_and_each_has_one_side()
+    public void Only_the_listed_steps_exist_and_each_has_one_side()
     {
         var states = Enum.GetValues<ClaimState>();
         var allowed = (from a in states from b in states from side in Enum.GetValues<ClaimParty>() where ClaimSteps.IsAllowed(a, b, side) select (a, b)).ToList();
-        Assert.Equal(12, allowed.Count);
-        Assert.Equal(12, allowed.Distinct().Count()); // no step is open to both sides
-        Assert.DoesNotContain(allowed, step => step.a is ClaimState.Approved or ClaimState.Cancelled);
+        Assert.Equal(26, allowed.Count);
+        Assert.Equal(26, allowed.Distinct().Count()); // no step is open to more than one side
+        Assert.DoesNotContain(allowed, step => step.a is ClaimState.Cancelled or ClaimState.Reversed);
+        Assert.All(allowed.Where(step => step.b is ClaimState.Settled), step => Assert.Equal(ClaimState.SettlementPending, step.a));
         Assert.False(ClaimSteps.IsAllowed(ClaimState.Draft, ClaimState.Approved, ClaimParty.Reviewer));
     }
 

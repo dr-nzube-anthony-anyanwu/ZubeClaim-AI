@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using ZubeClaim.Api.Endpoints;
 using ZubeClaim.Application.Abstractions;
 using ZubeClaim.Application.Claims;
+using ZubeClaim.Application.Settlements;
+using ZubeClaim.Infrastructure.Settlements;
 
 namespace ZubeClaim.Tests.Support;
 
@@ -24,11 +27,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public IEndpointModule? ExtraEndpoints { get; init; }
     /// <summary>Uses the real test database instead of an address where nothing answers.</summary>
     public bool RealDatabase { get; init; }
+    public bool RealPasswordCost { get; init; }
     public int CredentialsPerMinute { get; init; } = 1000;
     public TimeProvider? Clock { get; init; }
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
     public StubScanner Scanner { get; } = new();
+    public PaymentSwitch Payments { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -46,6 +51,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
+            if (!RealPasswordCost)
+            {
+                // The real cost makes every test account slow to create. SignInTests checks the real setting.
+                services.PostConfigure<PasswordHasherOptions>(options => options.IterationCount = 1000);
+            }
+
+            services.RemoveAll<IPaymentService>();
+            services.AddScoped<SimulatedPaymentService>();
+            services.AddScoped<IPaymentService>(provider => new UnreliablePayments(provider.GetRequiredService<SimulatedPaymentService>(), Payments));
             services.RemoveAll<IVirusScanner>();
             services.AddSingleton<IVirusScanner>(Scanner);
             if (Clock is not null)

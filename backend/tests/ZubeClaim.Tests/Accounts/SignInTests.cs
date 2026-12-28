@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Tests.Support;
 
@@ -73,6 +76,15 @@ public sealed class SignInTests
         Assert.Equal(HttpStatusCode.Unauthorized, locked.StatusCode);
         Assert.DoesNotContain(person.Password, factory.Logs.AllText, StringComparison.Ordinal);
         Assert.DoesNotContain(person.Email, factory.Logs.AllText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Real_password_protection_is_slow_on_purpose()
+    {
+        await using var factory = new ApiFactory { EnvironmentName = "Production", RealPasswordCost = true };
+        var options = factory.Services.GetRequiredService<IOptions<PasswordHasherOptions>>().Value;
+        Assert.True(options.IterationCount >= 210_000);
+        Assert.Equal(PasswordHasherCompatibilityMode.IdentityV3, options.CompatibilityMode);
     }
 
     [Fact]
@@ -201,12 +213,5 @@ public sealed class SignInTests
     {
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Cancel));
         return string.Join('|', json.RootElement.EnumerateObject().Where(p => p.Name != "requestId").Select(p => p.ToString()));
-    }
-
-    private sealed class MovableClock : TimeProvider
-    {
-        private TimeSpan _offset;
-        public void Advance(TimeSpan time) => _offset += time;
-        public override DateTimeOffset GetUtcNow() => DateTimeOffset.UtcNow + _offset;
     }
 }

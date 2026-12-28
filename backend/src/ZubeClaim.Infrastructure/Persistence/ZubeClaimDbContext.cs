@@ -7,6 +7,7 @@ using ZubeClaim.Domain.Audit;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Infrastructure.Identity;
 
 namespace ZubeClaim.Infrastructure.Persistence;
@@ -44,6 +45,11 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<BenefitReservation> BenefitReservations => Set<BenefitReservation>();
     public DbSet<ClaimEvent> ClaimEvents => Set<ClaimEvent>();
     public DbSet<Notice> Notices => Set<Notice>();
+    public DbSet<DecisionConfirmation> DecisionConfirmations => Set<DecisionConfirmation>();
+    public DbSet<Settlement> Settlements => Set<Settlement>();
+    public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
+    public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
+    public DbSet<InsurerSettings> InsurerSettings => Set<InsurerSettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -127,6 +133,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         });
         ConfigureCoverage(builder);
         ConfigureClaims(builder);
+        ConfigureSettlements(builder);
 
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
@@ -288,6 +295,59 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             notice.Property(n => n.Id).ValueGeneratedNever();
             notice.HasIndex(n => new { n.OrganizationId, n.CreatedAt });
             notice.HasOne<Claim>().WithMany().HasForeignKey(n => n.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureSettlements(ModelBuilder builder)
+    {
+        builder.Entity<DecisionConfirmation>(confirmation =>
+        {
+            confirmation.ToTable("decision_confirmations", AppSchema);
+            confirmation.HasKey(c => c.DecisionId);
+            confirmation.Property(c => c.DecisionId).ValueGeneratedNever();
+            confirmation.Property(c => c.Note).HasMaxLength(1000);
+            confirmation.HasOne<ClaimDecision>().WithMany().HasForeignKey(c => c.DecisionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Settlement>(settlement =>
+        {
+            settlement.ToTable("settlements", AppSchema);
+            settlement.Property(s => s.Id).ValueGeneratedNever();
+            settlement.Property(s => s.Amount).HasPrecision(19, 2);
+            settlement.Property(s => s.Reason).HasMaxLength(1000);
+            settlement.Property(s => s.Reference).HasMaxLength(40);
+            settlement.HasIndex(s => s.Reference).IsUnique();
+            // One live payment per decision and one live reversal per payment, whatever the program does.
+            settlement.HasIndex(s => s.DecisionId).IsUnique().HasDatabaseName("ux_settlements_one_payment")
+                .HasFilter("kind = 'Payment' AND state <> 'Cancelled'");
+            settlement.HasIndex(s => s.ReversesId).IsUnique().HasDatabaseName("ux_settlements_one_reversal").HasFilter("state <> 'Cancelled'");
+            settlement.HasIndex(s => new { s.InsurerId, s.PreparedAt });
+            settlement.HasIndex(s => s.ClaimId);
+            settlement.HasOne<Claim>().WithMany().HasForeignKey(s => s.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            settlement.HasOne<ClaimDecision>().WithMany().HasForeignKey(s => s.DecisionId).OnDelete(DeleteBehavior.Restrict);
+            settlement.HasOne<Settlement>().WithMany().HasForeignKey(s => s.ReversesId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<LedgerEntry>(entry =>
+        {
+            entry.ToTable("ledger_entries", AppSchema);
+            entry.Property(e => e.Id).ValueGeneratedNever();
+            entry.Property(e => e.Amount).HasPrecision(19, 2);
+            entry.HasIndex(e => new { e.SettlementId, e.Account }).IsUnique();
+            entry.HasIndex(e => new { e.InsurerId, e.At });
+            entry.HasOne<Settlement>().WithMany().HasForeignKey(e => e.SettlementId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ReconciliationRun>(run =>
+        {
+            run.ToTable("reconciliation_runs", AppSchema);
+            run.Property(r => r.Id).ValueGeneratedNever();
+            run.HasIndex(r => new { r.InsurerId, r.At });
+        });
+        builder.Entity<InsurerSettings>(settings =>
+        {
+            settings.ToTable("insurer_settings", AppSchema);
+            settings.HasKey(s => s.InsurerId);
+            settings.Property(s => s.InsurerId).ValueGeneratedNever();
+            settings.Property(s => s.SecondApprovalAbove).HasPrecision(19, 2);
+            settings.HasOne<Organization>().WithMany().HasForeignKey(s => s.InsurerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 

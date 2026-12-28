@@ -12,12 +12,22 @@ public enum ClaimState
     Denied,
     AppealPending,
     Cancelled,
+
+    /// <summary>Decided, but the amount is large enough to need a second reviewer. The clinic does not see the decision yet.</summary>
+    AwaitingSecondApproval,
+    SettlementPending,
+    SettlementFailed,
+    Settled,
+    Reversed,
 }
 
 public enum ClaimParty
 {
     Provider,
     Reviewer,
+
+    /// <summary>The insurer's settlement officers.</summary>
+    Payer,
 }
 
 /// <summary>Every allowed step, and who may take it. Anything not listed here is refused (docs/04).</summary>
@@ -37,6 +47,20 @@ public static class ClaimSteps
         [(ClaimState.PartiallyApproved, ClaimState.AppealPending)] = ClaimParty.Provider,
         [(ClaimState.Denied, ClaimState.AppealPending)] = ClaimParty.Provider,
         [(ClaimState.AppealPending, ClaimState.UnderReview)] = ClaimParty.Reviewer,
+        [(ClaimState.UnderReview, ClaimState.AwaitingSecondApproval)] = ClaimParty.Reviewer,
+        [(ClaimState.AwaitingSecondApproval, ClaimState.Approved)] = ClaimParty.Reviewer,
+        [(ClaimState.AwaitingSecondApproval, ClaimState.PartiallyApproved)] = ClaimParty.Reviewer,
+        [(ClaimState.AwaitingSecondApproval, ClaimState.UnderReview)] = ClaimParty.Reviewer,
+        [(ClaimState.Approved, ClaimState.SettlementPending)] = ClaimParty.Payer,
+        [(ClaimState.PartiallyApproved, ClaimState.SettlementPending)] = ClaimParty.Payer,
+        [(ClaimState.SettlementPending, ClaimState.Settled)] = ClaimParty.Payer,
+        [(ClaimState.SettlementPending, ClaimState.SettlementFailed)] = ClaimParty.Payer,
+        [(ClaimState.SettlementFailed, ClaimState.SettlementPending)] = ClaimParty.Payer,
+        [(ClaimState.SettlementPending, ClaimState.Approved)] = ClaimParty.Payer,
+        [(ClaimState.SettlementPending, ClaimState.PartiallyApproved)] = ClaimParty.Payer,
+        [(ClaimState.SettlementFailed, ClaimState.Approved)] = ClaimParty.Payer,
+        [(ClaimState.SettlementFailed, ClaimState.PartiallyApproved)] = ClaimParty.Payer,
+        [(ClaimState.Settled, ClaimState.Reversed)] = ClaimParty.Payer,
     };
 
     public static bool IsAllowed(ClaimState from, ClaimState to, ClaimParty by) =>

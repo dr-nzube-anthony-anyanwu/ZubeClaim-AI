@@ -10,11 +10,13 @@ using ZubeClaim.Application.Abstractions;
 using ZubeClaim.Application.Claims;
 using ZubeClaim.Application.Coverage;
 using ZubeClaim.Application.Organizations;
+using ZubeClaim.Application.Settlements;
 using ZubeClaim.Infrastructure.Claims;
 using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Identity;
 using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
+using ZubeClaim.Infrastructure.Settlements;
 
 namespace ZubeClaim.Infrastructure;
 
@@ -38,6 +40,8 @@ public static class DependencyInjection
         services.AddOptions<DocumentStoreOptions>().BindConfiguration("Documents").ValidateOnStart();
         services.AddSingleton<IDocumentStore, EncryptedDocumentStore>();
         services.AddScoped<IClaimService, ClaimService>();
+        services.AddScoped<ISettlementService, SettlementService>();
+        services.AddScoped<IPaymentService, SimulatedPaymentService>(); // pretend money only (ADR-006)
         return services;
     }
 

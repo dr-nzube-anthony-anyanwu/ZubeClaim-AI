@@ -43,13 +43,16 @@ public sealed class ClaimDecision
     public decimal MemberPays { get; private set; }
     public decimal InsurerPays { get; private set; }
     public string RuleVersion { get; private set; } = null!;
+
+    /// <summary>Fixed when the decision is made, so changing the setting later does not change old decisions.</summary>
+    public bool NeedsSecondApproval { get; private set; }
     public Guid DecidedBy { get; private set; }
     public DateTimeOffset DecidedAt { get; private set; }
 
     /// <summary>The reviewer sets an amount per line; the outcome and every total follow from those amounts.</summary>
     public static (ClaimDecision Decision, IReadOnlyList<ClaimDecisionLine> Lines) Make(Guid claimId, Guid revisionId, int round,
         IReadOnlyList<LineAllowance> allowances, IReadOnlyDictionary<Guid, decimal> chosen, DecisionReason reason, string? note,
-        Guid decidedBy, DateTimeOffset now)
+        Guid decidedBy, DateTimeOffset now, decimal secondApprovalAbove = decimal.MaxValue)
     {
         if (chosen.Count != allowances.Count || allowances.Any(a => !chosen.ContainsKey(a.Line.Id)))
         {
@@ -80,6 +83,7 @@ public sealed class ClaimDecision
             MemberPays = lines.Sum(l => l.MemberPays),
             InsurerPays = lines.Sum(l => l.InsurerPays),
             RuleVersion = CoverageEvaluator.RuleVersion,
+            NeedsSecondApproval = lines.Sum(l => l.InsurerPays) > secondApprovalAbove,
             DecidedBy = decidedBy,
             DecidedAt = now,
         }, lines);
@@ -147,4 +151,33 @@ public sealed class BenefitReservation
     };
 
     public void Release(DateTimeOffset now) => ReleasedAt ??= now;
+}
+
+/// <summary>The second reviewer's answer to a large decision. It is added next to the decision, which never changes.</summary>
+public sealed class DecisionConfirmation
+{
+    private DecisionConfirmation() { }
+
+    public Guid DecisionId { get; private set; }
+    public bool Agreed { get; private set; }
+    public string? Note { get; private set; }
+    public Guid By { get; private set; }
+    public DateTimeOffset At { get; private set; }
+
+    public static DecisionConfirmation Create(ClaimDecision decision, bool agreed, string? note, Guid by, DateTimeOffset now)
+    {
+        if (decision.DecidedBy == by)
+        {
+            throw new DomainRuleException("Another reviewer must confirm this decision.");
+        }
+
+        return new DecisionConfirmation
+        {
+            DecisionId = decision.Id,
+            Agreed = agreed,
+            Note = agreed && string.IsNullOrWhiteSpace(note) ? null : PlainNote.Require(note ?? string.Empty),
+            By = by,
+            At = now,
+        };
+    }
 }

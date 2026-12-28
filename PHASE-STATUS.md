@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 implementation is authorized and in progress. Phase 06 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -7,7 +7,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 02 Identity, organizations and tenant isolation | ACCEPTED | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | ACCEPTED | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
-| 05 Simulated settlement and reconciliation | NOT_STARTED | — | — |
+| 05 Simulated settlement and reconciliation | IN_PROGRESS | — | Plan and implementation approved by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
 | 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
 | 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
@@ -70,3 +70,6 @@ Next: the owner authorizes Phase 04 planning.
 Carried into Phase 05: decide on a second approval for large claims (TR-30). Carried into Phase 06: appeals by members. Still open: sign-in reset for an only administrator (TR-21) and leaked-password checks (TR-02).
 
 Next: the owner authorizes Phase 05 planning.
+
+## Phase 05 log
+- 29 December 2026: owner approved the plan and authorized implementation, with these decisions: two reviewers when the insurer would pay more than NGN 250,000, adjustable; two different settlement officers for every payment and every reversal; a partly approved claim is payable when the clinic accepts it or after 14 days without an appeal; no appeal after payment starts.

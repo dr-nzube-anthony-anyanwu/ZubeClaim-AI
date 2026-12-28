@@ -22,6 +22,8 @@ public sealed class Claim
     public int CurrentRevision { get; private set; }
     public Guid? AssignedTo { get; private set; }
     public int Version { get; private set; }
+    /// <summary>When the clinic agreed to a partly approved amount. After that it cannot appeal.</summary>
+    public DateTimeOffset? AcceptedAt { get; private set; }
     public Guid CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -71,15 +73,31 @@ public sealed class Claim
             throw new ClaimConflictException("This step is not possible for the claim right now.");
         }
 
+        if (next is ClaimState.AppealPending && AcceptedAt is not null)
+        {
+            throw new ClaimConflictException("You accepted this decision, so it cannot be appealed.");
+        }
+
         var previous = State;
         State = next;
-        if (next is ClaimState.Resubmitted or ClaimState.AppealPending)
+        if (next is ClaimState.Resubmitted or ClaimState.AppealPending || (previous, next) is (ClaimState.AwaitingSecondApproval, ClaimState.UnderReview))
         {
             AssignedTo = null;
         }
 
         Version++;
         return previous;
+    }
+
+    public void Accept(DateTimeOffset now)
+    {
+        if (State is not ClaimState.PartiallyApproved || AcceptedAt is not null)
+        {
+            throw new ClaimConflictException("Only a partly approved claim can be accepted, once.");
+        }
+
+        AcceptedAt = now;
+        Version++;
     }
 
     public void AskForInformation()

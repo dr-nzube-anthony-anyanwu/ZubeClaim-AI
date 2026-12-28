@@ -20,6 +20,7 @@ public sealed record ClaimContentRequest(int Version, [property: StringLength(10
 public sealed record SubmitRequest(int Revision);
 public sealed record VersionOnlyRequest(int Version);
 public sealed record MessageRequest(int Version, [property: Required, StringLength(1000)] string Message);
+public sealed record ConfirmRequest(int Version, bool Agreed, [property: StringLength(1000)] string? Note);
 public sealed record LineAmountRequest(Guid LineId, [property: Required, RegularExpression(Money.Pattern)] string Allowed);
 public sealed record DecisionRequest(int Version, DecisionReason Reason, [property: StringLength(1000)] string? Note,
     [property: Required, MaxLength(ClaimLine.Most)] IReadOnlyList<LineAmountRequest> Lines);
@@ -30,10 +31,13 @@ public sealed record ClaimLineResponse(Guid Id, string ServiceCode, string Descr
     CoverageReason? Finding, string? Most);
 public sealed record ClaimRevisionResponse(int Number, string? Note, string Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineResponse> Lines);
 public sealed record ClaimDecisionResponse(int Round, ClaimState Outcome, DecisionReason Reason, string? Note, string Submitted,
-    string Allowed, string MemberPays, string InsurerPays, DateTimeOffset DecidedAt);
+    string Allowed, string MemberPays, string InsurerPays, DateTimeOffset DecidedAt,
+    bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
+public sealed record ClaimPaymentResponse(bool IsReversal, string Amount, string Reference, DateTimeOffset CompletedAt);
 public sealed record ClaimResponse(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, bool IsMine, string Currency, string? LimitLeft, IReadOnlyList<ClaimRevisionResponse> Revisions,
-    IReadOnlyList<ClaimDocumentView> Documents, IReadOnlyList<ClaimDecisionResponse> Decisions, IReadOnlyList<ClaimEventView> History);
+    IReadOnlyList<ClaimDocumentView> Documents, IReadOnlyList<ClaimDecisionResponse> Decisions, IReadOnlyList<ClaimEventView> History,
+    bool IsAccepted, IReadOnlyList<ClaimPaymentResponse> Payments);
 public sealed record ScanResponse(ScanStatus Scan);
 
 public sealed class ClaimEndpoints : IEndpointModule
@@ -73,12 +77,17 @@ public sealed class ClaimEndpoints : IEndpointModule
         clinic.MapDelete("/{id:guid}/documents/{documentId:guid}", async (Guid id, Guid documentId, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.RemoveDocumentAsync(actors.Current!, id, documentId, cancel)));
 
+        clinic.MapPost("/{id:guid}/accept", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+            Done(await service.AcceptAsync(actors.Current!, id, request.Version, cancel)));
+
         var review = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.ClaimsReviewer);
         review.MapPost("/{id:guid}/take", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.TakeAsync(actors.Current!, id, request.Version, cancel)));
         review.MapPost("/{id:guid}/ask", async (Guid id, MessageRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.AskForInformationAsync(actors.Current!, id, request.Version, request.Message, cancel)));
         review.MapPost("/{id:guid}/decisions", DecideAsync);
+        review.MapPost("/{id:guid}/confirm", async (Guid id, ConfirmRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+            Done(await service.ConfirmAsync(actors.Current!, id, request.Version, request.Agreed, request.Note, cancel)));
         endpoints.MapPost("/api/v1/claims/{id:guid}/release", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.ReleaseAsync(actors.Current!, id, request.Version, cancel))).RequireAuthorization(Policies.InsurerStaff);
 
@@ -139,8 +148,9 @@ public sealed class ClaimEndpoints : IEndpointModule
                 l.Finding, l.Most is { } most ? Money.Write(most) : null))]))],
         c.Documents,
         [.. c.Decisions.Select(d => new ClaimDecisionResponse(d.Round, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
-            Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.DecidedAt))],
-        c.History);
+            Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.DecidedAt,
+            d.NeedsSecondApproval, d.SecondReviewerAgreed, d.SecondReviewerNote, d.ByMe))],
+        c.History, c.IsAccepted, [.. c.Payments.Select(p => new ClaimPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.Reference, p.CompletedAt))]);
 
     private static Results<NoContent, NotFound> Done(bool done) => done ? TypedResults.NoContent() : TypedResults.NotFound();
 }

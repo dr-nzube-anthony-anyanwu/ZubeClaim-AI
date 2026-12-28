@@ -15,6 +15,8 @@ public static class Policies
     public const string InsurerAdministrator = nameof(InsurerAdministrator);
     public const string ProviderStaff = nameof(ProviderStaff);
     public const string ClaimsReviewer = nameof(ClaimsReviewer);
+    public const string SettlementOfficer = nameof(SettlementOfficer);
+    public const string FinanceReaders = nameof(FinanceReaders);
     public const string InsurerOrProviderStaff = nameof(InsurerOrProviderStaff);
 }
 
@@ -38,6 +40,8 @@ public static class AuthorizationSetup
             .AddPolicy(Policies.PlatformOperator, Require(role => role is StaffRole.PlatformOperator))
             .AddPolicy(Policies.InsurerStaff, Require(role => role.BelongsTo(OrganizationType.Insurer)))
             .AddPolicy(Policies.InsurerAdministrator, Require(role => role is StaffRole.InsurerAdmin))
+            .AddPolicy(Policies.SettlementOfficer, Require(role => role is StaffRole.SettlementOfficer))
+            .AddPolicy(Policies.FinanceReaders, Require(role => role is StaffRole.SettlementOfficer or StaffRole.InsurerAdmin or StaffRole.Auditor))
             .AddPolicy(Policies.ClaimsReviewer, Require(role => role is StaffRole.ClaimsReviewer))
             .AddPolicy(Policies.ProviderStaff, Require(role => role.BelongsTo(OrganizationType.Provider)))
             .AddPolicy(Policies.InsurerOrProviderStaff, Require(role => !role.BelongsTo(OrganizationType.Platform)));

@@ -6,6 +6,7 @@ using ZubeClaim.Domain;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Claims;
@@ -31,7 +32,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 .Select(r => new { r.ClaimId, r.Number, r.Total }).ToListAsync(cancellationToken)).ToLookup(r => r.ClaimId);
             var labels = await LabelsAsync(database, cancellationToken);
             return [.. claims.Where(c => labels.ContainsKey(c.Id)).Select(c => new ClaimSummary(
-                c.Id, labels[c.Id].Partner, labels[c.Id].MemberNumber, c.ServiceDate, c.State,
+                c.Id, labels[c.Id].Partner, labels[c.Id].MemberNumber, c.ServiceDate, Shown(c.State, c.ProviderId == actor.Organization!.Id),
                 totals[c.Id].OrderByDescending(r => r.Number).Select(r => r.Total).FirstOrDefault(), c.AssignedTo == actor.UserId, c.CreatedAt))];
         }, cancellationToken);
 
@@ -58,17 +59,26 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 .OrderBy(d => d.UploadedAt).ToListAsync(cancellationToken);
             var decisions = await database.ClaimDecisions.AsNoTracking().Where(d => d.ClaimId == claimId)
                 .OrderBy(d => d.Round).ToListAsync(cancellationToken);
+            var confirmations = await database.DecisionConfirmations.AsNoTracking()
+                .Where(k => decisions.Select(d => d.Id).Contains(k.DecisionId)).ToDictionaryAsync(k => k.DecisionId, cancellationToken);
+            var payments = await database.Settlements.AsNoTracking().Where(s => s.ClaimId == claimId && s.State == SettlementState.Paid)
+                .OrderBy(s => s.CompletedAt).ToListAsync(cancellationToken);
             var history = await database.ClaimEvents.AsNoTracking().Where(e => e.ClaimId == claimId)
                 .OrderBy(e => e.At).ToListAsync(cancellationToken);
-            return new ClaimView(claim.Id, label.Partner, label.MemberNumber, label.PlanName, claim.ServiceDate, claim.State, claim.Version,
+            return new ClaimView(claim.Id, label.Partner, label.MemberNumber, label.PlanName, claim.ServiceDate, Shown(claim.State, ours), claim.Version,
                 claim.AssignedTo == actor.UserId, ours ? null : await LimitLeftAsync(database, claim, cancellationToken),
                 [.. revisions.Select(r => new ClaimRevisionView(r.Number, r.Note, r.Total, r.SubmittedAt,
                     [.. lines.Where(l => l.RevisionId == r.Id).Select(l => new ClaimLineView(l.Id, l.ServiceCode, l.Description,
                         l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding, allowances.GetValueOrDefault(l.Id)?.Most))]))],
                 [.. documents.Select(d => new ClaimDocumentView(d.Id, revisions.Single(r => r.Id == d.RevisionId).Number, d.FileName, d.Size, d.Scan,
                     ours && revisions.Single(r => r.Id == d.RevisionId).SubmittedAt is null))],
-                [.. decisions.Select(d => new ClaimDecisionView(d.Round, d.Outcome, d.Reason, d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.DecidedAt))],
-                [.. history.Select(e => new ClaimEventView(e.To, e.Revision, e.Note, IsOurs(e, ours), e.At))]);
+                [.. decisions.Select(d => new ClaimDecisionView(d.Round, d.Outcome, d.Reason, d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.DecidedAt,
+                    !ours && d.NeedsSecondApproval, confirmations.GetValueOrDefault(d.Id)?.Agreed, confirmations.GetValueOrDefault(d.Id)?.Note, d.DecidedBy == actor.UserId))],
+                [.. history.Where(e => !ours || (e.To is not ClaimState.AwaitingSecondApproval && e.From is not ClaimState.AwaitingSecondApproval)
+                        || e.To is ClaimState.Approved or ClaimState.PartiallyApproved)
+                    .Select(e => new ClaimEventView(e.To, e.Revision, e.Note, IsOurs(e, ours), e.At))],
+                claim.AcceptedAt is not null,
+                [.. payments.Select(s => new ClaimPaymentView(s.Kind is SettlementKind.Reversal, s.Amount, s.Reference!, s.CompletedAt!.Value))]);
         }, cancellationToken);
 
     // ---------------------------------------------------------------- the clinic's steps
@@ -166,6 +176,14 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             StepAsync(database, actor, claim, ClaimState.AppealPending, ClaimParty.Provider, "claim.appealed", PlainNote.Require(reason), cancellationToken),
             cancellationToken);
 
+    public Task<bool> AcceptAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Provider, claimId, version, async (database, claim) =>
+        {
+            claim.Accept(clock.GetUtcNow());
+            audit.Add("claim.accepted", actor.UserId, claim.ProviderId, claimId);
+            await database.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+
     // ---------------------------------------------------------------- the insurer's steps
 
     public Task<bool> TakeAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken) =>
@@ -232,8 +250,9 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 .OrderBy(l => l.Position).ToListAsync(cancellationToken);
             var allowances = await AllowancesAsync(database, claim, lines, cancellationToken);
             var round = await database.ClaimDecisions.CountAsync(d => d.ClaimId == claimId, cancellationToken) + 1;
+            var limit = await database.Database.SqlQuery<decimal>($"SELECT app.second_approval_above({claim.InsurerId}) AS \"Value\"").SingleAsync(cancellationToken);
             var (decision, decisionLines) = ClaimDecision.Make(
-                claimId, revision.Id, round, allowances, amounts, reason, note, actor.UserId, now);
+                claimId, revision.Id, round, allowances, amounts, reason, note, actor.UserId, now, limit);
             database.ClaimDecisions.Add(decision);
             await database.SaveChangesAsync(cancellationToken);
             database.ClaimDecisionLines.AddRange(decisionLines);
@@ -253,7 +272,42 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 await database.SaveChangesAsync(cancellationToken);
             }
 
-            await StepAsync(database, actor, claim, decision.Outcome, ClaimParty.Reviewer, "claim.decided", decision.Note, cancellationToken);
+            // A large decision waits for a second reviewer; its text is not shown to the clinic yet.
+            await (decision.NeedsSecondApproval
+                ? StepAsync(database, actor, claim, ClaimState.AwaitingSecondApproval, ClaimParty.Reviewer, "claim.decided", null, cancellationToken)
+                : StepAsync(database, actor, claim, decision.Outcome, ClaimParty.Reviewer, "claim.decided", decision.Note, cancellationToken));
+        }, cancellationToken);
+
+    public Task<bool> ConfirmAsync(Actor actor, Guid claimId, int version, bool agreed, string? note, CancellationToken cancellationToken) =>
+        ChangeAsync(actor, ClaimParty.Reviewer, claimId, version, async (database, claim) =>
+        {
+            if (claim.State is not ClaimState.AwaitingSecondApproval)
+            {
+                throw new ClaimConflictException("This claim is not waiting for a second approval.");
+            }
+
+            var now = clock.GetUtcNow();
+            var decision = await database.ClaimDecisions.AsNoTracking().Where(d => d.ClaimId == claimId)
+                .OrderByDescending(d => d.Round).FirstAsync(cancellationToken);
+            var may = await database.Database.SqlQuery<bool>($"SELECT app.may_confirm({decision.Id}) AS \"Value\"").SingleAsync(cancellationToken);
+            if (!may)
+            {
+                throw new DomainRuleException("Another reviewer must confirm this decision.");
+            }
+
+            database.DecisionConfirmations.Add(DecisionConfirmation.Create(decision, agreed, note, actor.UserId, now));
+            await database.SaveChangesAsync(cancellationToken);
+            if (!agreed)
+            {
+                foreach (var held in await database.BenefitReservations
+                    .Where(r => r.ClaimId == claimId && r.ReleasedAt == null).ToListAsync(cancellationToken))
+                {
+                    held.Release(now);
+                }
+            }
+
+            await StepAsync(database, actor, claim, agreed ? decision.Outcome : ClaimState.UnderReview, ClaimParty.Reviewer,
+                agreed ? "claim.confirmed" : "claim.returned", agreed ? decision.Note : null, cancellationToken);
         }, cancellationToken);
 
     // ---------------------------------------------------------------- documents
@@ -443,7 +497,8 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         var now = clock.GetUtcNow();
         database.ClaimEvents.Add(ClaimEvent.Record(claim, from, actor.UserId, note, now));
         audit.Add(action, actor.UserId, actor.Organization!.Id, claim.Id);
-        if (claim.State is not (ClaimState.Draft or ClaimState.Cancelled))
+        if (claim.State is not (ClaimState.Draft or ClaimState.Cancelled or ClaimState.AwaitingSecondApproval) && from is not ClaimState.AwaitingSecondApproval
+            || (from is ClaimState.AwaitingSecondApproval && claim.State is not ClaimState.UnderReview))
         {
             database.Notices.Add(Notice.Create(
                 claim.ProviderId == actor.Organization.Id ? claim.InsurerId : claim.ProviderId, claim, now));
@@ -504,6 +559,10 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         database.Database.SqlQuery<Label>($"""
             SELECT claim_id AS "ClaimId", partner AS "Partner", member_number AS "MemberNumber", plan_name AS "PlanName" FROM app.claim_labels()
             """).ToDictionaryAsync(l => l.ClaimId, cancellationToken);
+
+    /// <summary>The clinic sees "under review" until a large decision has its second approval.</summary>
+    private static ClaimState Shown(ClaimState state, bool toClinic) =>
+        toClinic && state is ClaimState.AwaitingSecondApproval ? ClaimState.UnderReview : state;
 
     private static bool IsOurs(ClaimEvent change, bool weAreTheClinic) => weAreTheClinic ==
         (change.To is ClaimState.Draft or ClaimState.Submitted or ClaimState.Resubmitted or ClaimState.AppealPending or ClaimState.Cancelled);
