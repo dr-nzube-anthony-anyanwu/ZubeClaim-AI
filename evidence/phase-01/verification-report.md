@@ -1,6 +1,6 @@
 # Phase 01: verification report
 
-Date: 28 December 2026. Code tested: commit `2d1c06c`. Result: **READY_FOR_REVIEW**. Not accepted. Phase 02 is not authorized.
+Date: 28 December 2026. Code tested: commit `2d1c06c`. Result: **ACCEPTED by the owner, 28 December 2026**. Phase 02 is not authorized.
 
 ## Acceptance criteria
 | # | Criterion | Result | Evidence |
@@ -10,7 +10,7 @@ Date: 28 December 2026. Code tested: commit `2d1c06c`. Result: **READY_FOR_REVIE
 | C | Secure settings and secret scans | PASS | Settings tests; Gitleaks on files and Git history |
 | D | Health seen working in the running application | PASS | See "Live check" |
 | E | Documents match the code | PASS | README, guide, ADRs, specifications, threat register and prompts updated |
-| F | High and critical findings fixed, or shown not exploitable and **reviewed by the owner** | PASS, pending your review | See "For your review" |
+| F | High and critical findings fixed, or shown not exploitable and **reviewed by the owner** | PASS | Reviewed and accepted by the owner; see "For your review" |
 | G | Other Docker resources unchanged | PASS | Only one image, container, volume and network were added, all for ZubeClaim |
 
 ## Tests
@@ -67,3 +67,6 @@ Date: 28 December 2026. Code tested: commit `2d1c06c`. Result: **READY_FOR_REVIE
 - The starter kit's settings file could not turn off the server name header; it is now set in code and tested.
 - Two fake values in tests looked like real secrets to the scanner. They were rewritten rather than ignored.
 - The secret scan flagged random keys that Next.js creates in its build folder. Only generated folders are now skipped in the file scan; the commit and history scans have no such exception.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 01 on 28 December 2026, including the three items under "For your review". The remaining risks stay open in docs/21-THREAT-REGISTER.md.

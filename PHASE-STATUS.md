@@ -1,9 +1,9 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is READY_FOR_REVIEW and not accepted. Phase 02 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
-| 01 Repository and secure foundation | READY_FOR_REVIEW | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Implementation authorized by the owner, 28 December 2026 |
+| 01 Repository and secure foundation | ACCEPTED | [Verification report](evidence/phase-01/verification-report.md), [plan](evidence/phase-01/implementation-plan.md), [learning notes](evidence/phase-01/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 02 Identity, organizations and tenant isolation | NOT_STARTED | — | — |
 | 03 Insurance catalog, contracts and eligibility | NOT_STARTED | — | — |
 | 04 Claims workflow and document security | NOT_STARTED | — | — |
@@ -30,4 +30,8 @@ All entries are dated 28 December 2026. The complete history is kept locally in 
 - 28 December 2026: owner assigned dedicated ports: web 3071, API 8071, Python service 8072 (reserved), PostgreSQL 5433. Checked in Ubuntu and Windows. See ADR-014.
 - 28 December 2026: implementation complete. 97 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. CI on GitHub: NOT RUN (no remote repository). Marked READY_FOR_REVIEW.
 
-Next: the owner reviews the report, including the three items under "For your review", and accepts Phase 01 or asks for changes. Phase 02 needs separate authorization, starting with its plan.
+- 28 December 2026: **Phase 01 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the three review items: the `gosu` exceptions (expire 31 March 2027), the PostgreSQL image findings without a Debian fix, and the unsupported ESLint 9.
+
+Carried into Phase 02: HTTPS before sign-in (TR-12), sign-in key storage (TR-14), rate limiting (TR-11), database owner and migration roles with row-level security (TR-06), and a recheck of the database image and ESLint. CI on GitHub is still NOT RUN.
+
+Next: the owner authorizes Phase 02 planning. Implementation needs a separate approval after that.

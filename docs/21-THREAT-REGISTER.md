@@ -21,3 +21,5 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-13 | Local secrets read from disk | Owner-only files outside the repository | Permission check | Accepted for synthetic data | User-secrets are not encrypted; use a secret store when deployed |
 | TR-14 | Sign-in protection keys stored unencrypted | Not used yet; .NET creates them in the home folder | Startup warning seen in tests | Open | Decide key storage in Phase 02 before cookies are used |
 | TR-15 | Other projects' data damaged | Separate container, volume and network; no prune commands | Before and after comparison | Tested | Local database has no backup yet; it holds no data |
+| TR-16 | Known vulnerabilities in the PostgreSQL image | Local only, restricted login, no Linux privileges, no data; narrow exceptions with an expiry date | Trivy scan | Accepted by owner, 28 December 2026 | 105 findings had no fix. Recheck each phase and before deployment; exceptions expire 31 March 2027 |
+| TR-17 | ESLint 9 no longer supported | Development tool only; npm audit | npm audit | Accepted by owner, 28 December 2026 | Move to ESLint 10 when Next.js's lint plugins accept it |
