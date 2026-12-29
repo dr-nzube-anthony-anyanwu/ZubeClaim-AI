@@ -96,6 +96,8 @@ Everything listens on `127.0.0.1` only. Exact versions are in the lock files, an
 The known risks and what is still open are in the [threat register](docs/21-THREAT-REGISTER.md). To report a weakness, see [SECURITY.md](SECURITY.md).
 
 ## Run it
+**New here? [START-HERE.md](START-HERE.md) explains every step in simple words,** from starting the system to following a claim. The short version:
+
 You need Ubuntu 22.04 (WSL 2 works), .NET SDK 10.0.116, Node.js 24, Docker and Gitleaks. First-time setup of the computer: [docs/22-LOCAL-SETUP.md](docs/22-LOCAL-SETUP.md).
 
 **Once**, from the project folder:
@@ -121,7 +123,7 @@ Then open https://localhost:3071.
 | `scripts/ai-service.sh start` | Documents are not read; everything else works |
 | `scripts/assistants.sh on` | Summaries come from our own rules. Switching on can cost money, so it asks first |
 
-**Sign in for the first time:** invitations are text files in `~/.config/zubeclaim-ai/outbox`. Open the link inside one to create that fictional person's account. If they have expired, run `scripts/setup-local-db.sh` again. For claims with hints, use the invitation for `reviewer@demo-mutual.example`.
+**Sign in for the first time:** invitations are text files in `~/.config/zubeclaim-ai/outbox`. `scripts/invitation.sh EMAIL` shows the newest one for a person. Open its link to create that fictional person's account. If they have expired, run `scripts/setup-local-db.sh` again. For claims with hints, use the invitation for `reviewer@demo-mutual.example`.
 
 ## Test it
 ```bash
@@ -145,6 +147,7 @@ Run them one after the other, because they share a test database. At the end of 
 ## Documents
 | File | Content |
 |---|---|
+| [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
 | [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 30 decision records; one waits for Phase 09 |

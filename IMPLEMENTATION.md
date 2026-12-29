@@ -343,5 +343,5 @@ At the end of each phase, and after any fault worth remembering:
 1. Update sections 2, 9 and 11, and the date at the top.
 2. Add mistakes to section 10: what went wrong, why, and the lesson. Include the assistant's own mistakes.
 3. Correct sections 4 to 8 if the code changed. The code is right when the two differ.
-4. Update README.md, PHASE-STATUS.md, the threat register and the decision records where needed.
+4. Update START-HERE.md if a button, command or menu changed, and README.md, PHASE-STATUS.md, the threat register and the decision records where needed.
 5. Never add secrets, private addresses, computer details or real people's data.

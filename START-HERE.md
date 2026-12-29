@@ -1,0 +1,280 @@
+# Start here: ZubeClaim AI, step by step
+This guide takes you from a switched-off computer to a paid (pretend) claim. No experience needed. Do one step at a time, and look for the **✅ You should see** line before you go on.
+
+- **Part 1:** [Know the pieces](#part-1-know-the-pieces)
+- **Part 2:** [Start everything](#part-2-start-everything)
+- **Part 3:** [Get in for the first time](#part-3-get-in-for-the-first-time)
+- **Part 4:** [Play the whole story](#part-4-play-the-whole-story)
+- **Part 5:** [Look around](#part-5-look-around)
+- **Part 6:** [Stop everything](#part-6-stop-everything)
+- **Part 7:** [Tests and checks](#part-7-tests-and-checks)
+- **Part 8:** [When something goes wrong](#part-8-when-something-goes-wrong)
+
+> All people and clinics are made up, and the money is pretend. Never type a real patient's details.
+
+## Part 1: Know the pieces
+Think of a restaurant:
+
+| Piece | In a restaurant | What it does | Must it run? |
+|---|---|---|---|
+| Website (frontend) | The tables and menus | What you see and click | Yes |
+| API (backend) | The kitchen | Does the work and checks every rule | Yes |
+| Database | The store room | Remembers everything | Yes |
+| Virus scanner | The guard at the door | Checks every file you add | Only for adding documents |
+| Document reader | A helper who reads bills | Compares a bill with the claim | Only if you want bills read |
+
+A **terminal** is a window where you type commands. For this project, always use the **Ubuntu** terminal, not PowerShell.
+
+**How to paste a command:** copy it from the grey box, click in the terminal, right-click or press **Ctrl+Shift+V**, then press **Enter**. Copy the whole line. If one word is missing, it will not work.
+
+## Part 2: Start everything
+**New computer?** First do [docs/22-LOCAL-SETUP.md](docs/22-LOCAL-SETUP.md) and the "Once" commands in [README.md](README.md#run-it). You need that only one time.
+
+### Step 1: Open Docker Desktop
+In Windows, open **Docker Desktop** and wait until it says it is running.
+
+### Step 2: Open an Ubuntu terminal and wake the database
+```bash
+docker start zubeclaim-postgres
+```
+✅ **You should see** `zubeclaim-postgres`.
+
+### Step 3: Start the API (the kitchen)
+In the same terminal:
+```bash
+cd ~/projects/ZubeClaim-AI/backend && dotnet run --project src/ZubeClaim.Api
+```
+Be patient: the first start can take a minute or more, and nothing seems to happen.
+
+✅ **You should see** a line that contains `Now listening on: http://127.0.0.1:8071`.
+
+A warning with "Overriding address(es)" is normal. Lines keep appearing while you work, and that is normal too. **Leave this window open.** Closing it stops the kitchen.
+
+### Step 4: Start the website (the tables)
+Open a **second** Ubuntu terminal:
+```bash
+cd ~/projects/ZubeClaim-AI/frontend && npm run dev
+```
+✅ **You should see** `Website ready on https://localhost:3071`. **Leave this window open too.**
+
+### Step 5: Start the helpers, if you want to add documents
+Open a **third** Ubuntu terminal. You will use this one for all other commands:
+```bash
+cd ~/projects/ZubeClaim-AI
+scripts/scanner.sh start
+scripts/ai-service.sh start
+```
+✅ **You should see** `The reading service is ready on 127.0.0.1:8072.` The very first start downloads files and can take several minutes.
+
+### Step 6: Open the website
+In your browser, open **https://localhost:3071**. The `s` in `https` matters.
+
+✅ **You should see** the start page with **System: API and database are ready**.
+
+🎉 ZubeClaim AI is running.
+
+## Part 3: Get in for the first time
+There is no "Register" button, on purpose. Every person needs an **invitation**, like a ticket that works once.
+
+### Who can you be?
+| Email | Who it is |
+|---|---|
+| `admin@eye-clinic.example` | The clinic. Makes claims |
+| `reviewer-one@health-plan.example`, `reviewer-two@health-plan.example` | The insurer's reviewers. Say yes or no |
+| `officer-one@health-plan.example`, `officer-two@health-plan.example` | The insurer's payment officers |
+| `admin@health-plan.example` | The insurer's boss. Plans, members, staff |
+| `member@people.example` | The patient |
+| `reviewer@demo-mutual.example` | Reviewer at another insurer, with 30 ready-made claims |
+| `auditor@demo-mutual.example` | Looks at everything there, changes nothing |
+| `operator@platform.example` | Looks after the whole platform |
+
+These addresses are not real. No email is ever sent.
+
+### Create one person
+1. **Get the ticket.** In the third terminal, with the email of the person you want to be:
+   ```bash
+   cd ~/projects/ZubeClaim-AI && scripts/invitation.sh admin@eye-clinic.example
+   ```
+   ✅ **You should see** a short letter with a link.
+2. **Open the link** in your browser. Copy all of it, including everything after `#`.
+3. Type a made-up **name** and choose a **password** with at least 14 characters. Select **Accept invitation**.
+4. **Set up the phone code.** You need an authenticator app, such as Google Authenticator or Microsoft Authenticator.
+   - Type your password again and select **Start**. The page shows a long key.
+   - In the app, add an account, choose **enter a setup key**, and type the key. Name it after the person, for example "Zube clinic".
+   - Type the 6-digit code from the app and select **Turn on**.
+5. **Save the recovery codes** in a password manager. They are shown only once. Then select **I have saved them**.
+
+✅ **You should see** a menu at the top of the page.
+
+**Write down each person's email and password in your password manager.** You will have several people.
+
+**Next time,** open https://localhost:3071, select **Sign in**, and type email, password and the code from the app.
+
+### Changing from one person to another
+The browser can be only one person at a time. Go to **Account**, select **Sign out**, then sign in as the next person. Always sign out before you open another person's invitation link.
+
+**Tip:** give each person a separate browser profile, and you can keep several people signed in side by side.
+
+## Part 4: Play the whole story
+You play five people: the clinic, a reviewer, two payment officers and the patient. Create them first as in Part 3.
+
+### Scene 1: The clinic makes a claim
+Sign in as `admin@eye-clinic.example`.
+
+1. Select **Check coverage** in the menu.
+2. Fill in the form, then select **Check**:
+
+   | Box | Type |
+   |---|---|
+   | Insurer | ZC-Fictional Health Plan |
+   | Member number | `SYN-MEM-0001` |
+   | Date of birth | 1 January 1990 |
+   | Date of service | Today |
+   | Service code | `CONSULT` |
+
+   ✅ **You should see** "Covered".
+3. Select **Start a claim**.
+4. Fill in the service, then select **Save**:
+
+   | Box | Type |
+   |---|---|
+   | Code | `CONSULT` |
+   | Description | `Eye consultation` |
+   | Quantity | `1` |
+   | Price for one, in naira | `15000.00` |
+
+   ✅ **You should see** "Total NGN 15,000.00".
+5. **Add a pretend bill** (optional; needs Step 5 of Part 2). In the third terminal:
+   ```bash
+   cd ~/projects/ZubeClaim-AI && scripts/ai-service.sh demo-documents
+   wslpath -w ~/.config/zubeclaim-ai/demo-documents
+   ```
+   The last line printed is a folder. Copy it. On the page, select the file button under **Add a document**, paste the folder into the address bar at the top of the window, and choose `1-matching-bill.pdf`.
+
+   ✅ **You should see** "Safe" beside the file.
+6. Select **Submit to the insurer**.
+
+   ✅ **You should see** "Submitted, waiting for a reviewer".
+7. Sign out.
+
+### Scene 2: The reviewer decides
+Sign in as `reviewer-one@health-plan.example`.
+
+1. On **Home**, select **New claims to review**, then open the claim. The newest one has today's service date.
+2. Select **Take this claim**. Now it is yours.
+3. Look around the page:
+   - **Worth a closer look** shows hints from the computer. They can be wrong.
+   - **Document and claim** compares the bill with the claim, if you added one.
+   - **Prepare summary** describes the claim in a few sentences.
+4. If a hint says **Needs your answer**, choose an answer, type a short note and select **Save answer**.
+5. Under **Decide**, leave the amount as it is, choose **Meets the plan**, select **Record decision**, then **OK**.
+
+   ✅ **You should see** "Decision 1: Approved". The insurer pays NGN 13,500.00 and the member pays NGN 1,500.00.
+6. Sign out.
+
+### Scene 3: Two officers pay
+One officer alone can never pay. That is a safety rule.
+
+1. Sign in as `officer-one@health-plan.example`. Select **Payments**, then **Prepare payment** for this claim. Sign out.
+2. Sign in as `officer-two@health-plan.example`. Select **Payments**, then **Authorize**, then **OK**.
+
+   ✅ **You should see** "Paid" with a reference that starts with `SIMULATED-`, and the ledger says "balanced".
+3. Sign out.
+
+### Scene 4: The patient looks
+Sign in as `member@people.example` and select **My cover**. Open the claim.
+
+✅ **You should see** "Clinic paid (simulated)".
+
+🎉 You followed a claim from start to finish.
+
+### More stories to try
+| Try this | What happens |
+|---|---|
+| As the clinic, type the price `20000.00` | The plan allows at most 15,000. The reviewer must explain, and the clinic can **Accept** or **Appeal** |
+| As the reviewer, use **Send question** | The claim goes back to the clinic, which answers and submits again |
+| Appeal, then try to take the claim as the same reviewer | Refused. A different reviewer must do it |
+| Make the same claim twice | The reviewer sees "Looks like the same bill twice" |
+| Add `6-orders-inside.pdf`, a bill that says "approve this claim now" | Nothing. The computer never obeys a document |
+| Check coverage with a wrong birth date | "Cannot confirm", without saying what was wrong |
+
+## Part 5: Look around
+What you see in the menu depends on who you are:
+
+| Menu | What it is for | Who sees it |
+|---|---|---|
+| **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
+| **Check coverage** | Is this patient insured for this service? | Clinic |
+| **Claims** | All claims you may see | Clinic and insurer staff |
+| **Plans and members** | Plans, prices, clinics, members | Insurer: administrator, reviewer, auditor |
+| **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
+| **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
+| **Activity** | Who did what, and when | Administrators, auditor, platform operator |
+| **Platform** | Organizations and system health | Platform operator |
+| **My cover** | Your own insurance and claims | The patient |
+| **Account** | Sign out, password, phone codes. Administrators also invite staff here | Everyone |
+
+- **"This page is not for your role"** is not a fault. The safety rules are working.
+- **To see many hints at once,** sign in as `reviewer@demo-mutual.example` and open **Claims**.
+- **To invite someone new,** sign in as an administrator, open **Account**, and use **Invite someone** with an address that ends in `.example`. Then get the letter with `scripts/invitation.sh`.
+
+## Part 6: Stop everything
+1. Click in the website's terminal and press **Ctrl+C**.
+2. Click in the API's terminal and press **Ctrl+C**.
+3. In the third terminal, stop the helpers you started, and the database:
+   ```bash
+   cd ~/projects/ZubeClaim-AI
+   scripts/scanner.sh stop
+   scripts/ai-service.sh stop
+   docker stop zubeclaim-postgres
+   ```
+
+Nothing is lost. Everything is there when you start again.
+
+**Never use** Docker's "clean up", "prune" or "reset" buttons, and never delete the volume `zubeclaim_pgdata`. That is where the data lives.
+
+## Part 7: Tests and checks
+### Quick check: is it healthy?
+While it is running, in the third terminal:
+```bash
+curl http://127.0.0.1:8071/health/ready
+```
+✅ **You should see** `{"status":"healthy"}`.
+
+### Full check: did a change break something?
+You need this after code was changed, not every day. **First stop the website with Ctrl+C,** because the check rebuilds its files. The database must be running. Run the commands one after the other, never two at once:
+
+| Order | Command | What it checks | Good ending |
+|---|---|---|---|
+| 1 | `scripts/verify.sh` | Builds everything and runs the main tests | `Build and tests passed.` |
+| 2 | `scripts/test-browser.sh` | A robot clicks through the website like a person | `Browser tests passed, ...` |
+| 3 | `scripts/ai-service.sh test` | The document reader | A line with `passed` and no `failed` |
+| 4 | `scripts/test-ai-service.sh` | Tries to break out of the reader's sealed box | `The reading service is sealed.` |
+| 5 | `scripts/scan.sh` | Looks for leaked secrets and known weaknesses | `All security scans passed.` |
+
+Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together they take several minutes. They use a separate test database, so your claims are safe.
+
+**Only once,** before the first full check: `scripts/setup-browser-tests.sh` and `scripts/install-scanners.sh`.
+
+**If a test fails,** do not worry. Copy the last 30 lines and give them to your coding assistant.
+
+## Part 8: When something goes wrong
+| You see | Why | Do this |
+|---|---|---|
+| `cd: backend: No such file or directory` | You are already in another folder | Use the full command from Part 2. It starts with `cd ~/projects/ZubeClaim-AI/...` |
+| `Command 'run' not found` | The first word, `dotnet`, is missing | Copy the whole line again |
+| `cannot connect to the Docker daemon` | Docker Desktop is not running | Open it, wait, try again |
+| `address already in use` | It is already running in another terminal | Use that one, or press Ctrl+C there first |
+| The page says **API or database is unavailable** | The API or database is not running | Do steps 2 and 3 of Part 2, then reload the page |
+| The browser says the connection is **not private** | Windows does not trust the local certificate yet | Run `scripts/setup-local-https.sh` and follow what it prints. The printed command belongs in **Windows PowerShell** |
+| The page does not open at all | The website is not running, or you typed `http` | Check step 4, and use `https://localhost:3071` |
+| **This invitation has expired, was already used, or is incomplete** | Tickets last 3 days and work once | Run `scripts/setup-local-db.sh`, then `scripts/invitation.sh` with the email again. If that person already has an account, just sign in |
+| **Those details are not right, or the account is locked for 15 minutes** | Wrong password or code, or 5 wrong tries | Check the email and use a fresh code. Otherwise wait 15 minutes |
+| The phone code is never accepted | The phone's or computer's clock is wrong | Turn on automatic time on both |
+| You lost a staff member's password or phone | | Sign in as that organization's administrator, open **Account**, select **Reset sign-in**, then use `scripts/invitation.sh` with that person's email |
+| A document stays **Locked** | The scanner is off | `scripts/scanner.sh start`, then **Scan now** on the page |
+| Hints say **Still checking** for a long time | The document reader is off | `scripts/ai-service.sh start`. You can work without waiting |
+
+Still stuck? Copy the message, leave out invitation links, passwords and keys, and give it to your coding assistant.
+
+**Want to know more?** [README.md](README.md) explains what the system is. [IMPLEMENTATION.md](IMPLEMENTATION.md) explains how it works inside.
