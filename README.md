@@ -2,7 +2,7 @@
 Smarter claims. Faster decisions. Better healthcare.
 ZubeVision Technologies Ltd | Dr. Anthony Anyanwu
 ## What works today
-Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, second approval of large amounts, appeals and yearly limits. Approved claims are paid with **pretend money only**, with two officers, a ledger, reversals and a comparison with the payment service. Every role has its own home page and menu; members see their own cover and claims and can appeal; auditors read the activity record. A sealed service reads documents and compares them with the claim, and reviewers get hints about things worth a closer look. **The computer never decides, and there are no AI assistants yet.** See PHASE-STATUS.md.
+Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, second approval of large amounts, appeals and yearly limits. Approved claims are paid with **pretend money only**, with two officers, a ledger, reversals and a comparison with the payment service. Every role has its own home page and menu; members see their own cover and claims and can appeal; auditors read the activity record. A sealed service reads documents and compares them with the claim, and reviewers get hints about things worth a closer look. Assistants describe a claim with sources and answer questions about totals. **The computer never decides. Language models are switched off by default; without them the summaries come from our own rules.** See PHASE-STATUS.md.
 
 ## Run it
 First-time setup of the computer: docs/22-LOCAL-SETUP.md. Then, from `~/projects/ZubeClaim-AI` in Ubuntu:
@@ -26,6 +26,7 @@ scripts/verify.sh            # locked build and all tests
 scripts/setup-browser-tests.sh  # test browser, first time only
 scripts/test-browser.sh      # follows a claim in a real browser; needs the build above
 scripts/test-browser.sh live # real virus scanner and reading service, with pretend bills; start both first
+scripts/assistants.sh status # language model: key, on or off, money limits
 scripts/ai-service.sh test   # tests of the reading service
 scripts/test-ai-service.sh   # tries to break out of the sealed container
 scripts/install-scanners.sh  # pinned scanners, first time only

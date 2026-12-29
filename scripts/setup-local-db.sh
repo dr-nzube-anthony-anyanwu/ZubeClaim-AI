@@ -82,9 +82,9 @@ ZUBECLAIM_MIGRATIONS_CONNECTION=$(connection zubeclaim zubeclaim_migrator "$migr
 
 common=$(printf '"KeyProtection:CertificatePath":"%s","KeyProtection:CertificatePassword":"%s"' \
   "$secrets/key-protection.pfx" "$(<"$secrets/key-protection.password")")
-printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Worker":"%s","Intelligence:Key":"%s","Invitations:OutboxDirectory":"%s","Documents:Directory":"%s",%s}' \
+printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Worker":"%s","Intelligence:Key":"%s","Assistants:KeyFile":"%s","Invitations:OutboxDirectory":"%s","Documents:Directory":"%s",%s}' \
   "$(connection zubeclaim zubeclaim_app "$app_password")" "$(connection zubeclaim zubeclaim_worker "$worker_password")" \
-  "$(<"$secrets/ai-service.key")" "$secrets/outbox" "$secrets/documents" "$common" |
+  "$(<"$secrets/ai-service.key")" "$secrets/openrouter.key" "$secrets/outbox" "$secrets/documents" "$common" |
   dotnet user-secrets set --id ZubeClaim-AI-Local-Development >/dev/null
 # Only the tests also get the migration account, and only for the test database.
 printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Worker":"%s","ConnectionStrings:Migrations":"%s",%s}' \

@@ -7,12 +7,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Assistants;
 using ZubeClaim.Application.Claims;
 using ZubeClaim.Application.Coverage;
 using ZubeClaim.Application.Intelligence;
 using ZubeClaim.Application.Organizations;
 using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Settlements;
+using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Claims;
 using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Identity;
@@ -61,6 +63,14 @@ public static class DependencyInjection
             : null));
         services.AddSingleton<ClaimChecker>();
         services.AddHostedService<ClaimCheckWorker>();
+        services.AddSingleton<IValidateOptions<AssistantOptions>, AssistantOptionsValidator>();
+        services.AddOptions<AssistantOptions>().BindConfiguration("Assistants").ValidateOnStart();
+        services.AddHttpClient<IModelGateway, OpenRouterGateway>(http => http.MaxResponseContentBufferSize = 256 * 1024)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) });
+        services.AddSingleton<SummaryRunner>();
+        services.AddHostedService<SummaryWorker>();
+        services.AddScoped<ISummaryService, SummaryService>();
+        services.AddScoped<IQuestionService, QuestionService>();
         services.AddScoped<IPaymentService, SimulatedPaymentService>(); // pretend money only (ADR-006)
         return services;
     }

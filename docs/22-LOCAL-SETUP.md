@@ -99,6 +99,19 @@ Uploaded documents stay locked until they are scanned. Start the scanner when yo
 ## Document reading service
 Start it when you need it with `scripts/ai-service.sh start`, and stop it with `scripts/ai-service.sh stop`. The first start builds it, which downloads about 200 MB and can take several minutes. `scripts/ai-service.sh demo-documents` writes pretend bills to upload into `~/.config/zubeclaim-ai/demo-documents`.
 
+## Language model
+Optional. Everything works without it.
+
+1. On openrouter.ai, create a separate key for ZubeClaim with its own small credit limit.
+2. In Ubuntu, store it in the private folder. The key stays invisible while you paste it:
+```bash
+(umask 077; read -rsp "Paste the key, then press Enter: " k; printf %s "$k" > ~/.config/zubeclaim-ai/openrouter.key; echo; echo Saved)
+```
+3. `scripts/assistants.sh status` shows whether the key is there. It never shows the key.
+4. `scripts/assistants.sh show` prints exactly what would be sent. `scripts/assistants.sh on` switches it on after asking you, `off` switches it off.
+
+Never put the key into `.env`, a settings file, a chat or an email. If it was ever visible somewhere, delete it on openrouter.ai and create a new one.
+
 ## Test browser
 `scripts/setup-browser-tests.sh` downloads the browser used by the automatic tests. It needs no administrator rights: missing system libraries go into `~/.cache/zubeclaim-browser-libs`, only for this browser.
 

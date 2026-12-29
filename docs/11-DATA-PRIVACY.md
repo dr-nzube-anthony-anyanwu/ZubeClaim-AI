@@ -3,6 +3,8 @@
 ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 
 Development uses generated fictional records only. Do not use clinic records, actual NHIA identifiers, real invoices, patient names, contact details or real claims. Avoid sending identifiable medical information to AI even if a free model offers zero data retention. Use synthetic-only fixtures, minimized snapshots and no raw documents in external calls by default.
+## What a language model receives
+Only when the owner has switched it on: numbered facts with plan codes, amounts, counts and rule results, or the known words of a question about totals. See ADR-029 and `scripts/assistants.sh show`, which prints complete examples without sending them.
 ## Production readiness checklist (not legal advice or certification)
 Engage Nigerian privacy counsel/DPO to assess Nigeria Data Protection Act 2023 and current NDPC guidance, health data classification, lawful basis and any additional conditions, controller/processor roles, data processing agreements, cross-border transfer assessment, DPIA, data subject rights, retention rules, breach escalation and notification timelines. Determine insurer/NHIA obligations and contracts with appropriate experts before a live pilot. Do not hard-code legal deadlines or assume consent always suffices.
 ## Controls

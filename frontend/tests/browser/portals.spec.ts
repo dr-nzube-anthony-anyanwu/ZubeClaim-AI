@@ -271,6 +271,40 @@ test("the same bill again is pointed out, and a person answers and decides", asy
   await expect(member.page.getByText(/closer look|same bill/)).toHaveCount(0);
 });
 
+test("a summary names its sources, says who wrote it, and stays with the reviewers", async () => {
+  const { page } = firstReviewer;
+  await page.goto(claimPath);
+  await firstReviewer.press("Prepare summary");
+  await firstReviewer.sees(/The claim has 1 service for NGN 20,000.00 in total/);
+  await firstReviewer.sees("Built from our own rules, without a language model. Language models are switched off.");
+  await page.getByText("Sources: the facts behind it").click();
+  await expect(page.getByText("F1", { exact: true })).toBeVisible();
+  const id = claimPath.split("/").at(-1);
+  for (const person of [clerk, member, admin, preparer]) expect(await person.status(`/claims/${id}/summary`)).toBe(403);
+  await clerk.page.goto(claimPath);
+  await expect(clerk.page.getByRole("heading", { name: "Summary" })).toHaveCount(0);
+});
+
+test("questions about totals are answered, and unclear ones are not guessed", async () => {
+  const { page } = admin;
+  await page.goto("/questions");
+  await page.getByLabel("Your question").fill("How many claims were approved this month?");
+  await admin.press("Ask");
+  await expect(page.getByRole("status").getByRole("heading", { name: "2" })).toBeVisible();
+  await admin.sees(/Claims approved, fully or partly, this month/);
+  await page.getByLabel("Your question").fill("How many claims got turned away?");
+  await admin.press("Ask");
+  await admin.sees("I am not sure what you mean");
+  await page.getByLabel("Your question").fill(`What about ${number}?`);
+  await admin.press("Ask");
+  await admin.sees("Please leave out member numbers");
+  await page.getByLabel("What").selectOption("AmountPaid");
+  await admin.press("Show");
+  await admin.sees("NGN 13,500.00");
+  await clerk.page.goto("/questions");
+  await clerk.sees("This page is not for your role.");
+});
+
 test("every page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
   test.setTimeout(240_000);
   const visitor = await (await browser.newContext()).newPage();
@@ -280,7 +314,7 @@ test("every page is readable, labelled and fits phone, tablet and computer", asy
     [clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
     [secondReviewer.page, ["/home", "/coverage", claimPath]],
     [firstReviewer.page, [secondPath]],
-    [admin.page, ["/coverage", "/payments", "/audit", "/account"]],
+    [admin.page, ["/coverage", "/payments", "/questions", "/audit", "/account"]],
     [authorizer.page, ["/payments"]],
     [member.page, ["/my", `/my/claims/${id}`, "/account"]],
     [operator.page, ["/platform"]],

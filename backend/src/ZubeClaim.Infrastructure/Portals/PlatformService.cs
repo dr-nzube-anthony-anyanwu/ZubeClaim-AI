@@ -23,7 +23,9 @@ public sealed class PlatformService(ActorTransaction transactions, AuditTrail au
                 """).ToListAsync(cancellationToken);
             var health = await database.Database.SqlQuery<PlatformHealthView>($"""
                 SELECT sign_ins AS "SignInsToday", refused AS "RefusedSignInsToday", resets AS "ResetsThisWeek",
-                  unanswered AS "PaymentsWithoutAnswer", unscanned AS "DocumentsWaiting" FROM app.platform_health()
+                  unanswered AS "PaymentsWithoutAnswer", unscanned AS "DocumentsWaiting",
+                  m.calls AS "ModelCallsToday", m.calls_per_day AS "ModelCallsPerDay", m.usd_total AS "ModelUsdTotal", m.usd_in_total AS "ModelUsdLimit"
+                FROM app.platform_health() CROSS JOIN app.model_usage() m
                 """).SingleAsync(cancellationToken);
             return new PlatformView([.. organizations.OrderBy(o => o.Name, StringComparer.Ordinal).Select(o => new PlatformOrganizationView(
                 o.Id, o.Name, Enum.Parse<OrganizationType>(o.Type), Enum.Parse<OrganizationStatus>(o.Status), o.CreatedAt, o.Staff, o.Claims))], health);

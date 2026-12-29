@@ -66,7 +66,8 @@ public interface IInsightService
 }
 
 public sealed record PlatformOrganizationView(Guid Id, string Name, OrganizationType Type, OrganizationStatus Status, DateTimeOffset CreatedAt, long Staff, long Claims);
-public sealed record PlatformHealthView(long SignInsToday, long RefusedSignInsToday, long ResetsThisWeek, long PaymentsWithoutAnswer, long DocumentsWaiting);
+public sealed record PlatformHealthView(long SignInsToday, long RefusedSignInsToday, long ResetsThisWeek, long PaymentsWithoutAnswer, long DocumentsWaiting,
+    long ModelCallsToday, int ModelCallsPerDay, decimal ModelUsdTotal, decimal ModelUsdLimit);
 public sealed record PlatformView(IReadOnlyList<PlatformOrganizationView> Organizations, PlatformHealthView Health);
 
 /// <summary>Totals about organizations. The operator never reaches a person's record, a claim or a document.</summary>

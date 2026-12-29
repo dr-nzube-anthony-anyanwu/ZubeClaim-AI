@@ -30,6 +30,8 @@ export const areas = {
 } as const;
 
 const special: Record<string, string> = {
+  "claim.summary_requested": "Summary requested",
+  "question.answered": "Question about totals answered",
   "claim.hint_answered": "Hint answered",
   "document.reading_corrected": "Value read from a document corrected",
   "claim.appealed_by_member": "Claim appealed by the member",

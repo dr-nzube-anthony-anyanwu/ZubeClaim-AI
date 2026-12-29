@@ -16,7 +16,7 @@ test("each role gets its own menu", () => {
   assert.deepEqual(links(person("PlatformOperator")), ["/platform", "/audit", "/account"]);
   assert.deepEqual(links(person("ProviderClerk")), ["/home", "/coverage", "/claims", "/account"]);
   assert.deepEqual(links(person("SettlementOfficer")), ["/home", "/payments", "/claims", "/account"]);
-  for (const role of ["ProviderClerk", "ClaimsReviewer", "SettlementOfficer"] as const) assert.ok(!links(person(role)).includes("/audit"));
+  for (const role of ["ProviderClerk", "ClaimsReviewer", "SettlementOfficer"] as const) assert.ok(!links(person(role)).includes("/audit") && !links(person(role)).includes("/questions"));
 });
 
 test("a member sees only their own cover, and only after two-step sign-in", () => {

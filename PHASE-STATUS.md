@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 implementation is authorized and in progress. Phase 09 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -10,7 +10,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 05 Simulated settlement and reconciliation | ACCEPTED | [Verification report](evidence/phase-05/verification-report.md), [learning notes](evidence/phase-05/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | ACCEPTED | [Verification report](evidence/phase-06/verification-report.md), [learning notes](evidence/phase-06/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 07 Document intelligence and fraud-risk ML | ACCEPTED | [Verification report](evidence/phase-07/verification-report.md), [learning notes](evidence/phase-07/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
+| 08 Agentic orchestration and analytics | IN_PROGRESS | — | Plan and implementation approved by the owner, 29 December 2026 |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
 ## Status vocabulary
@@ -98,3 +98,7 @@ Next: the owner authorizes Phase 07 planning.
 Still open: the Phase 06 items on member sign-in and mistyped invitations, TR-35 (second-approval amount), TR-02 (leaked-password checks), and response times (NFR-04) not measured. Hidden orders in documents (TR-47) must be tested again in Phase 08.
 
 Next: the owner authorizes Phase 08 planning.
+
+## Phase 08 log
+- 29 December 2026: owner approved the plan and authorized implementation, with these decisions: a summary is made only when a reviewer asks; reviewers get summaries and auditors may read them; only codes, amounts, relative days, rule results and hints may leave the computer; administrators and auditors ask questions about their own organization's totals; Microsoft's framework only if its trial passes; only AI companies that do not keep the data.
+- Change by the owner with the approval: cheap, good paid models with routing by difficulty, instead of free models only. The owner's OpenRouter balance is small and shared with other projects, so hard money limits apply. The live test, and with it any spending, still needs a separate approval after everything is built.

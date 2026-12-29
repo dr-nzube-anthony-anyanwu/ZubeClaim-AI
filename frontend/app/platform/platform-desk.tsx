@@ -39,7 +39,8 @@ function Desk() {
     <>
       <p className="notice">You see organizations and totals. Members, claims and documents are not visible here.</p>
       <section aria-labelledby="health"><h2 id="health" className="section-title">System health</h2>
-        <ul className="tiles">{numbers.map(([label, count]) => <li className="tile" key={label}><div><span className="tile-label">{label}</span><strong>{count}</strong></div></li>)}</ul></section>
+        <ul className="tiles">{numbers.map(([label, count]) => <li className="tile" key={label}><div><span className="tile-label">{label}</span><strong>{count}</strong></div></li>)}</ul>
+        <p>Language models: {health.modelCallsToday} of {health.modelCallsPerDay} calls in 24 hours, ${health.modelUsdTotal.toFixed(5)} of ${health.modelUsdLimit.toFixed(2)} spent in total.</p></section>
       <div className="panel">
         <h2>Organizations</h2>
         <Table label="Organizations">

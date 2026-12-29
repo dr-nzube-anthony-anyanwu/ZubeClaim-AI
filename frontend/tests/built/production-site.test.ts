@@ -80,7 +80,7 @@ function nonceFrom(answer: Answer): string {
   return nonce;
 }
 
-for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/payments", 200], ["/home", 200], ["/my", 200], ["/my/claims/00000000-0000-7000-8000-000000000000", 200], ["/audit", 200], ["/platform", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/missing-page", 404]] as const) {
+for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/payments", 200], ["/home", 200], ["/my", 200], ["/my/claims/00000000-0000-7000-8000-000000000000", 200], ["/audit", 200], ["/platform", 200], ["/questions", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/missing-page", 404]] as const) {
   test(`${path} has the security headers and marks every script with the nonce`, async () => {
     const answer = await visit(path);
     const nonce = nonceFrom(answer);
@@ -151,7 +151,7 @@ test("server-only settings never reach the browser", async () => {
   assert.ok(files.length > 0, "no built browser files found");
   for (const file of files) {
     const text = readFileSync(join(file.parentPath, file.name), "utf8");
-    for (const word of ["ZUBECLAIM_", "127.0.0.1:8071", "/health/ready"]) {
+    for (const word of ["ZUBECLAIM_", "127.0.0.1:8071", "/health/ready", "openrouter", "sk-or-"]) {
       assert.ok(!text.includes(word), `${file.name} contains ${word}`);
     }
   }

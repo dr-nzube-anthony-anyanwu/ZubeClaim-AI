@@ -34,9 +34,10 @@ public sealed class ReconciliationTests
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(Application.Settlements.IPaymentService)));
         Assert.Equal(nameof(Infrastructure.Settlements.SimulatedPaymentService), Assert.Single(services).Name);
 
-        // The only network client is the document reader, and HttpDocumentReaderTests shows it can reach only this computer.
+        // Two network clients exist: the document reader, which reaches only this computer, and the language model,
+        // which reaches one fixed address. Their own tests show both. Neither knows anything about payments.
         var clients = Directory.EnumerateFiles(Path.Combine(Support.Repository.Root, "backend", "src"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && File.ReadAllText(f).Contains("HttpClient", StringComparison.Ordinal));
-        Assert.Equal(["DependencyInjection.cs", "HttpDocumentReader.cs"], clients.Select(Path.GetFileName).Order());
+        Assert.Equal(["DependencyInjection.cs", "HttpDocumentReader.cs", "OpenRouterGateway.cs"], clients.Select(Path.GetFileName).Order());
     }
 }

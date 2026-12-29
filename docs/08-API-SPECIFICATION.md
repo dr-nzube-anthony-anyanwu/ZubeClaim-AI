@@ -28,6 +28,8 @@ Sign-in and organizations (Phase 02); plans, versions, services, contracts, memb
 
 Portals (Phase 06): `/my/coverage`, `/my/claims`, `/my/claims/{id}` and its `/appeal` for the insured person, after two-step sign-in; `/insured-members/{id}/account` to invite a member or end access; `/dashboard`; `/audit?before=&area=` (in place of `/audit/events`); `/platform` with `/organizations/{id}/status` and `/reset-administrator`. The dashboard replaces `/analytics/summary` until Phase 08.
 
-Hints (Phase 07), for reviewers and auditors: `/claims/{id}/hints`; for the reviewer who holds the claim: `/hints/{hintId}/answer`, `/readings/{valueId}/correction` and `/hints/retry` below the claim. The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
+Hints (Phase 07), for reviewers and auditors: `/claims/{id}/hints`; for the reviewer who holds the claim: `/hints/{hintId}/answer`, `/readings/{valueId}/correction` and `/hints/retry` below the claim. Assistants (Phase 08): `POST` and `GET /claims/{id}/summary` for reviewers, reading also for auditors; `/questions` and `/questions/measure` for administrators and auditors.
+
+The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

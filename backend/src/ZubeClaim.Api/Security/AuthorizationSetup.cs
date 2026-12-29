@@ -20,6 +20,7 @@ public static class Policies
     public const string InsurerOrProviderStaff = nameof(InsurerOrProviderStaff);
     public const string AuditReaders = nameof(AuditReaders);
     public const string HintReaders = nameof(HintReaders);
+    public const string QuestionAskers = nameof(QuestionAskers);
     /// <summary>Signed in with two steps. What the person sees then depends only on their own insurance records.</summary>
     public const string OwnRecords = nameof(OwnRecords);
 }
@@ -50,6 +51,7 @@ public static class AuthorizationSetup
             .AddPolicy(Policies.ClaimsReviewer, Require(role => role is StaffRole.ClaimsReviewer))
             .AddPolicy(Policies.ProviderStaff, Require(role => role.BelongsTo(OrganizationType.Provider)))
             .AddPolicy(Policies.AuditReaders, Require(role => role.IsAdministrator() || role is StaffRole.Auditor))
+            .AddPolicy(Policies.QuestionAskers, Require(role => role is StaffRole.InsurerAdmin or StaffRole.ProviderAdmin or StaffRole.Auditor))
             .AddPolicy(Policies.HintReaders, Require(role => role is StaffRole.ClaimsReviewer or StaffRole.Auditor))
             .AddPolicy(Policies.OwnRecords, policy => policy.RequireAuthenticatedUser().AddRequirements(new TwoStepsRequirement()))
             .AddPolicy(Policies.InsurerOrProviderStaff, Require(role => !role.BelongsTo(OrganizationType.Platform)));

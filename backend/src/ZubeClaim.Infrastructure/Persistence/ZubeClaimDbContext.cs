@@ -9,6 +9,7 @@ using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Identity;
 
 namespace ZubeClaim.Infrastructure.Persistence;
@@ -58,6 +59,9 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<DocumentReading> DocumentReadings => Set<DocumentReading>();
     public DbSet<ReadingValue> ReadingValues => Set<ReadingValue>();
     public DbSet<ReadingCorrection> ReadingCorrections => Set<ReadingCorrection>();
+    public DbSet<SummaryJob> SummaryJobs => Set<SummaryJob>();
+    public DbSet<ClaimSummary> ClaimSummaries => Set<ClaimSummary>();
+    public DbSet<ModelCall> ModelCalls => Set<ModelCall>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -156,6 +160,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         ConfigureClaims(builder);
         ConfigureSettlements(builder);
         ConfigureIntelligence(builder);
+        ConfigureAssistants(builder);
 
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
@@ -317,6 +322,49 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             notice.Property(n => n.Id).ValueGeneratedNever();
             notice.HasIndex(n => new { n.OrganizationId, n.CreatedAt });
             notice.HasOne<Claim>().WithMany().HasForeignKey(n => n.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureAssistants(ModelBuilder builder)
+    {
+        builder.Entity<SummaryJob>(job =>
+        {
+            job.ToTable("summary_jobs", AppSchema);
+            job.Property(j => j.Id).ValueGeneratedNever();
+            job.Property(j => j.State).HasMaxLength(20);
+            job.Property(j => j.CheckpointId).HasMaxLength(100);
+            job.Property(j => j.Checkpoint).HasColumnType("jsonb");
+            job.HasIndex(j => j.ClaimId).IsUnique().HasFilter("state IN ('Waiting', 'Running')").HasDatabaseName("ux_summary_jobs_open");
+            job.HasIndex(j => new { j.ClaimId, j.CreatedAt });
+            job.HasOne<Claim>().WithMany().HasForeignKey(j => j.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimSummary>(summary =>
+        {
+            summary.ToTable("claim_summaries", AppSchema);
+            summary.HasKey(s => s.JobId);
+            summary.Property(s => s.JobId).ValueGeneratedNever();
+            summary.Property(s => s.PromptVersion).HasMaxLength(40);
+            summary.Property(s => s.Route).HasMaxLength(20);
+            summary.Property(s => s.Model).HasMaxLength(100);
+            summary.Property(s => s.Provider).HasMaxLength(100);
+            summary.Property(s => s.WhyBuiltIn).HasMaxLength(20);
+            summary.Property(s => s.Facts).HasColumnType("jsonb");
+            summary.Property(s => s.Sentences).HasColumnType("jsonb");
+            summary.Property(s => s.CostUsd).HasPrecision(12, 8);
+            summary.HasIndex(s => new { s.ClaimId, s.CreatedAt });
+            summary.HasOne<SummaryJob>().WithMany().HasForeignKey(s => s.JobId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ModelCall>(call =>
+        {
+            call.ToTable("model_calls", AppSchema);
+            call.Property(c => c.Id).ValueGeneratedNever();
+            call.Property(c => c.Route).HasMaxLength(20);
+            call.Property(c => c.Model).HasMaxLength(100);
+            call.Property(c => c.Provider).HasMaxLength(100);
+            call.Property(c => c.Outcome).HasMaxLength(20);
+            call.Property(c => c.ReservedUsd).HasPrecision(12, 8);
+            call.Property(c => c.CostUsd).HasPrecision(12, 8);
+            call.HasIndex(c => c.At);
         });
     }
 

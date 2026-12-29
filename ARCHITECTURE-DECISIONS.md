@@ -4,7 +4,7 @@
 | 001 | Approved by owner, 28 December 2026 | .NET 10 modular monolith | Enterprise C# learning; avoid service sprawl |
 | 002 | Approved by owner, 28 December 2026 | PostgreSQL + optional pgvector | One durable store, lowers cost; scope queries carefully |
 | 003 | Approved by owner, 28 December 2026 | Next.js single multi-role web | Familiar stack; requires strict backend resource policies |
-| 004 | Proposed; decide in Phase 08 | Explicit AI workflow with provider adapter | Observable bounded agents; validate SDK/model support at phase 08 |
+| 004 | Approved by owner, 29 December 2026 | Explicit AI workflow with provider adapter | Observable bounded agents; validate SDK/model support at phase 08 |
 | 005 | Approved by owner, 29 December 2026 | Python for OCR/ML only | Use familiar ML ecosystem; internal service adds operational overhead |
 | 006 | Approved by owner, 28 December 2026 | Synthetic data, simulated settlements | Privacy and financial safety; cannot establish real-world effectiveness |
 | 007 | Proposed; decide in Phase 09 | Android MAUI first | C# learning and physical Android testing; secure OIDC prerequisite |
@@ -29,6 +29,8 @@
 | 026 | Follows the plan approved 29 December 2026 | Real-browser tests with Playwright and axe | Slower than other tests; finds what they cannot |
 | 027 | Follows the plan approved 29 December 2026 | Hints: clear rules, weak learned score, a person answers strong hints | More work for reviewers on marked claims; no automatic decision |
 | 028 | Follows the plan approved 29 December 2026 | Sealed reading service, background worker without table rights | One more program to start; documents wait while it is off |
+| 029 | Follows the plan approved 29 December 2026 | Assistants in a fixed order on Microsoft Agent Framework; only the writer may use a language model | Twelve more packages; summaries say less than a free model could |
+| 030 | Follows the plan approved 29 December 2026, changed by the owner the same day | OpenRouter with cheap paid models chosen by difficulty, off by default, money limits in the database | Small costs once switched on; a second approval is needed for that |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -249,6 +251,25 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Worker's account:** `zubeclaim_worker` has no rights on any table. It may call five functions, and none can change a claim, a decision or a payment.
 - **Reading:** pypdf and PDFium for typed text, Tesseract 5.5 for pictures. Printed English, up to 50 pages, 10 MB.
 - **Alternatives:** reading inside the API (a hostile file would run next to our keys); online services (would send medical documents away).
+
+## ADR-029: Assistants
+- **Order:** orchestrator, eligibility, validation, documentation, documents, risk, writer. The first six state facts with exact code. Only the writer may ask a language model. The eighth, analytics, answers questions about totals. Payment problems are covered by the safe questions and the comparison of Phase 05; there is no separate settlement assistant with its own rights.
+- **Framework:** Microsoft.Agents.AI.Workflows 1.29.0 (MIT). In a trial outside the project it ran without a network, continued after a crash and had no known vulnerabilities. It only runs our steps: no assistant can choose the next step or a tool.
+- **Facts only:** the model sees numbered sentences made by our code: codes that are in the plan, amounts, counts and rule results. Never a name, a person's number, a date, a document text, or anything typed by a clinic. A service code that is not in the plan becomes "Unlisted service 1".
+- **Check:** every sentence must name its facts, use only their numbers, not contradict them, and not decide, advise or accuse. One bad sentence rejects the whole text. After three tries the built-in summary is shown, with the reason. Important facts the model left out are added in our own words.
+- **On request only,** by a reviewer; auditors may read. The page always says who wrote it.
+- **Crash:** the finished text is saved with the step, so nothing is paid twice.
+- **Questions:** a fixed list of nine totals and seven periods. A typed question is first understood by our own code; a model may only choose from the same list. Only words from our own word list can be sent, and a question with a member number, email or long number is stopped. When unsure, it asks back instead of guessing.
+- **Limit of the check:** it proves sources and numbers, not good judgement. A sentence can be true and still put the weight in the wrong place.
+
+## ADR-030: Language models and money
+- **Off by default.** Live use needs three things: the owner's switch, the key file, and money left in the limits.
+- **Routing by difficulty:** Light for questions (mistral-5-nano), Normal for summaries (claude-haiku-5.5), Hard for many services or contradictions (glm-5.3). Models and highest prices are settings; a price above 5 dollars per million tokens stops the program at start.
+- **Limits in the database:** 40 calls and 0.05 dollars in 24 hours, 0.20 dollars in total. The highest possible cost is reserved before sending; an unknown cost counts in full. The program cannot raise the limits; the owner does, with `scripts/assistants.sh limits`. A credit limit on the OpenRouter key itself is the third fence.
+- **Privacy:** requests go to one fixed address and allow only companies that keep nothing (`zdr`, `data_collection: deny`) and stay below our highest price. This relies on the promises of OpenRouter and those companies; we cannot check them.
+- **Key:** a file outside the project that only the owner's account can read. It is not a setting, is never logged, and never reaches the website. Tests search the built website for it.
+- **Cost book:** each call with model, company, tokens, cost and time, and not one word of its content.
+- **Why paid models:** the owner chose cheap, good paid models instead of free ones, because free models change often and many keep data.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

@@ -66,3 +66,4 @@ fieldset { border:1px solid #dce1eb; border-radius:10px; padding:14px; display:g
 .table-scroll td { min-width:84px; } @media(max-width:700px) { .table-scroll table { min-width:480px; } }
 .tag { display:inline-block; margin-left:8px; padding:1px 9px; border-radius:99px; background:#fdecd8; color:#7a3b00; font-size:13px; font-weight:700; }
 .card.strong { border-top:0; border-left:5px solid #b45309; padding:12px 0 4px 16px; }
+.summary { list-style:disc; padding-left:20px; } .summary li { margin:6px 0; } .sources, .origin { color:#475569; font-size:14px; }

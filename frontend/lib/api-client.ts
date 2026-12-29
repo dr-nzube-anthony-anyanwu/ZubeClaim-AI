@@ -64,9 +64,18 @@ export interface ReadingValue {
 export type ReadingStatus = "Read" | "NothingFound" | "Unreadable" | "Locked" | "TooManyPages" | "TooLarge" | "TookTooLong";
 export interface Reading { documentId: string; fileName: string; status: ReadingStatus; pages: number; usedOcr: boolean; values: ReadingValue[] }
 export interface Hints { state: "Waiting" | "Running" | "Done" | "Failed" | null; hints: Hint[]; readings: Reading[]; documentsWaiting: number }
+export interface Fact { id: string; kind: string; text: string; important: boolean }
+export interface ClaimSummaryText {
+  sentences: { text: string; facts: string[]; addedByRules: boolean }[]; facts: Fact[]; model: string | null; provider: string | null; whyBuiltIn: string | null;
+  costUsd: string; milliseconds: number; at: string; isCurrent: boolean;
+}
+export interface SummaryStatus { state: "Waiting" | "Running" | "Done" | "Failed" | null; summary: ClaimSummaryText | null; modelIsLive: boolean }
+export type Metric = "ClaimsReceived" | "ClaimsApproved" | "ClaimsRefused" | "ClaimsOpen" | "AppealsReceived" | "AmountClaimed" | "AmountPaid" | "DaysToDecision" | "PaymentsWithoutAnswer";
+export type Period = "Today" | "ThisMonth" | "LastMonth" | "Last30Days" | "Last90Days" | "ThisYear" | "AllTime";
+export interface Answer { understood: boolean; metric: Metric | null; period: Period | null; from: string | null; to: string | null; value: string | null; understoodByModel: boolean }
 export interface Platform {
   organizations: { id: string; name: string; type: OrganizationType; status: "Active" | "Suspended"; createdAt: string; staff: number; claims: number }[];
-  health: { signInsToday: number; refusedSignInsToday: number; resetsThisWeek: number; paymentsWithoutAnswer: number; documentsWaiting: number };
+  health: { signInsToday: number; refusedSignInsToday: number; resetsThisWeek: number; paymentsWithoutAnswer: number; documentsWaiting: number; modelCallsToday: number; modelCallsPerDay: number; modelUsdTotal: number; modelUsdLimit: number };
 }
 
 export const rolesFor: Record<OrganizationType, Role[]> = {

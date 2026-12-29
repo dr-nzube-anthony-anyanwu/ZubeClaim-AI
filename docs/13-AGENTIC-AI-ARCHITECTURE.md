@@ -14,6 +14,7 @@ Orchestrator uses explicit state graph: snapshot -> document extraction -> eligi
 | Clinical review | scoped evidence read | documentation gaps, not diagnosis |
 | Settlement | read approved record and reconciliation | discrepancy suggestions only |
 | Analytics | allowlisted aggregate queries | cited metric/period and scope |
+As built in Phase 08, only the synthesis and analytics steps may use a language model, and the clinical review step looks only at whether documents support the claimed services. See ADR-029.
 ## Contract
 AI finding: schema version, job/claim revision IDs (server supplied), agent/model/prompt version, typed result, evidence spans/ids, uncertainty, warnings, token/cost metrics, timestamps. Schema validate response, reject fabricated evidence; mark UNKNOWN on missing/invalid values. Human edits are separate events.
 ## Guardrails

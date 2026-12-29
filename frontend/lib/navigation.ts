@@ -7,16 +7,17 @@ const claims = { href: "/claims", label: "Claims" };
 const plans = { href: "/coverage", label: "Plans and members" };
 const payments = { href: "/payments", label: "Payments" };
 const activity = { href: "/audit", label: "Activity" };
+const questions = { href: "/questions", label: "Questions" };
 const check = { href: "/coverage", label: "Check coverage" };
 
 const pages: Record<Role, Page[]> = {
   PlatformOperator: [{ href: "/platform", label: "Platform" }, activity],
-  ProviderAdmin: [home, check, claims, activity],
+  ProviderAdmin: [home, check, claims, questions, activity],
   ProviderClerk: [home, check, claims],
-  InsurerAdmin: [home, claims, plans, payments, activity],
+  InsurerAdmin: [home, claims, plans, payments, questions, activity],
   ClaimsReviewer: [home, claims, plans],
   SettlementOfficer: [home, payments, claims],
-  Auditor: [home, claims, plans, payments, activity],
+  Auditor: [home, claims, plans, payments, questions, activity],
 };
 
 /** True when this person must finish two-step sign-in before anything else opens. */

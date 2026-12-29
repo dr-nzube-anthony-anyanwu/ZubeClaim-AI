@@ -8,9 +8,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using ZubeClaim.Api.Endpoints;
 using ZubeClaim.Application.Abstractions;
+using ZubeClaim.Application.Assistants;
 using ZubeClaim.Application.Claims;
 using ZubeClaim.Application.Intelligence;
 using ZubeClaim.Application.Settlements;
+using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Intelligence;
 using ZubeClaim.Infrastructure.Settlements;
 
@@ -36,6 +38,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
     public StubScanner Scanner { get; } = new();
     public StubReader Reader { get; } = new();
+    public StubModel Model { get; } = new();
     public PaymentSwitch Payments { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
@@ -63,6 +66,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
             // Tests start the background work themselves, one claim at a time, because they share one database.
             services.Remove(services.Single(s => s.ImplementationType == typeof(ClaimCheckWorker)));
+            services.Remove(services.Single(s => s.ImplementationType == typeof(SummaryWorker)));
+            services.RemoveAll<IModelGateway>();
+            services.AddSingleton<IModelGateway>(Model);
             services.RemoveAll<IDocumentReader>();
             services.AddSingleton<IDocumentReader>(Reader);
             services.RemoveAll<IPaymentService>();

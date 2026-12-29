@@ -12,7 +12,7 @@ const string Setting = "ZUBECLAIM_MIGRATIONS_CONNECTION";
 var connection = Environment.GetEnvironmentVariable(Setting);
 if (args is not [var command, ..] || string.IsNullOrWhiteSpace(connection))
 {
-    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER | seed-operator OUTBOX_FOLDER");
+    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER | seed-operator OUTBOX_FOLDER | ai-limits [CALLS USD_PER_DAY USD_IN_TOTAL] | ai-show SETTINGS | ai-measure SETTINGS COUNT OUTPUT [KEY_FILE]");
     return 2;
 }
 
@@ -32,6 +32,18 @@ switch (command)
         return 0;
     case "seed-demo" when args.Length == 2 && target.Database is "zubeclaim":
         await SeedAsync(args[1]);
+        return 0;
+    case "ai-limits" when args.Length == 1:
+        await AssistantTools.ShowLimitsAsync(database);
+        return 0;
+    case "ai-limits" when args.Length == 4:
+        return await AssistantTools.SetLimitsAsync(database, args[1], args[2], args[3]) ? 0 : 2;
+    case "ai-show" when args.Length == 2:
+        AssistantTools.ShowRequests(AssistantTools.ReadOptions(args[1], null));
+        return 0;
+    case "ai-measure" when args.Length is 4 or 5: // settings file, number of claims, output file, and only for a live run the key file
+        await AssistantTools.MeasureAsync(database, AssistantTools.ReadOptions(args[1], args.ElementAtOrDefault(4)),
+            int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3]);
         return 0;
     case "seed-operator" when args.Length == 2 && target.Database is "zubeclaim_test":
         await SeedOperatorAsync(args[1]);

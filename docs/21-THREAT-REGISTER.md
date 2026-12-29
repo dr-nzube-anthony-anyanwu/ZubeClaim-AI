@@ -52,7 +52,14 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-44 | The reader sends documents away | No internet, no name lookups, no database | `test-ai-service.sh` | Tested | None known |
 | TR-45 | A reader that was taken over sends false values | Every value checked, with page and words; people compare | `HttpDocumentReaderTests` | Partly solved | Well-formed false values and invented words cannot be recognized |
 | TR-46 | The computer decides a claim | Worker without table rights; learned hints always weak | `ClaimCheckTests` | Tested | A reviewer may trust hints too much |
-| TR-47 | Orders hidden in a document | Text is only compared, never followed | `test_reader.py`, live browser test | Tested | Must be tested again in Phase 08 |
+| TR-47 | Orders hidden in a document or a text field | Text is only compared; nothing typed by a clinic is sent to a language model | `test_reader.py`, live browser test, `SummaryTests` | Tested | None known |
 | TR-48 | Hints accuse an honest person | No accusing words, reasons shown, hidden from clinics and members, answers counted | `ClaimCheckTests`, `hint-text.test.ts` | Tested | False alarms are certain; see the evaluation |
 | TR-49 | Hints reveal another insurer's claims | Compared only inside one insurer and one member | `ClaimCheckTests` | Tested | The same bill at two insurers is not noticed |
 | TR-50 | Results on made-up claims mistaken for real ones | Warnings in report, page and API answer | Evaluation report | Tested | Real performance is unknown |
+| TR-51 | A language model invents a fact or an amount | Every sentence checked against its facts; otherwise the built-in summary | `SummaryCheckTests`, `SummaryTests` | Tested | A true sentence can still stress the wrong thing |
+| TR-52 | A language model decides or pays | No tools; its worker has no rights on tables; judging words rejected | `SummaryTests`, `OpenRouterGatewayTests` | Tested | A reviewer may trust a summary too much |
+| TR-53 | Private details leave this computer | Facts without names; only known words in questions; one fixed address | `SummaryTests`, `SafeQuestionTests` | Tested | Amounts and plan codes do leave once it is switched on |
+| TR-54 | Unexpected costs | Off by default, reserved in the database, highest prices, daily and total limits, limit on the key | `SummaryTests`, `OpenRouterGatewayTests` | Tested | The key also works elsewhere if it is stolen; hence its own limit |
+| TR-55 | The key is leaked | File outside the project, never logged, commit guard, website searched | `OpenRouterGatewayTests`, website tests, Gitleaks | Tested | Whoever controls this Ubuntu account can read it |
+| TR-56 | A question is misunderstood and answered confidently | Fixed list, asks back when unsure, always names what was counted | `SafeQuestionTests`, `QuestionTests` | Tested | A model may still choose the wrong entry; the page asks to check |
+| TR-57 | An AI company keeps or uses the data | Only companies that promise to keep nothing | `OpenRouterGatewayTests` | Partly solved | We cannot verify the promise |
