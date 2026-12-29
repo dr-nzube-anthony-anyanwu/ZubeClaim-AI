@@ -332,6 +332,7 @@ Read the part that matches your task before changing anything there.
 | The live document test broke unnoticed, and the report first said it had passed | It runs only locally, and the report was written in the same step as the test | Run `scripts/test-browser.sh live` after changing an address it uses. **Write a result down only after reading it** |
 | A test with twelve requests at once got strange refusals | All twelve shared one browser's cookies, so their anti-forgery tokens did not match | Each simulated visitor gets its own browser |
 | Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
+| A summary test failed in one of two clean builds: the job never started | The computer's clock jumped back 20 seconds, so "not before 18:59:22" was still in the future | A new job is ready at once; the time to wait is used only after a failure. A test now recreates the jump. The list for reading documents takes its time from the database and could wait in the same way; it catches up by itself |
 
 ### Documents and learned model
 | What went wrong | Cause | Fix and lesson |

@@ -219,6 +219,18 @@ public sealed class SummaryTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task Summary_starts_at_once_even_when_the_clock_has_jumped_back()
+    {
+        var clock = new MovableClock();
+        await using var factory = new ApiFactory { RealDatabase = true, Clock = clock };
+        using var desk = await ClaimDesk.OpenAsync(factory);
+        var id = await desk.UnderReviewAsync();
+        clock.Advance(TimeSpan.FromSeconds(30)); // for the database it is still earlier, as after a jump
+
+        Assert.Equal("Done", (await SummarizeAsync(factory, desk.Reviewer, id)).GetProperty("state").GetString());
+    }
+
     private static async Task<JsonElement> SummarizeAsync(ApiFactory factory, SecureClient reviewer, Guid claim)
     {
         await RequestAsync(reviewer, claim);

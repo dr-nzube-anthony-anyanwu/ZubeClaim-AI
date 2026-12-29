@@ -22,9 +22,10 @@ public sealed class SummaryJob
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
 
+    /// <summary>NotBefore matters only after a failed attempt. A new job is ready at once, whatever a jumping clock says.</summary>
     public static SummaryJob Create(Guid claimId, Guid insurerId, int revision, Guid by, DateTimeOffset now) => new()
     {
-        Id = Guid.CreateVersion7(now), ClaimId = claimId, InsurerId = insurerId, Revision = revision, RequestedBy = by, State = "Waiting", NotBefore = now, CreatedAt = now,
+        Id = Guid.CreateVersion7(now), ClaimId = claimId, InsurerId = insurerId, Revision = revision, RequestedBy = by, State = "Waiting", NotBefore = DateTimeOffset.UnixEpoch, CreatedAt = now,
     };
 }
 
