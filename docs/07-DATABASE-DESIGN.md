@@ -41,5 +41,6 @@ The table at the top is the original plan. These are the real tables:
 | `paysim` | The pretend payment company's own books | payments, refusals |
 
 - Every table in `app` except `migrations` has row-level security. `access_requests` has no policy and no grant at all: the API reaches it only through functions (ADR-032). The `identity` tables do not, because an account can belong to several organizations (TR-18).
+- `eligibility_checks` without a service code are questions for all benefits (ADR-034).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** encrypted backups and a restore test. They belong to Phase 10.

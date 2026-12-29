@@ -10,6 +10,7 @@ const reasons: Record<Eligibility["reason"], string> = {
   ServiceNotCovered: "The plan does not cover this service.",
   WaitingPeriod: "The waiting period for this service has not ended.",
   BenefitUsedUp: "The member has already used up this benefit of the plan.",
+  YearlyLimitUsedUp: "Nothing is left of the member's yearly limit.",
 };
 
 /** Formats without converting to a number, so no kobo can be lost. */
@@ -25,7 +26,7 @@ export function explain(answer: Pick<Eligibility, "outcome" | "reason" | "member
     return { title: "Covered", detail: `The member pays ${naira(answer.memberShare)}.` };
   }
   if (answer.outcome === "Covered" && answer.isPartlyUsed) {
-    return { title: "Covered in part", detail: "Some of this benefit is already used, so the plan will not pay the full price. The member may have to pay more. Ask the insurer before you begin." };
+    return { title: "Covered in part", detail: "Some of this benefit or of the yearly limit is already used, so the plan will not pay the full price. The member may have to pay more. Ask the insurer before you begin." };
   }
   return {
     title: answer.outcome === "NotCovered" ? "Not covered" : "Cannot confirm",

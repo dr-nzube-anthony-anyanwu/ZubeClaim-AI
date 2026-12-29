@@ -825,7 +825,6 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnName("rule_version");
 
                     b.Property<string>("ServiceCode")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
                         .HasColumnName("service_code");

@@ -73,3 +73,7 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-65 | A benefit stays blocked after a refusal, appeal or reversal | The database gives it back in the same transaction | `BenefitLimitTests` | Tested | None known |
 | TR-66 | New rules quietly change old plans | Compared with the old formula in 20,000 cases | `BenefitRuleTests` | Tested | None known |
 | TR-67 | A coverage answer reveals visits elsewhere or a hidden decision | No figures, dates or places; waiting decisions not counted | `BenefitLimitTests` | Partly solved | "Used up" still says that the member had this service before |
+| TR-68 | A clinic looks up people it does not treat | Number and birth date, contract, two-step sign-in, a record before the answer, 100 an hour, shown to the patient | `BenefitOverviewTests`, browser tests | Partly solved | The software cannot know who is in the clinic; patients without an account do not see it |
+| TR-69 | The overview reveals when or where care was given | No dates, places or day it is free again; every field is on a tested list | `BenefitOverviewTests` | Partly solved | What is left tells that earlier care was paid |
+| TR-70 | Several checks give different answers | One calculation; compared for every service | `BenefitOverviewTests` | Tested | None known |
+| TR-71 | A clinic reads "Covered" although the yearly limit is used up | The yearly limit is part of every check before care | `BenefitOverviewTests` | Tested | Waiting decisions are not counted, so the answer can be too friendly for a while |

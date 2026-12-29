@@ -15,6 +15,8 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
         DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used);
     private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays,
         decimal? MemberFixed, string Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
+    private sealed record BenefitRow(Guid EnrollmentId, string Name, decimal? AmountLimit, decimal? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
+        DateOnly? FreeAgainOn, string? Exclusions);
     private sealed record ClaimRow(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, string State, int Version, decimal Total, bool ClinicAccepted);
     private sealed record DecisionRow(int Number, string Outcome, string Reason, string? Note, decimal Submitted, decimal Allowed,
         decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
@@ -36,12 +38,23 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                   waiting_days AS "WaitingDays", member_fixed AS "MemberFixed", category AS "Category", benefit AS "Benefit", amount_limit AS "AmountLimit",
                   times AS "Times", every_months AS "EveryMonths", exclusions AS "Exclusions" FROM app.my_services()
                 """).ToListAsync(cancellationToken)).ToLookup(s => s.EnrollmentId);
+            var benefits = (await database.Database.SqlQuery<BenefitRow>($"""
+                SELECT enrollment_id AS "EnrollmentId", name AS "Name", amount_limit AS "AmountLimit", amount_left AS "AmountLeft", times AS "Times", every_months AS "EveryMonths",
+                  units_left AS "UnitsLeft", free_again_on AS "FreeAgainOn", exclusions AS "Exclusions" FROM app.my_benefits()
+                """).ToListAsync(cancellationToken)).ToLookup(b => b.EnrollmentId);
             return [.. rows.OrderByDescending(r => r.StartsOn).Select(r => new MyCoverageView(r.EnrollmentId, r.Insurer, r.MemberNumber, r.MemberName,
                 r.PlanName, r.StartsOn, r.EndsOn, r.AnnualLimit, r.Used,
                 [.. services[r.EnrollmentId].OrderBy(s => s.Description, StringComparer.Ordinal)
                     .Select(s => new MyServiceView(s.Description, s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed,
-                        Enum.Parse<ServiceCategory>(s.Category), s.Benefit, s.AmountLimit, s.Times, s.EveryMonths, s.Exclusions))]))];
+                        Enum.Parse<ServiceCategory>(s.Category), s.Benefit, s.AmountLimit, s.Times, s.EveryMonths, s.Exclusions))],
+                [.. benefits[r.EnrollmentId].OrderBy(b => b.Name, StringComparer.Ordinal)
+                    .Select(b => new MyBenefitView(b.Name, b.AmountLimit, b.AmountLeft, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions))]))];
         }, cancellationToken);
+
+    public Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyCoverCheckView>>(actor, async database => await database.Database.SqlQuery<MyCoverCheckView>($"""
+            SELECT clinic AS "Clinic", insurer AS "Insurer", at AS "At", all_benefits AS "AllBenefits" FROM app.my_cover_checks()
+            """).ToListAsync(cancellationToken), cancellationToken);
 
     public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync<IReadOnlyList<MyClaimSummary>>(actor, async database =>

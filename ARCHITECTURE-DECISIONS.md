@@ -34,6 +34,7 @@
 | 031 | Follows the plan approved 29 December 2026 | Eye care positioning and one design system, without new packages | Every page changed at once; business rules, API and database did not |
 | 032 | Follows the plan approved 29 December 2026 | Visitors may request access; only a person approves | First place where strangers can store data; the software cannot prove who they are |
 | 033 | Follows the plan approved 29 December 2026 | Eye care benefits: limits, how often, fixed shares; the database records each use | More rules to explain; past claims are not counted |
+| 034 | Follows the plan approved 29 December 2026 | Benefits before care: a clinic sees all benefits of one confirmed person | Clinics learn more than before, including price limits; every look is recorded and visible to the patient |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -312,6 +313,20 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Alternatives:** counting in our program only (one forgotten place breaks the limit); limits per service only ("glasses" could not share a sum); a rules language for insurers (harder to test and explain).
 - **Limits:** services decided before this change are not counted. A service cannot share a money limit with one group and count pieces in another. "Needs authorization" comes with EC-01c.
 - **Rollback:** publish plans without benefits. The database goes forward only.
+
+## ADR-034: Benefits before care
+- **Decision:** with member number, birth date and an active contract, clinic staff see all eye care benefits of one person on one date: covered or not, the patient's share, the plan's price limit, what is left, and what is not included. The simple check for one service stays, because it reveals less.
+- **Changes ADR-019 and ADR-020:** price limits and remaining amounts of a confirmed person are no longer hidden from the clinic. The owner decided this, because "frames up to NGN 50,000" is what a patient must know before care.
+- **Still hidden from the clinic:** when and where a benefit was used, when it is free again, and decisions that wait for a second reviewer. The page always says that amounts can change, so the sentence gives no hint.
+- **Two-step sign-in** is required, also for ordinary clinic staff.
+- **Recorded first, answered second:** the database function takes the ID of the recorded question, for the same person, clinic and contract, within 24 hours. Without a record there is no answer.
+- **Limits:** 10 unconfirmed people in 15 minutes, shared with the simple check, and 100 overviews an hour per clinic. `BenefitOverview:Enabled` switches the page off.
+- **The patient** sees what is left, from which day a used-up benefit is free again, and which clinics asked in the last 12 months. Staff names are not shown.
+- **Yearly limit:** the check before care now includes it (rule version 2026.3). Before, a clinic could read "Covered" with nothing left for the year. Decisions on claims always kept the limit.
+- **One calculation:** the overview, the simple check and the claim use the same rules.
+- **Alternatives:** "enough or not enough" instead of amounts (clinics would still phone); the patient shows the page on a phone (not everybody has one).
+- **Limits of the decision:** the software cannot know whether the patient is present. Remaining amounts tell that earlier care was paid. Real patient data needs a legal review of this page.
+- **Rollback:** switch the page off. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

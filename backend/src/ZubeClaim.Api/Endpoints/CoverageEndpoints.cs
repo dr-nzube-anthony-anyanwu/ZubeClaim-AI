@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
 using ZubeClaim.Api.Security;
 using ZubeClaim.Application.Coverage;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Infrastructure.Coverage;
 
 namespace ZubeClaim.Api.Endpoints;
 
@@ -63,7 +65,16 @@ public static class Money
     public static string Write(decimal amount) => amount.ToString("0.00", CultureInfo.InvariantCulture);
 }
 
-public sealed class CoverageEndpoints : IEndpointModule
+public sealed record OverviewRequest(
+    Guid InsurerId,
+    [property: Required, StringLength(30)] string MemberNumber,
+    DateOnly DateOfBirth, DateOnly ServiceDate);
+public sealed record OverviewServiceResponse(string Code, string Description, ServiceCategory Category, CoverageOutcome Outcome, CoverageReason Reason,
+    bool IsPartlyUsed, string? MemberShare, string? PriceLimit, decimal MemberPercent, string? MemberFixed, BenefitRoomResponse? Benefit, string? Exclusions);
+public sealed record OverviewResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, string? YearlyLimit, string? YearlyLeft,
+    string Currency, DateTimeOffset ValidUntil, IReadOnlyList<OverviewServiceResponse> Services);
+
+public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEndpointModule
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
@@ -113,7 +124,33 @@ public sealed class CoverageEndpoints : IEndpointModule
         provider.MapGet("/insurers", async (IActorAccessor actors, IEligibilityService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListInsurersAsync(actors.Current!, cancel)));
         provider.MapPost("/checks", CheckAsync);
+        provider.MapPost("/benefits", OverviewAsync).RequireAuthorization(Policies.BenefitOverview);
     }
+
+    private async Task<Results<Ok<OverviewResponse>, NotFound, StatusCodeHttpResult>> OverviewAsync(
+        OverviewRequest request, IActorAccessor actors, IEligibilityService service, CancellationToken cancel)
+    {
+        if (!overview.Value.Enabled)
+        {
+            return TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var result = await service.OverviewAsync(actors.Current!, new OverviewQuestion(
+            request.InsurerId, request.MemberNumber, request.DateOfBirth, request.ServiceDate), cancel);
+        return result switch
+        {
+            { Status: EligibilityStatus.Answered, Answer: { } a } => TypedResults.Ok(new OverviewResponse(a.CheckId, a.Outcome, a.Reason, a.PlanName,
+                Text(a.YearlyLimit), Text(a.YearlyLeft), Naira.Currency, a.ValidUntil, [.. a.Services.Select(s => new OverviewServiceResponse(
+                    s.Code, s.Description, s.Category, s.Decision.Outcome, s.Decision.Reason, s.Decision.IsPartlyUsed, Text(s.Decision.MemberShare),
+                    // What the plan does not cover needs no price.
+                    s.Decision.Reason is CoverageReason.ServiceNotCovered ? null : Money.Write(s.PriceLimit), s.MemberPercent, Text(s.MemberFixed),
+                    s.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, Text(room.AmountLeft)) : null, s.Exclusions))])),
+            { Status: EligibilityStatus.NoContract } => TypedResults.NotFound(),
+            _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
+        };
+    }
+
+    private static string? Text(decimal? amount) => amount is { } value ? Money.Write(value) : null;
 
     private static async Task<Results<Ok<EligibilityResponse>, NotFound, StatusCodeHttpResult>> CheckAsync(
         EligibilityRequest request, IActorAccessor actors, IEligibilityService service, CancellationToken cancel)

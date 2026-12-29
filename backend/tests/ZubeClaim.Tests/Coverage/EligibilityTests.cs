@@ -126,7 +126,7 @@ public sealed class EligibilityTests
 
         await using var database = World.SetupDatabase();
         var check = await database.EligibilityChecks.AsNoTracking().SingleAsync(c => c.Id == id, Cancel);
-        Assert.Equal((insurer.Clinic.Id, insurer.EnrollmentId, 1500.00m, "2026.2"),
+        Assert.Equal((insurer.Clinic.Id, insurer.EnrollmentId, 1500.00m, "2026.3"),
             (check.ProviderId, check.EnrollmentId!.Value, check.MemberShare!.Value, check.RuleVersion));
         Assert.True(await database.AuditEvents.AnyAsync(a => a.SubjectId == id && a.Action == "eligibility.checked", Cancel));
     }

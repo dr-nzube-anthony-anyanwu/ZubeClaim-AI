@@ -309,7 +309,8 @@ test("questions about totals are answered, and unclear ones are not guessed", as
   await clerk.sees("This page is not for your role.");
 });
 
-test("frames are covered once: used up, refused, appealed and free again", async () => {
+test("frames are covered once: used up, refused, appealed and free again", async ({ browser }) => {
+  test.setTimeout(240_000);
   const { page } = admin;
   const person = `${number}-EYE`;
   await page.goto("/coverage");
@@ -347,6 +348,26 @@ test("frames are covered once: used up, refused, appealed and free again", async
   const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Glasses", dateOfBirth: "1985-05-17" });
   await admin.send("/enrollments", { memberId, planVersionId: plans.find((p) => p.name === "ZC-Fictional Eye Care")!.versions[0].id, startsOn: day(-60), endsOn: day(100) });
 
+  const patientEmail = newEmail("glasses");
+  await admin.send(`/insured-members/${memberId}/account`, { email: patientEmail });
+  const patient = await Person.join(browser, patientEmail, "Fictional Glasses");
+  /** Everything at once: only for clinic staff who signed in with two steps. */
+  const overview = async (who: Person) => {
+    await who.page.goto("/coverage");
+    await who.page.getByLabel("Member number").fill(person);
+    await who.page.getByLabel("Date of birth").fill("1985-05-17");
+    await who.page.getByLabel("Date of service").fill(day(0));
+    await who.press("Check");
+  };
+  await overview(clerk);
+  await clerk.sees("To see all benefits, first turn on two-step sign-in");
+  await overview(clinicAdmin);
+  await clinicAdmin.sees("Eye care benefits, ZC-Fictional Eye Care");
+  await clinicAdmin.sees("Left of the yearly limit: NGN 400,000.00 of NGN 400,000.00");
+  await clinicAdmin.sees("Frames: 1 piece and NGN 50,000.00");
+  await clinicAdmin.sees("Not included: No sunglasses");
+  expect(await inspect(clinicAdmin.page, "/coverage", "clinic overview")).toEqual([]);
+
   const check = async () => {
     await clerk.page.goto("/coverage");
     await clerk.page.getByLabel("Member number").fill(person);
@@ -380,7 +401,16 @@ test("frames are covered once: used up, refused, appealed and free again", async
 
   await check();
   await clerk.sees("The member has already used up this benefit of the plan.");
-  await expect(clerk.page.getByText(/50,000|45,000/)).toHaveCount(0); // no figures for the clinic
+  await expect(clerk.page.getByText(/50,000|45,000/)).toHaveCount(0); // the simple check gives no figures
+  await overview(clinicAdmin);
+  await clinicAdmin.sees("Benefit used up");
+  await clinicAdmin.sees("Left of the yearly limit: NGN 355,000.00 of NGN 400,000.00");
+  await expect(clinicAdmin.page.getByText(/[Ff]ree again|2028|2029/)).toHaveCount(0); // that would tell when it was used
+  await patient.page.goto("/my");
+  await patient.sees(/Free again from \d{4}-\d{2}-\d{2}/);
+  await expect(patient.page.getByRole("row", { name: new RegExp(`${clinic} All your benefits`) }).first()).toBeVisible();
+  await expect(patient.page.getByText("Fictional Clinic Admin")).toHaveCount(0); // the clinic, not the person
+  expect(await inspect(patient.page, "/my", "member with benefits")).toEqual([]);
   await clerk.page.goto(path);
   await clerk.page.getByLabel("Why should it be looked at again?").fill("Please check again.");
   await clerk.press("Appeal");
@@ -394,6 +424,9 @@ test("frames are covered once: used up, refused, appealed and free again", async
   await secondReviewer.sees("Decision 2: Not approved");
   await check();
   await clerk.sees("The member pays NGN 5,000.00."); // refused, so the benefit is free again
+  await patient.page.reload();
+  await patient.sees("1 piece and NGN 50,000.00 from your insurer left");
+  expect(patient.problems).toEqual([]);
 });
 
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */

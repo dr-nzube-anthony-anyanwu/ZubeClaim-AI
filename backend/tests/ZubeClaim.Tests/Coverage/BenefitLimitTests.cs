@@ -279,7 +279,7 @@ public sealed class BenefitLimitTests
         new { code, description = $"Fictional {code}", isCovered = true, price, memberPercent = percent, waitingDays = 0, category, benefitId = benefit };
 
     /// <summary>An insurer whose plan has eye care benefits: frames 1 and lenses 2 in 24 months, investigations 46,500 in total.</summary>
-    private static Task<ClaimDesk> EyeDeskAsync(ApiFactory factory) => ClaimDesk.OpenAsync(factory, async insurer =>
+    internal static Task<ClaimDesk> EyeDeskAsync(ApiFactory factory) => ClaimDesk.OpenAsync(factory, async insurer =>
     {
         var version = $"/api/v1/plan-versions/{insurer.VersionId}";
         var frames = await insurer.AddAsync($"{version}/benefits", new { code = "FRAMES", name = "Frames", amountLimit = "50000.00", times = 1, everyMonths = 24, exclusions = "No sunglasses" });
@@ -292,7 +292,7 @@ public sealed class BenefitLimitTests
         }
     });
 
-    private static async Task<Guid> UnderReviewAsync(ClaimDesk desk, DateOnly date, params (string Code, int Quantity, string Price)[] lines)
+    internal static async Task<Guid> UnderReviewAsync(ClaimDesk desk, DateOnly date, params (string Code, int Quantity, string Price)[] lines)
     {
         var check = (await desk.Insurer.AnswerAsync(date, lines[0].Code)).GetProperty("checkId").GetGuid();
         using var response = await desk.CreateAsync(check, Guid.NewGuid());
@@ -304,7 +304,7 @@ public sealed class BenefitLimitTests
         return id;
     }
 
-    private static async Task DecideAsync(SecureClient reviewer, Guid id, HttpStatusCode expected, params string[] allowed)
+    internal static async Task DecideAsync(SecureClient reviewer, Guid id, HttpStatusCode expected, params string[] allowed)
     {
         using var response = await ClaimDesk.DecideAsync(reviewer, id, "PriceAbovePlan", "A fictional reason.", allowed);
         Assert.True(expected == response.StatusCode, $"expected {expected}, got {response.StatusCode} {await response.Content.ReadAsStringAsync(Cancel)}");

@@ -22,11 +22,15 @@ public enum CoverageReason
 
     /// <summary>The money or the number of pieces is used up. When and where is not said.</summary>
     BenefitUsedUp,
+    YearlyLimitUsedUp,
 }
 
-/// <summary>Everything the decision depends on. A null part means the information is missing.</summary>
+/// <summary>
+/// Everything the decision depends on. A null part means the information is missing. YearlyLeft is known only when a clinic
+/// asks before care; the decision on a claim keeps the yearly limit by itself.
+/// </summary>
 public sealed record CoverageFacts(
-    DatePeriod? Contract, EnrollmentFacts? Enrollment, ServiceFacts? Service);
+    DatePeriod? Contract, EnrollmentFacts? Enrollment, ServiceFacts? Service, decimal? YearlyLeft = null);
 public sealed record EnrollmentFacts(DatePeriod Period, DateOnly FirstEnrolledOn, DatePeriod PlanPeriod);
 public sealed record ServiceFacts(bool IsCovered, decimal Price, MemberShare Share, int WaitingDays, BenefitRoom? Benefit = null);
 
@@ -48,23 +52,17 @@ public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Re
 /// </summary>
 public static class CoverageEvaluator
 {
-    public const string RuleVersion = "2026.2";
+    public const string RuleVersion = "2026.3";
+
+    /// <summary>Whether the person has a plan at this clinic on this date at all. The services are looked at one by one.</summary>
+    public static CoverageDecision EvaluatePlan(CoverageFacts facts, DateOnly serviceDate) =>
+        PlanProblem(facts, serviceDate) is { } problem ? No(problem) : new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None);
 
     public static CoverageDecision Evaluate(CoverageFacts facts, DateOnly serviceDate)
     {
-        if (facts.Contract?.Includes(serviceDate) is not true)
+        if (PlanProblem(facts, serviceDate) is { } problem)
         {
-            return No(CoverageReason.NoContractOnDate);
-        }
-
-        if (facts.Enrollment is not { } enrollment || !enrollment.Period.Includes(serviceDate))
-        {
-            return No(CoverageReason.NotEnrolledOnDate);
-        }
-
-        if (!enrollment.PlanPeriod.Includes(serviceDate))
-        {
-            return No(CoverageReason.PlanNotEffective);
+            return No(problem);
         }
 
         // The plan says nothing about this service, so we do not guess.
@@ -78,19 +76,32 @@ public static class CoverageEvaluator
             return No(CoverageReason.ServiceNotCovered);
         }
 
-        if (serviceDate < enrollment.FirstEnrolledOn.AddDays(service.WaitingDays))
+        if (serviceDate < facts.Enrollment!.FirstEnrolledOn.AddDays(service.WaitingDays))
         {
             return No(CoverageReason.WaitingPeriod);
         }
 
         var (member, insurer) = Naira.Split(service.Price, service.Share);
-        return service.Benefit switch
+        if (service.Benefit is { IsUsedUp: true })
         {
-            { IsUsedUp: true } => No(CoverageReason.BenefitUsedUp),
-            { AmountLeft: { } left } when insurer > left => new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None),
-            _ => new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None, member),
-        };
+            return No(CoverageReason.BenefitUsedUp);
+        }
+
+        if (insurer > 0 && facts.YearlyLeft <= 0)
+        {
+            return No(CoverageReason.YearlyLimitUsedUp);
+        }
+
+        return insurer > service.Benefit?.AmountLeft || insurer > facts.YearlyLeft
+            ? new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None)
+            : new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None, member);
     }
+
+    private static CoverageReason? PlanProblem(CoverageFacts facts, DateOnly serviceDate) =>
+        facts.Contract?.Includes(serviceDate) is not true ? CoverageReason.NoContractOnDate
+        : facts.Enrollment?.Period.Includes(serviceDate) is not true ? CoverageReason.NotEnrolledOnDate
+        : !facts.Enrollment.PlanPeriod.Includes(serviceDate) ? CoverageReason.PlanNotEffective
+        : null;
 
     private static CoverageDecision No(CoverageReason reason) => new(CoverageOutcome.NotCovered, reason);
 }

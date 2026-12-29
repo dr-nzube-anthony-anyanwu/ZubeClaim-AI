@@ -36,6 +36,8 @@ Requests for access (UX-02): `POST /access-requests` is public and answers 202, 
 
 Benefits (EC-01a): `POST /plan-versions/{id}/benefits`, `DELETE /plan-versions/{id}/benefits/{benefitId}` and `POST /plan-versions/{id}/copy` for the insurer's administrator, only in a draft. Services take an optional `memberFixed`, `category` and `benefitId`. A coverage answer may say `BenefitUsedUp` or `isPartlyUsed`; then it promises no share. For the insurer, claim lines also carry `suggested` and what is left of the `benefit`.
 
+Benefits before care (EC-01b): `POST /eligibility/benefits` for clinic staff with two-step sign-in, `GET /my/cover-checks` for the insured person, and `benefits` inside `GET /my/coverage`. A coverage answer may now also say `YearlyLimitUsedUp`.
+
 The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

@@ -35,6 +35,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public int CredentialsPerMinute { get; init; } = 1000;
     public int AccessRequestsPerHour { get; init; } = 1000;
     public bool AccessRequestsOpen { get; init; } = true;
+    public int OverviewsPerHour { get; init; } = 100;
+    public bool OverviewOpen { get; init; } = true;
     public TimeProvider? Clock { get; init; }
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
@@ -54,6 +56,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimits:UploadsPerMinute", "100000");
         builder.UseSetting("RateLimits:AccessRequestsPerHour", AccessRequestsPerHour.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("BenefitOverview:MostPerHour", OverviewsPerHour.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("BenefitOverview:Enabled", OverviewOpen ? "true" : "false");
         builder.UseSetting("AccessRequests:Enabled", AccessRequestsOpen ? "true" : "false");
         builder.UseSetting("Documents:Directory", DocumentsDirectory);
         builder.UseSetting("ConnectionStrings:Worker", RealDatabase ? TestSettings.WorkerDatabase : string.Empty);

@@ -1,5 +1,7 @@
-import type { BenefitRoom, PlanBenefit, ServiceCategory } from "./api-client";
+import type { BenefitRoom, MyBenefit, OverviewService, PlanBenefit, ServiceCategory } from "./api-client";
+import { findingText } from "./claim-text.ts";
 import { naira } from "./coverage-text.ts";
+import type { Tone } from "./status-tone.ts";
 
 export const categoryText: Record<ServiceCategory, string> = {
   Consultation: "Consultation", Refraction: "Eye test for glasses", Lenses: "Spectacle lenses", Frames: "Frames", ContactLenses: "Contact lenses",
@@ -24,4 +26,25 @@ export function benefitRule(b: Pick<PlanBenefit, "amountLimit" | "times" | "ever
 export function leftText(room: BenefitRoom): string {
   const left = [room.unitsLeft === null ? "" : pieces(room.unitsLeft), room.amountLeft === null ? "" : `${naira(room.amountLeft)} of the insurer's part`].filter(Boolean).join(" and ");
   return left ? `${room.name}: ${left} left before this claim` : `${room.name}: no limit of its own`;
+}
+
+/** What the plan says about one service, in the overview for a clinic. Only a clear yes is green. */
+export function overviewSays(s: Pick<OverviewService, "outcome" | "reason" | "isPartlyUsed">): { text: string; tone: Tone; detail: string } {
+  if (s.outcome !== "Covered") return { text: findingText[s.reason], tone: "danger", detail: "" };
+  return s.isPartlyUsed
+    ? { text: "Covered in part", tone: "warning", detail: "Less than the full price is left." }
+    : { text: "Covered", tone: "good", detail: "" };
+}
+
+export function overviewLeft(s: Pick<OverviewService, "outcome" | "benefit">): string {
+  if (!s.benefit) return s.outcome === "Covered" ? "Yearly limit only" : "Nothing";
+  const parts = [s.benefit.unitsLeft === null ? "" : pieces(s.benefit.unitsLeft), s.benefit.amountLeft === null ? "" : naira(s.benefit.amountLeft)].filter(Boolean).join(" and ");
+  return `${s.benefit.name}: ${parts || "no limit of its own"}`;
+}
+
+/** The insured person's own view of one benefit. */
+export function myLeft(b: MyBenefit): string {
+  if (b.unitsLeft === 0) return "Used up";
+  const parts = [b.unitsLeft === null ? "" : pieces(b.unitsLeft), b.amountLeft === null ? "" : `${naira(b.amountLeft)} from your insurer`].filter(Boolean).join(" and ");
+  return parts ? `${parts} left` : "No limit of its own";
 }

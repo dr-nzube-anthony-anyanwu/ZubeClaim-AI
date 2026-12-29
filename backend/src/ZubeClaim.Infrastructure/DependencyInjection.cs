@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddSingleton<AccessRequestCleaner>();
         services.AddHostedService(provider => provider.GetRequiredService<AccessRequestCleaner>());
         services.AddScoped<ICoverageService, CoverageService>();
+        services.AddOptions<OverviewOptions>().BindConfiguration("BenefitOverview")
+            .Validate(options => options.MostPerHour > 0, "Setting 'BenefitOverview:MostPerHour' must be positive.").ValidateOnStart();
         services.AddScoped<IEligibilityService, EligibilityService>();
         services.AddOptions<ScannerOptions>().BindConfiguration("Scanner")
             .Validate(options => options is { Port: > 0, TimeoutSeconds: > 0, OldestListDays: > 0 }, "Setting 'Scanner:Port' is required.")

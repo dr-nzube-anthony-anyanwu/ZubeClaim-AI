@@ -7,17 +7,17 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. **Still planned, not built:** all benefits of a patient on one page, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. **Still planned, not built:** digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |
 |---|---|
-| Clinic or hospital | Check a patient's cover, create a claim, add documents, answer questions, accept or appeal a decision |
+| Clinic or hospital | See all eye care benefits of a confirmed patient before care, create a claim, add documents, answer questions, accept or appeal a decision |
 | Insurer: administrator | Manage plans, prices, contracts, members and staff |
 | Insurer: claims reviewer | Review claims, ask questions, decide, and get hints and summaries |
 | Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
 | Insurer: auditor | Read claims, payments, hints and the activity record, without changing anything |
-| Insured member | See their own cover, claims, decisions and payments, and appeal |
+| Insured member | See their own cover, what is left, which clinics asked about them, claims, decisions and payments, and appeal |
 | Platform operator | Check requests for access, create and suspend organizations and see totals, never private records |
 
 ### How a claim travels

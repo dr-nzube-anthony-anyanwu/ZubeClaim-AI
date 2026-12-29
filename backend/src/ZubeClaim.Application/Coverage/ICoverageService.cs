@@ -59,14 +59,28 @@ public enum EligibilityStatus
 
     /// <summary>Too many people could not be confirmed, which looks like guessing.</summary>
     TooManyUnconfirmed,
+
+    /// <summary>The clinic has opened very many overviews within an hour.</summary>
+    TooManyOverviews,
 }
 
 public sealed record EligibilityResult(EligibilityStatus Status, EligibilityAnswer? Answer = null);
+
+/// <summary>One service of one confirmed person's plan. Never when or where a benefit was used (ADR-034).</summary>
+public sealed record OverviewService(string Code, string Description, ServiceCategory Category, CoverageDecision Decision,
+    decimal PriceLimit, decimal MemberPercent, decimal? MemberFixed, BenefitRoom? Benefit, string? Exclusions);
+public sealed record OverviewAnswer(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
+    decimal? YearlyLimit, decimal? YearlyLeft, DateTimeOffset ValidUntil, IReadOnlyList<OverviewService> Services);
+public sealed record OverviewResult(EligibilityStatus Status, OverviewAnswer? Answer = null);
+public sealed record OverviewQuestion(Guid InsurerId, string MemberNumber, DateOnly DateOfBirth, DateOnly ServiceDate);
 
 public interface IEligibilityService
 {
     /// <summary>Insurers this provider has a contract with today.</summary>
     Task<IReadOnlyList<PartnerView>> ListInsurersAsync(Actor actor, CancellationToken cancellationToken);
+
+    /// <summary>All benefits of one confirmed person. The question is recorded before anything is answered.</summary>
+    Task<OverviewResult> OverviewAsync(Actor actor, OverviewQuestion question, CancellationToken cancellationToken);
 
     Task<EligibilityResult> CheckAsync(Actor actor, EligibilityQuestion question, CancellationToken cancellationToken);
 }

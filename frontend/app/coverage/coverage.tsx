@@ -7,8 +7,8 @@ import { InsurerCoverage } from "./insurer-coverage";
 export function Coverage() {
   return (
     <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "SettlementOfficer", "Auditor"]}>
-      {({ organization }) => organization?.type === "Provider"
-        ? <CheckCoverage />
+      {({ organization, usedTwoSteps }) => organization?.type === "Provider"
+        ? <CheckCoverage usedTwoSteps={usedTwoSteps} />
         : <InsurerCoverage canChange={organization?.role === "InsurerAdmin"} />}
     </Only>
   );

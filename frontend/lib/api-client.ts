@@ -21,9 +21,16 @@ export interface Plan { id: string; name: string; versions: PlanVersion[] }
 export interface Enrollment { id: string; memberId: string; planName: string; versionNumber: number; startsOn: string; endsOn: string }
 export interface Eligibility {
   outcome: "Covered" | "NotCovered" | "Unknown"; planName: string | null; memberShare: string | null; validUntil: string; isPartlyUsed: boolean;
-  checkId: string; reason: "None" | "NotConfirmed" | "NoContractOnDate" | "NotEnrolledOnDate" | "PlanNotEffective" | "ServiceNotListed" | "ServiceNotCovered" | "WaitingPeriod" | "BenefitUsedUp";
+  checkId: string; reason: "None" | "NotConfirmed" | "NoContractOnDate" | "NotEnrolledOnDate" | "PlanNotEffective" | "ServiceNotListed" | "ServiceNotCovered" | "WaitingPeriod" | "BenefitUsedUp" | "YearlyLimitUsedUp";
 }
 
+export interface OverviewService {
+  code: string; description: string; category: ServiceCategory; outcome: Eligibility["outcome"]; reason: Eligibility["reason"]; isPartlyUsed: boolean; memberShare: string | null;
+  priceLimit: string | null; memberPercent: number; memberFixed: string | null; benefit: BenefitRoom | null; exclusions: string | null;
+}
+export interface Overview {
+  checkId: string; outcome: Eligibility["outcome"]; reason: Eligibility["reason"]; planName: string | null; yearlyLimit: string | null; yearlyLeft: string | null; validUntil: string; services: OverviewService[];
+}
 export type ClaimState = "Draft" | "Submitted" | "UnderReview" | "NeedsInformation" | "Resubmitted" | "Approved" | "PartiallyApproved" | "Denied" | "AppealPending" | "Cancelled" | "AwaitingSecondApproval" | "SettlementPending" | "SettlementFailed" | "Settled" | "Reversed";
 export type DecisionReason = "MeetsPlan" | "PriceAbovePlan" | "ServiceNotCovered" | "NotEnrolled" | "MissingEvidence" | "PossibleDuplicate" | "LimitReached" | "Other";
 export interface ClaimSummary { id: string; partner: string; memberNumber: string; serviceDate: string; state: ClaimState; total: string; isMine: boolean; createdAt: string }
@@ -48,7 +55,10 @@ export interface ClaimNotice { id: string; claimId: string; state: ClaimState; c
 export interface MyCoverage {
   enrollmentId: string; insurer: string; memberNumber: string; memberName: string; planName: string; startsOn: string; endsOn: string;
   annualLimit: string; used: string; services: { description: string; isCovered: boolean; memberPercent: number; waitingDays: number; memberFixed: string | null; category: ServiceCategory; benefit: string | null; amountLimit: string | null; times: number | null; everyMonths: number | null; exclusions: string | null }[];
+  benefits: MyBenefit[];
 }
+export interface MyCoverCheck { clinic: string; insurer: string; at: string; allBenefits: boolean }
+export interface MyBenefit { name: string; amountLimit: string | null; amountLeft: string | null; times: number | null; everyMonths: number | null; unitsLeft: number | null; freeAgainOn: string | null; exclusions: string | null }
 export interface MyClaimSummary { id: string; clinic: string; insurer: string; planName: string; serviceDate: string; state: ClaimState; version: number; total: string; clinicAccepted: boolean; mayAppeal: boolean }
 export interface MyClaim {
   claim: MyClaimSummary; lines: { description: string; quantity: number; amount: string }[];

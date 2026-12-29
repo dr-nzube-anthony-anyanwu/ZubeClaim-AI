@@ -6,7 +6,10 @@ using ZubeClaim.Domain.Organizations;
 namespace ZubeClaim.Application.Portals;
 
 public sealed record MyCoverageView(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
-    DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, IReadOnlyList<MyServiceView> Services);
+    DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, IReadOnlyList<MyServiceView> Services, IReadOnlyList<MyBenefitView> Benefits);
+public sealed record MyBenefitView(string Name, decimal? AmountLimit, decimal? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
+    DateOnly? FreeAgainOn, string? Exclusions);
+public sealed record MyCoverCheckView(string Clinic, string Insurer, DateTimeOffset At, bool AllBenefits);
 public sealed record MyServiceView(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays, decimal? MemberFixed,
     ServiceCategory Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
@@ -27,6 +30,8 @@ public interface IMemberPortal
 {
     Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken);
     Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, CancellationToken cancellationToken);
+    /// <summary>Clinics that asked about this person in the last 12 months.</summary>
+    Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, CancellationToken cancellationToken);
     Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken);
     Task<MyClaimView?> GetClaimAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
     Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);

@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after EC-01a of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 29 December 2026, after EC-01b of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -31,7 +31,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Eye care upgrade, UX-01 design | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | UX-02, requests for access | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
+| EC-01b, benefits before care | Built. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-01a | 541 passed, 0 failed, 0 skipped, in two clean builds |
@@ -118,6 +119,7 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Claim steps | `Domain/Claims/ClaimState.cs` |
 | Claim actions | `Infrastructure/Claims/ClaimService.cs` |
 | Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `benefit_room` and `use_benefit` |
+| Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
 | Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
 | Background work | `Infrastructure/Intelligence/ClaimChecker.cs`, `Infrastructure/Assistants/SummaryRunner.cs` |
@@ -280,6 +282,10 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 - **Changed from the outline:** "needs authorization" waits for EC-01c, so that no plan asks for something clinics cannot do yet.
 - **Found on the way:** the hints calculated the insurer's part by rounding the other way round than the decision did, which could differ by one kobo. Both now use the same rule.
 
+### EC-01b: benefits before care
+- **Decisions (ADR-034):** a clinic may see price limits and what is left for one confirmed person; never dates or places; the question is recorded before the answer; the patient sees who asked.
+- **Found while planning:** checks before care had ignored the yearly limit since Phase 04, so a clinic could read "Covered" with nothing left. Decisions were always right.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -294,6 +300,11 @@ Read the part that matches your task before changing anything there.
 | Endless loop in a settlement access rule | The rule read its own table | A `SECURITY DEFINER` function does the lookup |
 | Upgraded members got an impossible birth date | The migration used a default value | Migration corrected; the database refuses such dates |
 | A database function confused a parameter with a column | Both had the same name | All parameters were renamed |
+
+### Coverage
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| "Covered" although the yearly limit was used up | The limit arrived in Phase 04, and nobody went back to the check from Phase 03 | The check includes it. **When a new limit is added, look at every place that promises something** |
 
 ### API and build
 | What went wrong | Cause | Fix and lesson |

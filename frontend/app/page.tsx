@@ -82,8 +82,8 @@ export default async function Home() {
       <section className="block" id="coverage" aria-labelledby="coverage-title"><div className="wide split-text">
         <div><p className="eyebrow">Eye care benefits</p><h2 id="coverage-title">Know what is covered before care begins.</h2>
           <p className="lead-text">The insurer writes its plan once. Each service has a price, the patient&apos;s share and any waiting period. A published plan can never change behind your back.</p>
-          <ul className="ticks"><li><Icon name="check" />The right plan version for the date of service</li><li><Icon name="check" />Limits per benefit, such as one frame in 24 months</li><li><Icon name="check" />Yearly limit kept, even when two people decide at once</li><li><Icon name="check" />The clinic&apos;s contract with the insurer checked every time</li></ul>
-          <p className="small-note"><Pill tone="planned">Planned</Pill> Seeing all benefits of a patient at once, with the amount that remains.</p></div>
+          <ul className="ticks"><li><Icon name="check" />All benefits of a confirmed patient on one page, with what is left</li><li><Icon name="check" />The right plan version for the date of service</li><li><Icon name="check" />Limits per benefit, such as one frame in 24 months</li><li><Icon name="check" />Yearly limit kept, even when two people decide at once</li><li><Icon name="check" />The clinic&apos;s contract with the insurer checked every time</li></ul>
+          <p className="small-note">Patients see which clinics asked about their cover.</p></div>
         <ul className="benefits">{benefits.map(([icon, title, text]) => <li key={title}><Icon name={icon} /><h3>{title}</h3><p>{text}</p></li>)}</ul>
       </div></section>
 

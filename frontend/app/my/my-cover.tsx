@@ -5,8 +5,8 @@ import { Only } from "../../components/app-frame";
 import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
-import type { MyClaimSummary, MyCoverage } from "../../lib/api-client";
-import { benefitRule, categoryText, shareText } from "../../lib/benefit-text";
+import type { MyClaimSummary, MyCoverage, MyCoverCheck } from "../../lib/api-client";
+import { benefitRule, categoryText, myLeft, shareText } from "../../lib/benefit-text";
 import { memberStateText } from "../../lib/claim-text";
 import { naira } from "../../lib/coverage-text";
 import { claimTone } from "../../lib/status-tone";
@@ -18,6 +18,7 @@ export function MyCover() {
 function Mine() {
   const coverage = useList<MyCoverage>("/my/coverage");
   const claims = useList<MyClaimSummary>("/my/claims");
+  const checks = useList<MyCoverCheck>("/my/cover-checks");
   return (
     <>
       <div className="panel">
@@ -38,6 +39,13 @@ function Mine() {
           <dl className="facts"><div><dt>Name</dt><dd>{c.memberName}</dd></div><div><dt>Member number</dt><dd>{c.memberNumber}</dd></div><div><dt>Covered from</dt><dd>{c.startsOn}</dd></div><div><dt>Covered until</dt><dd>{c.endsOn}</dd></div></dl>
           <div className="limit"><p>Yearly limit {naira(c.annualLimit)}, used {naira(c.used)}.</p>
             <meter min={0} max={Number(c.annualLimit)} value={Number(c.used)} aria-label="Used part of the yearly limit">{naira(c.used)}</meter></div>
+          {c.benefits.length > 0 && (
+            <Table label="What is left of my benefits">
+              <thead><tr><th scope="col">Benefit</th><th scope="col">Left today</th><th scope="col">Rule</th></tr></thead>
+              <tbody>{c.benefits.map((b) => (
+                <tr key={b.name}><td>{b.name}</td><td>{b.unitsLeft === 0 ? <><Pill tone="warning">{myLeft(b)}</Pill>{b.freeAgainOn && <p className="small-note">Free again from {b.freeAgainOn}</p>}</> : myLeft(b)}</td><td>{benefitRule(b)}</td></tr>))}</tbody>
+            </Table>
+          )}
           <Table label="Services in my plan">
             <thead><tr><th scope="col">Service</th><th scope="col">Covered</th><th scope="col">You pay</th><th scope="col">Limits</th><th scope="col">Waiting period</th></tr></thead>
             <tbody>{c.services.map((s) => (
@@ -46,6 +54,17 @@ function Mine() {
                 <td>{s.waitingDays === 0 ? "None" : `${s.waitingDays} days`}</td></tr>))}</tbody>
           </Table>
         </div>))}
+      <div className="panel">
+        <h2>Who asked about my cover</h2>
+        <p>Clinics in the last 12 months. If you do not know a clinic, tell your insurer.</p>
+        <State {...checks} empty="No clinic has asked." />
+        {checks.items && checks.items.length > 0 && (
+          <Table label="Who asked about my cover">
+            <thead><tr><th scope="col">Clinic</th><th scope="col">What it saw</th><th scope="col">When</th></tr></thead>
+            <tbody>{checks.items.map((k, i) => <tr key={i}><td>{k.clinic}</td><td>{k.allBenefits ? "All your benefits" : "One service"}</td><td>{new Date(k.at).toLocaleString()}</td></tr>)}</tbody>
+          </Table>
+        )}
+      </div>
     </>
   );
 }

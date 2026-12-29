@@ -221,6 +221,8 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
    ✅ **You should see** "Not covered. The member has already used up this benefit of the plan."
 5. To see all rules, sign in as `admin@health-plan.example` and open **Plans and members**.
 
+**All benefits at once:** as `admin@eye-clinic.example`, check the same member again, but leave **Service code** empty. You see every service, what the patient pays and what is left. The patient sees in **My cover** that the clinic asked.
+
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
 ## Part 5: Look around
@@ -229,14 +231,14 @@ What you see in the menu depends on who you are:
 | Menu | What it is for | Who sees it |
 |---|---|---|
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
-| **Check coverage** | Is this patient insured for this service? | Clinic |
+| **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
 | **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
 | **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |
 | **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
 | **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
 | **Platform** | Requests for access, organizations and system health | Platform operator |
-| **My cover** | Your own insurance and claims | The patient |
+| **My cover** | Your own insurance, what is left, who asked about you, and your claims | The patient |
 | **Account** | Sign out, password, phone codes. Administrators also invite staff here | Everyone |
 
 - **"This page is not for your role"** is not a fault. The safety rules are working.
@@ -299,6 +301,7 @@ Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together t
 | An organization's first invitation expired or went to a wrong email | Nobody has joined yet | As `operator@platform.example`: **Platform**, **Organizations**, **Nobody has joined**, **Send a new invitation** |
 | You lost a staff member's password or phone | | Sign in as that organization's administrator, open **Account**, select **Reset sign-in**, then use `scripts/invitation.sh` with that person's email |
 | A document stays **Locked** | The scanner is off | `scripts/scanner.sh start`, then **Scan now** on the page |
+| **To see all benefits, first turn on two-step sign-in** | The page shows more about a person, so a password alone is not enough | Turn it on under **Account**, sign out and sign in again |
 | Hints say **Still checking** for a long time | The document reader is off | `scripts/ai-service.sh start`. You can work without waiting |
 
 Still stuck? Copy the message, leave out invitation links, passwords and keys, and give it to your coding assistant.

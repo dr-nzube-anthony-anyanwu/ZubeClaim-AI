@@ -11,11 +11,11 @@ const pages: Record<string, Solution> = {
   clinics: {
     eyebrow: "For eye clinics and hospitals", title: "Know the answer before the examination",
     intro: "Check a patient's cover, send a complete claim and see at once what needs your attention.",
-    parts: [["Check cover", "Enter member number, birth date, service and date. You see the answer, the reason and what the patient pays."],
+    parts: [["Check cover", "Enter member number, birth date and date of care. You see all eye care benefits: what is covered, what the patient pays and what is left."],
       ["Build the claim", "Start from the check, add the services and attach documents. Files are scanned for viruses first."],
       ["Answer questions", "A question from the insurer comes back to the same claim. Your answer becomes a new version."],
       ["Accept or appeal", "Accept a partly approved amount, or ask for a second look by a different reviewer."]],
-    planned: ["Checking all eye care benefits of a patient at once", "Requesting prior authorization on screen"],
+    planned: ["Requesting prior authorization on screen"],
   },
   insurers: {
     eyebrow: "For HMOs and insurers", title: "Clear plans, explained decisions",
@@ -30,11 +30,11 @@ const pages: Record<string, Solution> = {
   members: {
     eyebrow: "For insured members", title: "Your cover and your claims, in plain words",
     intro: "See what your plan covers, where a claim is, and what you can do when you disagree.",
-    parts: [["Your plan", "The services your plan covers, your share, waiting periods and how much of the yearly limit is used."],
+    parts: [["Your plan", "The services your plan covers, your share, what is left of each benefit, and which clinics asked about you."],
       ["Your claims", "Each claim with its status, decision and reason."],
       ["A second look", "Appeal a refused or partly approved claim. Someone new will decide."],
       ["Your privacy", "Only you see your pages. Two-step sign-in is always required."]],
-    planned: ["What remains of each eye care benefit"],
+    planned: ["Following a prior authorization"],
   },
 };
 
