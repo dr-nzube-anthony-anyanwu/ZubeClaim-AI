@@ -32,8 +32,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | UX-02, EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
-| Tests at the end of Phase 08 | 470 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 pass; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Tests after UX-01 | 489 passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after UX-01; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for the Phase 08 commit `83ce008` |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
