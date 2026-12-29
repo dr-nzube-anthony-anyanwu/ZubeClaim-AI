@@ -17,7 +17,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | Slice | Status | Evidence | Owner approval |
 |---|---|---|---|
 | UX-01 Design of the website and all signed-in pages | ACCEPTED | [Verification report](evidence/ux-01/verification-report.md), [learning notes](evidence/ux-01/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| UX-02 Requesting an account | READY_FOR_REVIEW | [Verification report](evidence/ux-02/verification-report.md), [learning notes](evidence/ux-02/learning-notes.md) | Building approved 29 December 2026 |
+| UX-02 Requesting an account | ACCEPTED | [Verification report](evidence/ux-02/verification-report.md), [learning notes](evidence/ux-02/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | EC-01a Eye care benefits and limits | NOT_STARTED | — | — |
 | EC-01b Benefits before care | NOT_STARTED | — | — |
 | EC-01c Digital authorization | NOT_STARTED | — | — |
@@ -28,6 +28,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 29 December 2026: owner approved the UX-02 plan, including two database migrations after a tested backup, with these decisions: one platform operator approves with a recorded verification; personal details are kept for 30 days; no status page and no email; adding an organization by hand also needs a verification; the form is on by default and can be switched off.
 - 29 December 2026: CI passed for UX-01 on commit `c07de43`.
 - 29 December 2026: UX-02 complete. 513 tests passed, 0 failed, 0 skipped, in two clean builds, after a first attempt failed one browser test and led to two fixes. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+- 29 December 2026: **UX-02 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: the software cannot prove who somebody is and one person decides alone, and a patient attacker could fill the 100 open places. The owner also authorized pushing it.
+
+Next: the owner authorizes EC-01a planning. Phase 09 stays closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

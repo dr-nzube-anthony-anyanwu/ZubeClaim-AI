@@ -29,7 +29,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 |---|---|
 | Phases 00 to 08 | Accepted by the owner |
 | Eye care upgrade, UX-01 design | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| UX-02, requests for access | Built. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| UX-02, requests for access | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |

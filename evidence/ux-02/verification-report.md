@@ -1,6 +1,6 @@
 # UX-02: verification report
 
-Date: 29 December 2026. Code tested: commit `8f43fa7`; afterwards only the live test itself was corrected. Result: **READY_FOR_REVIEW**. The owner has not accepted it yet. EC-01 and Phase 09 are not authorized. All people and organizations are made up.
+Date: 29 December 2026. Code tested: commit `8f43fa7`; afterwards only the live test itself was corrected. Result: **ACCEPTED by the owner, 29 December 2026**. EC-01 and Phase 09 are not authorized. All people and organizations are made up.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -55,3 +55,6 @@ All ten passed.
 
 ## Going back
 Set `AccessRequests:Enabled` to `false`. The database only goes forward; the backup is for emergencies.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted UX-02 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
