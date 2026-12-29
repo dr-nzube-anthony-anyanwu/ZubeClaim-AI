@@ -9,6 +9,7 @@ import { Area, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
 import { get, send, type Ledger, type Payable, type Reconciliation, type Settlement } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
+import { newestOnly } from "../../lib/newest-only";
 import { settlementTone } from "../../lib/status-tone";
 import { differenceText, settlementText } from "../../lib/payment-text";
 
@@ -24,7 +25,8 @@ function Books({ isOfficer }: { isOfficer: boolean }) {
   const settlements = useList<Settlement>("/settlements");
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [round, setRound] = useState(0);
-  const loadLedger = useCallback(() => { get<Ledger>("/ledger").then(setLedger, () => setLedger(null)); }, []);
+  const [ask] = useState(newestOnly);
+  const loadLedger = useCallback(() => { ask(get<Ledger>("/ledger"), setLedger, () => setLedger(null)); }, [ask]);
   useEffect(loadLedger, [loadLedger]);
   const { load: loadSettlements } = settlements;
   const refresh = useCallback(() => { loadSettlements(); loadLedger(); setRound((r) => r + 1); }, [loadSettlements, loadLedger]);

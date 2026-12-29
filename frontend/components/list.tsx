@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { newestOnly } from "../lib/newest-only";
 import { get } from "../lib/api-client";
 import { Loading } from "./app-frame";
 import { Icon } from "./icons";
@@ -8,9 +9,10 @@ import { Icon } from "./icons";
 export function useList<T>(path: string) {
   const [items, setItems] = useState<T[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [ask] = useState(newestOnly);
   const load = useCallback(() => {
-    get<T[]>(path).then(setItems, (error: unknown) => setProblem(error instanceof Error ? error.message : "Something went wrong."));
-  }, [path]);
+    ask(get<T[]>(path), (found) => { setItems(found); setProblem(null); }, (error) => setProblem(error instanceof Error ? error.message : "Something went wrong."));
+  }, [path, ask]);
   useEffect(load, [load]);
   return { items, problem, load };
 }

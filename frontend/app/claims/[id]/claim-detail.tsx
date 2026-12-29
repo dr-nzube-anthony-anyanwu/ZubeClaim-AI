@@ -11,6 +11,7 @@ import { ApiError, get, send, type Claim, type Hints as Found, type Me } from ".
 import { actionsFor, findingText, reasonText, stateText } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
 import { needsAnswer } from "../../../lib/hint-text";
+import { newestOnly } from "../../../lib/newest-only";
 import { claimTone } from "../../../lib/status-tone";
 import { Documents } from "./documents";
 import { DecisionForm } from "./decision-form";
@@ -26,16 +27,18 @@ export function ClaimDetail({ id }: { id: string }) {
   const [looks, setLooks] = useState(0);
   const path = `/claims/${encodeURIComponent(id)}`;
 
+  const [ask] = useState(newestOnly);
+  const [askHints] = useState(newestOnly);
   const load = useCallback(() => {
-    Promise.all([get<Me>("/me"), get<Claim>(path)]).then(([me, found]) => {
+    ask(Promise.all([get<Me>("/me"), get<Claim>(path)]), ([me, found]) => {
       setRole(me.organization?.role ?? "");
       setClaim(found);
     }, (error: unknown) => setProblem(error instanceof ApiError && error.status === 404 ? "This claim was not found." : "Please sign in, or try again."));
-  }, [path]);
+  }, [path, ask]);
   useEffect(load, [load]);
 
   // Hints arrive a few seconds after submission. They are extra: if they cannot be loaded, the page works without them.
-  const loadHints = useCallback(() => { get<Found>(`${path}/hints`).then(setFound, () => setFound(null)); }, [path]);
+  const loadHints = useCallback(() => { askHints(get<Found>(`${path}/hints`), setFound, () => setFound(null)); }, [path, askHints]);
   const seesHints = role === "ClaimsReviewer" || role === "Auditor";
   useEffect(() => { if (seesHints) loadHints(); }, [seesHints, loadHints]);
   const checking = found?.state === "Waiting" || found?.state === "Running";

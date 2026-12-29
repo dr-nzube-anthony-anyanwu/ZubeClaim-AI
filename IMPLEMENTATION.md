@@ -301,6 +301,8 @@ Read the part that matches your task before changing anything there.
 | Pages were too wide on phones | Our class name `table` clashed too | Use the `Table` component, which scrolls in its own box |
 | A warning about page differences in development | The ColorZilla browser extension changed the page | The body ignores attributes added by extensions |
 | A browser test failed in the clean build | Styles were committed without repeating the browser tests | Run the browser tests after every visual change |
+| A long name without spaces made the operator's page up to 864 pixels too wide | A heading beside a label does not break long words by itself | `overflow-wrap:anywhere`. Found because one clean build failed by a single pixel; **a test that fails now and then is a finding** |
+| A page could show an answered request as still waiting | Two refreshes overlapped, and the older answer arrived last. In shared code since Phase 02 | `newestOnly` in `frontend/lib`: only the newest answer counts. Use it for everything that is loaded again |
 | Labels saying "Planned" were stretched across the page | My class name `planned` was used for a list and for the label | One name for one thing. Only looking at pictures showed it; all tests had passed |
 | `outline` for a button style | Also a reserved Tailwind word | Renamed to `bordered` |
 | The new sign-out button would have looked successful even when it failed | It always went to the sign-in page | It says "You are still signed in" when the request fails |

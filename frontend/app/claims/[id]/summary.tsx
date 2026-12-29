@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Form } from "../../../components/form";
 import { get, send, type SummaryStatus } from "../../../lib/api-client";
+import { newestOnly } from "../../../lib/newest-only";
 import { originText } from "../../../lib/assistant-text";
 
 /** Made only when a reviewer asks. It describes and names its sources; it never says what to decide. */
@@ -10,7 +11,8 @@ export function Summary({ claimId, canAsk }: { claimId: string; canAsk: boolean 
   const path = `/claims/${claimId}/summary`;
   const [status, setStatus] = useState<SummaryStatus | null>(null);
   const [looks, setLooks] = useState(0);
-  const load = useCallback(() => { get<SummaryStatus>(path).then(setStatus, () => setStatus(null)); }, [path]);
+  const [ask] = useState(newestOnly);
+  const load = useCallback(() => { ask(get<SummaryStatus>(path), setStatus, () => setStatus(null)); }, [path, ask]);
   useEffect(load, [load]);
   const busy = status?.state === "Waiting" || status?.state === "Running";
   useEffect(() => {

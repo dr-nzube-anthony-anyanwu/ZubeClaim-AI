@@ -408,7 +408,9 @@ test("the home page promises nothing that is not there", async () => {
 });
 
 test("a clinic asks for access, the operator checks it, and its administrator joins", async ({ browser }) => {
-  const { page } = visitor;
+  test.setTimeout(150_000);
+  const asker = await Person.visit(browser);
+  const { page } = asker;
   const name = `ZC-Fictional New Eye Clinic ${run}`, email = newEmail("asks");
   const ask = async (organization: string, address: string) => {
     await page.goto("/create-account");
@@ -420,19 +422,23 @@ test("a clinic asks for access, the operator checks it, and its administrator jo
     await page.getByLabel("Your job title").fill("Practice manager");
     await page.getByLabel("Your work email").fill(address);
     await page.getByLabel("I may act for this organization.").check();
-    await visitor.press("Send request");
+    await asker.press("Send request");
     await expect(page.getByRole("heading", { name: "We received your request" })).toBeFocused();
   };
   await ask(name, email);
-  await visitor.sees("No email is sent from this demonstration");
+  await asker.sees("No email is sent from this demonstration");
   await ask(`${clinic} <b>2</b>`, newEmail("copy")); // looks like the clinic that exists, and carries a piece of a web page
+
+  const long = `ZC-Fictional${"Verylongnamewithoutanyspace".repeat(4)}${run}`; // a visitor may type anything
+  await ask(long, `${"a".repeat(60)}@people.example`);
 
   await operator.page.goto("/platform");
   const card = (organization: string) => operator.page.getByRole("region", { name: organization, exact: true });
   await expect(card(name)).toContainText(email);
   await expect(card(`${clinic} <b>2</b>`)).toContainText(`the name is like the existing organization "${clinic}"`);
   await expect(card(name).locator("a")).toHaveCount(0);
-  if (process.env.ZUBECLAIM_PICTURES) await operator.page.screenshot({ fullPage: true, timeout: 60_000, path: `${process.env.ZUBECLAIM_PICTURES}/operator_requests-1280.png` });
+  await expect(card(long)).toBeVisible();
+  expect(await inspect(operator.page, "/platform", "operator waiting requests")).toEqual([]); // with requests of every kind on the page
   await card(name).getByRole("button", { name: "Approve" }).click(); // without saying how it was checked, nothing happens
   await expect(operator.page.getByRole("alertdialog")).toBeHidden();
   await card(name).getByLabel("How did you check").selectOption("CalledPublicNumber");
@@ -445,13 +451,19 @@ test("a clinic asks for access, the operator checks it, and its administrator jo
   await operator.page.getByRole("alertdialog").getByRole("button", { name: "Yes, refuse" }).click();
   await operator.sees("Refused. Could not be verified");
 
+  await card(long).getByText("Refuse", { exact: false }).first().click();
+  await card(long).getByRole("button", { name: "Refuse request" }).click();
+  await expect(operator.page.getByRole("alertdialog")).toBeInViewport();
+  await operator.page.getByRole("alertdialog").getByRole("button", { name: "Yes, refuse" }).click();
+  await expect(card(long)).toHaveCount(0);
+
   const newcomer = await Person.join(browser, email, "Fictional New Administrator");
   await newcomer.sees(name);
   expect(await newcomer.status("/platform/access-requests")).toBe(403);
   await operator.page.getByRole("link", { name: "Activity" }).click();
   await operator.sees("Organization created: Called a publicly listed number");
   await expect(operator.page.getByText(email)).toHaveCount(0);
-  expect(newcomer.problems).toEqual([]);
+  expect([...newcomer.problems, ...asker.problems]).toEqual([]);
 });
 
 test("menus work on a phone, with keyboard and Escape", async () => {

@@ -7,6 +7,7 @@ import { Tabs } from "../../components/tabs";
 import { Table } from "../../components/table";
 import { Field, Form } from "../../components/form";
 import { get, send, type Platform } from "../../lib/api-client";
+import { newestOnly } from "../../lib/newest-only";
 import { typeText } from "../../lib/portal-text";
 import { Requests, Verification } from "./requests";
 
@@ -17,7 +18,8 @@ export function PlatformDesk() {
 function Desk() {
   const [platform, setPlatform] = useState<Platform | "failed" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const load = useCallback(() => { get<Platform>("/platform").then(setPlatform, () => setPlatform("failed")); }, []);
+  const [ask] = useState(newestOnly);
+  const load = useCallback(() => { ask(get<Platform>("/platform"), setPlatform, () => setPlatform("failed")); }, [ask]);
   useEffect(load, [load]);
 
   if (platform === null) return <p role="status">Loading</p>;
