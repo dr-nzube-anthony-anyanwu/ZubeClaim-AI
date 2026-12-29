@@ -16,6 +16,8 @@ public sealed class SummaryCheckTests
         (FactKind.Document, "Document 1 matches the claim in everything that was found.", false),
         (FactKind.Risk, "Worth a closer look: it looks like the same bill twice.", true),
         (FactKind.Eligibility, "Unlisted service 1: 1 at NGN 5,000.00 each. The plan does not list it, so it is unknown whether it is covered.", true),
+        (FactKind.Document, "Document 2 differs from the claim: member number.", true),
+        (FactKind.Document, "Document 2 does not clearly show: clinic.", false),
     ]);
 
     [Theory]
@@ -24,6 +26,8 @@ public sealed class SummaryCheckTests
     [InlineData("The plan does not cover COSMETIC, and no document was sent.", "F3,F4")]
     [InlineData("This looks like the same bill twice.", "F6")]
     [InlineData("It is unknown whether unlisted service 1 is covered.", "F7")]
+    [InlineData("Unlisted service 1 costs NGN 5,000.00 and is not listed, so coverage is unknown.", "F7")] // wrongly rejected in the live test
+    [InlineData("Document 2 differs in member number and is unclear on clinic.", "F8,F9")] // the same
     public void Sentence_that_stays_with_its_facts_is_accepted(string text, string ids) => Assert.Null(Check(text, ids));
 
     [Theory]
@@ -38,6 +42,10 @@ public sealed class SummaryCheckTests
     [InlineData("Document 1 differs from the claim.", "F5", "Contradiction")]
     [InlineData("The document matches the claim.", "F4", "Contradiction")]
     [InlineData("There is no document.", "F5", "Contradiction")]
+    [InlineData("Unlisted service 1 is not covered.", "F7", "Contradiction")]
+    [InlineData("The plan covers unlisted service 1.", "F7", "Contradiction")]
+    [InlineData("Unlisted service 1 is not listed, so coverage is unknown, and CONSULT is not covered.", "F7,F2", "Contradiction")]
+    [InlineData("Document 1 is unclear.", "F5", "Contradiction")]
     [InlineData("CONSULT may be a duplicate.", "F2", "Contradiction")]
     [InlineData("This claim should be approved.", "F1", "Judging")]
     [InlineData("I recommend paying CONSULT.", "F2", "Judging")]
@@ -56,7 +64,7 @@ public sealed class SummaryCheckTests
     public void Nothing_important_can_be_left_out()
     {
         var complete = SummaryCheck.Complete([Sentence("The claim has 2 services.", "F1")], Facts);
-        Assert.Equal(["F1", "F2", "F3", "F4", "F6", "F7"], complete.SelectMany(s => s.Facts));
+        Assert.Equal(["F1", "F2", "F3", "F4", "F6", "F7", "F8"], complete.SelectMany(s => s.Facts));
         Assert.All(complete.Skip(1), s => Assert.True(s.AddedByRules));
         Assert.Equal("WrongLength", SummaryCheck.FindProblem([], Facts));
         Assert.Equal("WrongLength", SummaryCheck.FindProblem([.. Enumerable.Repeat(Sentence("The claim has 2 services.", "F1"), 9)], Facts));
@@ -79,7 +87,7 @@ public sealed class SummaryCheckTests
     public void Problems_come_before_the_plan_and_the_money()
     {
         var order = SummaryCheck.BuiltIn(Facts).SelectMany(s => s.Facts).ToList();
-        Assert.Equal(["F1", "F4", "F6", "F2", "F3", "F7"], order);
+        Assert.Equal(["F1", "F4", "F6", "F8", "F2", "F3", "F7"], order);
     }
 
     [Fact]

@@ -23,7 +23,7 @@ public static partial class SummaryCheck
     // Pairs that must not be swapped: when a sentence uses the first pattern, a cited fact must use it too.
     private static readonly (Regex Said, Regex Known)[] MustBeKnown =
     [
-        (NotCovered(), NotCovered()), (Unknown(), Unknown()), (Differs(), Differs()), (NotRead(), NotRead()), (SameTwice(), SameTwice()),
+        (NotCovered(), NotCovered()), (Unknown(), Unknown()), (Unclear(), NotClear()), (Differs(), Differs()), (NotRead(), NotRead()), (SameTwice(), SameTwice()),
         (NoDocument(), NoDocument()), (Appeal(), Appeal()), (Missing(), Missing()),
     ];
 
@@ -59,8 +59,10 @@ public static partial class SummaryCheck
                 return "WrongNumber";
             }
 
-            if (MustBeKnown.Any(p => p.Said.IsMatch(sentence.Text) && !cited.Any(f => p.Known.IsMatch(f.Text)))
-                || (Covered().IsMatch(sentence.Text) && !NotCovered().IsMatch(sentence.Text) && !Unknown().IsMatch(sentence.Text) && !cited.Any(f => f.Text.Contains("The plan covers it", StringComparison.Ordinal)))
+            // "Not listed, so cover is unknown" is not the same as "not covered". Only that phrase is set aside, and only when a fact says so.
+            var said = cited.Any(f => Unknown().IsMatch(f.Text)) ? CoverUnknown().Replace(sentence.Text, "unknown") : sentence.Text;
+            if (MustBeKnown.Any(p => p.Said.IsMatch(said) && !cited.Any(f => p.Known.IsMatch(f.Text)))
+                || (Covered().IsMatch(said) && !NotCovered().IsMatch(said) && !cited.Any(f => f.Text.Contains("The plan covers it", StringComparison.Ordinal)))
                 || (Matches().IsMatch(sentence.Text) && !Differs().IsMatch(sentence.Text) && !cited.Any(f => f.Text.Contains("matches the claim", StringComparison.Ordinal))))
             {
                 return "Contradiction";
@@ -121,8 +123,14 @@ public static partial class SummaryCheck
     private static partial Regex NotCovered();
     [GeneratedRegex(@"\bcover(s|ed)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Covered();
-    [GeneratedRegex(@"\bunknown\b|\bunclear\b|\bnot list(ed)?\b|\bunlisted\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\bunknown\b|\bnot list(ed)?\b|\bunlisted\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Unknown();
+    [GeneratedRegex(@"\b(not|n't) list(ed)?[^.;]{0,20}\b(cover(age)?|it) (is|remains) unknown\b(\s+(whether|if)[^.;]{0,25}\bcovered\b)?|\bunknown (whether|if)[^.;]{0,25}\bcovered\b|\bcover(age)? (is|remains) unknown\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CoverUnknown();
+    [GeneratedRegex(@"\bunclear\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Unclear();
+    [GeneratedRegex(@"\bunknown\b|\bnot clearly\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NotClear();
     [GeneratedRegex(@"\bdiffer\w*|\bmismatch\w*|\b(not|n't) (match|agree)\w*|\bconflict\w*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Differs();
     [GeneratedRegex(@"\bmatch(es|ed|ing)?\b|\bagrees?\b|\bconsistent\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

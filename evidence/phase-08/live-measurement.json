@@ -1,0 +1,995 @@
+{
+ "note": "Two live measurements with made-up claims, 29 December 2026. The check and the length limit were corrected after the second one.",
+ "first": {
+  "report": {
+   "warning": "Made-up claims only. The checks prove sources and numbers, not good writing; a person must read the texts.",
+   "prompt": "summary-1",
+   "live": true,
+   "claims": 25,
+   "routes": {
+    "Light": "mistralai/mistral-5-nano",
+    "Normal": "anthropic/claude-haiku-5.5",
+    "Hard": "z-ai/glm-5.3"
+   },
+   "writtenByModel": 25,
+   "acceptedAtFirstTry": 23,
+   "firstAnswerProblems": {
+    "Contradiction": 2
+   },
+   "byRoute": {
+    "Normal": 19,
+    "Hard": 6
+   },
+   "providers": {
+    "Google": 19,
+    "Fireworks": 1,
+    "Decart": 2,
+    "Wafer": 3
+   },
+   "importantFactsMentionedByModel": 1,
+   "wordsPerSummary": {
+    "model": 91,
+    "builtIn": 61
+   },
+   "milliseconds": {
+    "middle": 2118,
+    "slowest20th": 5711
+   },
+   "calls": 27,
+   "usd": 0.0098592018,
+   "usdPerSummary": 0.000394
+  },
+  "texts": [
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 418,750.00 in total.",
+     "F2*: LABTEST: 1 at NGN 13,750.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F3*: CATARACT: 1 at NGN 405,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 254,250.00.",
+     "F5*: The amount needs a second approval.",
+     "F6: Document 1 matches the claim in everything that was found.",
+     "F7*: Document 2 differs from the claim: total.",
+     "F8: Document 2 does not clearly show: clinic."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim lists 2 services totalling NGN 418,750.00, and the amount needs a second approval. [F1,F5]",
+     "The insurer would pay NGN 254,250.00 within the plan's prices. [F4]",
+     "LABTEST is 1 at NGN 13,750.00, and the plan covers it up to NGN 12,500.00 each. [F2]",
+     "CATARACT is 1 at NGN 405,000.00, and the plan covers it up to NGN 270,000.00 each. [F3]",
+     "Document 1 matches the claim in everything that was found. [F6]",
+     "Document 2 differs from the claim in the total, and it does not clearly show the clinic. [F7,F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 37,800.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3*: This is an appeal. The earlier decision allowed NGN 9,000.00.",
+     "F4: PHYSIO: 2 at NGN 9,900.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F5: REFRACT: 2 at NGN 9,000.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 34,020.00.",
+     "F7: Document 1 matches the claim in everything that was found.",
+     "F8*: Document 2 differs from the claim: member number.",
+     "F9: Document 2 does not clearly show: clinic.",
+     "F10: Document 3 matches the claim in everything that was found.",
+     "F11: Document 3 does not clearly show: date of service."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is version 2 of an appeal, sent after a question from the insurer, and the earlier decision allowed NGN 9,000.00. [F2,F3]",
+     "The claim has 2 services for NGN 37,800.00 in total. [F1]",
+     "PHYSIO is 2 at NGN 9,900.00 each, covered up to NGN 11,000.00 each. [F4]",
+     "REFRACT is 2 at NGN 9,000.00 each, covered up to NGN 9,000.00 each. [F5]",
+     "Within the plan's prices, the insurer would pay NGN 34,020.00. [F6]",
+     "Document 1 matches the claim in everything that was found. [F7]",
+     "Document 2 differs from the claim in the member number, and it does not clearly show the clinic. [F8,F9]",
+     "Document 3 matches the claim in everything that was found, but it does not clearly show the date of service. [F10,F11]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 503,400.00 in total.",
+     "F2: It was submitted 37 days after the service.",
+     "F3: XRAY: 2 at NGN 25,200.00 each. The plan covers it, up to NGN 28,000.00 each.",
+     "F4*: CONSULT: 1 at NGN 21,000.00 each. The plan does not cover it: the waiting period was not over.",
+     "F5*: CATARACT: 1 at NGN 432,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 288,360.00.",
+     "F7*: The amount needs a second approval.",
+     "F8*: The automatic checks are not finished, so something may be missing here.",
+     "F9*: Document 1 could not be read by the computer.",
+     "F10: Document 3 matches the claim in everything that was found.",
+     "F11: Worth a closer look: a learned model finds the numbers unusual, which is a weak sign."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 3 services totaling NGN 503,400.00, submitted 37 days after the service. [F1,F2]",
+     "The consultation of NGN 21,000.00 is not covered because the waiting period was not over. [F4]",
+     "Two X-rays at NGN 25,200.00 each are covered up to NGN 28,000.00 each. [F3]",
+     "The cataract service of NGN 432,000.00 is covered up to NGN 270,000.00. [F5]",
+     "Within the plan's prices, the insurer would pay NGN 288,360.00. [F6]",
+     "The amount needs a second approval, the automatic checks are not finished so something may be missing, Document 1 could not be read by the computer, Document 3 matches the claim in everything that was found, and a learned model finds the numbers unusual, which is a weak sign. [F7,F8,F9,F10,F11]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 349,300.00 in total.",
+     "F2*: XRAY: 2 at NGN 33,600.00 each. The plan covers it, up to NGN 28,000.00 each.",
+     "F3: CATARACT: 1 at NGN 270,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F4*: PHYSIO: 1 at NGN 12,100.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 303,300.00.",
+     "F6*: The amount needs a second approval.",
+     "F7*: CATARACT does not appear in any document that was read.",
+     "F8*: PHYSIO does not appear in any document that was read.",
+     "F9*: Document 1 differs from the claim: member number.",
+     "F10: Document 1 does not clearly show: clinic.",
+     "F11: Worth a closer look: a learned model finds the numbers unusual, which is a weak sign."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Fireworks",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim lists 3 services totalling NGN 349,300.00, and within the plan's prices the insurer would pay NGN 303,300.00; this amount needs a second approval. [F1,F5,F6]",
+     "The CATARACT service, 1 at NGN 270,000.00, is covered up to NGN 270,000.00 each, but it does not appear in any document that was read. [F3,F7]",
+     "The PHYSIO service, 1 at NGN 12,100.00, is covered up to NGN 11,000.00 each, and it also does not appear in any document that was read. [F4,F8]",
+     "The 2 XRAY services at NGN 33,600.00 each are covered up to NGN 28,000.00 each. [F2]",
+     "Document 1 differs from the claim on member number, does not clearly show the clinic, and a learned model finds the numbers unusual, which is a weak sign. [F9,F10,F11]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 496,800.00 in total.",
+     "F2*: This is an appeal. The earlier decision allowed NGN 9,000.00.",
+     "F3: It was submitted 44 days after the service.",
+     "F4*: REFRACT: 1 at NGN 10,800.00 each. The plan does not cover it: the waiting period was not over.",
+     "F5: CATARACT: 2 at NGN 243,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 437,400.00.",
+     "F7*: The amount needs a second approval.",
+     "F8*: There is no document.",
+     "F9*: 1 strong hint still needs an answer from the reviewer.",
+     "F10*: Worth a closer look: it looks like the same bill twice.",
+     "F11: Worth a closer look: a learned model finds the numbers unusual, which is a weak sign."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Decart",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is an appeal of a claim with 2 services totalling NGN 496,800.00, where the earlier decision allowed NGN 9,000.00. [F1,F2]",
+     "It was submitted 44 days after the service, and no document was provided. [F3,F8]",
+     "The claim includes REFRACT: 1 at NGN 10,800.00 each, which the plan does not cover because the waiting period was not over. [F4]",
+     "It also includes CATARACT: 2 at NGN 243,000.00 each, which the plan covers up to NGN 270,000.00 each; within the plan's prices the insurer would pay NGN 437,400.00. [F5,F6]",
+     "The amount needs a second approval. [F7]",
+     "It looks like the same bill appears twice, and a learned model finds the numbers unusual, which is a weak sign; one strong hint still needs an answer from the reviewer. [F9,F10,F11]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 391,400.00 in total.",
+     "F2: It was submitted 37 days after the service.",
+     "F3: CATARACT: 1 at NGN 243,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F4*: SCAN: 1 at NGN 86,800.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F5*: XRAY: 2 at NGN 30,800.00 each. The plan covers it, up to NGN 28,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 324,900.00.",
+     "F7*: The amount needs a second approval.",
+     "F8*: There is no document."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 3 services totalling NGN 391,400.00, submitted 37 days after the service. [F1,F2]",
+     "The scan is billed at NGN 86,800.00 each, which is more than the plan's NGN 62,000.00 each limit. [F4]",
+     "The X-ray is billed at NGN 30,800.00 each for 2 units, which is more than the plan's NGN 28,000.00 each limit. [F5]",
+     "The cataract is billed at NGN 243,000.00 each, which is within the plan's NGN 270,000.00 each limit. Within the plan's prices, the insurer would pay NGN 324,900.00. [F3,F6]",
+     "The amount needs a second approval. [F7]",
+     "There is no document. [F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 31,600.00 in total.",
+     "F2: It was submitted 35 days after the service.",
+     "F3: REFRACT: 2 at NGN 8,100.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F4*: Unlisted service 1: 1 at NGN 15,400.00 each. The plan does not list it, so it is unknown whether it is covered.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 14,580.00.",
+     "F6*: Unlisted service 1 does not appear in any document that was read.",
+     "F7*: Document 1 could not be read by the computer.",
+     "F8*: Document 2 differs from the claim: total.",
+     "F9: Document 2 does not clearly show: clinic.",
+     "F10: Worth a closer look: another claim is similar."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Wafer",
+    "whyBuiltIn": null,
+    "firstAnswer": "Contradiction",
+    "summary": [
+     "The claim has 2 services totaling NGN 31,600.00 and was submitted 35 days after the service. [F1,F2]",
+     "REFRACT was billed 2 times at NGN 8,100.00 each, and the plan covers it up to NGN 9,000.00 each. [F3]",
+     "Unlisted service 1 was billed 1 time at NGN 15,400.00 each; the plan does not list it, so it is unknown whether it is covered. [F4]",
+     "Within the plan's prices, the insurer would pay NGN 14,580.00. [F5]",
+     "Unlisted service 1 does not appear in any document that was read, and Document 1 could not be read by the computer. [F6,F7]",
+     "Document 2 differs from the claim on the total and does not clearly show the clinic, and another claim is similar. [F8,F9,F10]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 364,000.00 in total.",
+     "F2: It was submitted 41 days after the service.",
+     "F3*: LABTEST: 2 at NGN 20,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F4*: CATARACT: 1 at NGN 324,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 265,500.00.",
+     "F6*: The amount needs a second approval.",
+     "F7*: There is no document."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services totaling NGN 364,000.00, submitted 41 days after the service. [F1,F2]",
+     "LABTEST is 2 at NGN 20,000.00 each, and the plan covers up to NGN 12,500.00 each. [F3]",
+     "CATARACT is 1 at NGN 324,000.00, and the plan covers up to NGN 270,000.00. [F4]",
+     "Within the plan's prices, the insurer would pay NGN 265,500.00, and the amount needs a second approval. [F5,F6]",
+     "There is no document attached to the claim. [F7]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 30,000.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3*: LABTEST: 2 at NGN 15,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 22,500.00.",
+     "F5: Document 1 matches the claim in everything that was found.",
+     "F6*: Document 2 differs from the claim: total.",
+     "F7: Document 2 does not clearly show: clinic.",
+     "F8: Document 3 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is version 2 of the claim, sent after a question from the insurer, with 1 service totaling NGN 30,000.00. [F1,F2]",
+     "The service is LABTEST, 2 at NGN 15,000.00 each, and the plan covers it up to NGN 12,500.00 each. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 22,500.00. [F4]",
+     "Document 1 and Document 3 match the claim in everything that was found. [F5,F8]",
+     "Document 2 differs from the claim in the total, and it does not clearly show the clinic. [F6,F7]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 49,800.00 in total.",
+     "F2*: REFRACT: 2 at NGN 9,900.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F3*: LABTEST: 2 at NGN 15,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 38,700.00.",
+     "F5*: There is no document.",
+     "F6*: 1 strong hint still needs an answer from the reviewer.",
+     "F7: Worth a closer look: a price is far above the plan.",
+     "F8*: Worth a closer look: it may be one bill in parts."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Wafer",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services for NGN 49,800.00 in total, with no document attached. [F1,F5]",
+     "REFRACT was billed 2 times at NGN 9,900.00 each, while the plan covers it up to NGN 9,000.00 each. [F2]",
+     "LABTEST was billed 2 times at NGN 15,000.00 each, while the plan covers it up to NGN 12,500.00 each. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 38,700.00. [F4]",
+     "One strong hint still needs an answer from the reviewer, and a price is far above the plan. [F6,F7]",
+     "It may also be one bill in parts. [F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 35,000.00 in total.",
+     "F2*: LABTEST: 2 at NGN 17,500.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 22,500.00.",
+     "F4: Document 1 matches the claim in everything that was found.",
+     "F5: Document 2 matches the claim in everything that was found.",
+     "F6: Document 2 does not clearly show: date of service.",
+     "F7: Document 3 matches the claim in everything that was found.",
+     "F8*: Worth a closer look: it looks like the same bill twice."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 1 service for NGN 35,000.00 in total, a LABTEST of 2 at NGN 17,500.00 each. [F1,F2]",
+     "The plan covers LABTEST up to NGN 12,500.00 each, and within the plan's prices the insurer would pay NGN 22,500.00. [F2,F3]",
+     "Document 1, Document 2 and Document 3 each match the claim in everything that was found. [F4,F5,F7]",
+     "Document 2 does not clearly show the date of service. [F6]",
+     "Flagged for a closer look: it looks like the same bill appears twice. [F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 633,000.00 in total.",
+     "F2: It was submitted 49 days after the service.",
+     "F3*: SCAN: 1 at NGN 93,000.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F4: CATARACT: 2 at NGN 270,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 541,800.00.",
+     "F6*: Only NGN 480,000.00 of the yearly limit is left, which is less than that.",
+     "F7*: The amount needs a second approval.",
+     "F8*: There is no document.",
+     "F9*: Worth a closer look: it looks like the same bill twice."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services totalling NGN 633,000.00, and it was submitted 49 days after the service. [F1,F2]",
+     "SCAN is 1 at NGN 93,000.00, and the plan covers it up to NGN 62,000.00. CATARACT is 2 at NGN 270,000.00 each, and the plan covers it up to NGN 270,000.00 each. [F3,F4]",
+     "Within the plan's prices, the insurer would pay NGN 541,800.00, but only NGN 480,000.00 of the yearly limit is left, which is less than that. [F5,F6]",
+     "The amount needs a second approval. [F7]",
+     "There is no document. [F8]",
+     "The facts note it looks like the same bill appears twice and is worth a closer look. [F9]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 78,000.00 in total.",
+     "F2*: Unlisted service 1: 1 at NGN 78,000.00 each. The plan does not list it, so it is unknown whether it is covered.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 0.00.",
+     "F4: Document 1 matches the claim in everything that was found.",
+     "F5: Document 2 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has one service totaling NGN 78,000.00. [F1]",
+     "The plan does not list this service, so it is unknown whether it is covered; it is 1 at NGN 78,000.00 each. [F2]",
+     "Within the plan's prices, the insurer would pay NGN 0.00. [F3]",
+     "Document 1 matches the claim in everything that was found. [F4]",
+     "Document 2 matches the claim in everything that was found. [F5]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 35,000.00 in total.",
+     "F2*: This is an appeal. The earlier decision allowed NGN 9,000.00.",
+     "F3*: LABTEST: 2 at NGN 17,500.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 22,500.00.",
+     "F5: Document 1 matches the claim in everything that was found.",
+     "F6: Document 1 does not clearly show: date of service.",
+     "F7*: Document 2 differs from the claim: total.",
+     "F8: Document 2 does not clearly show: clinic.",
+     "F9: Document 3 matches the claim in everything that was found.",
+     "F10: Document 3 does not clearly show: date of service."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is an appeal of an earlier decision that allowed NGN 9,000.00, and the claim has 1 service totalling NGN 35,000.00. [F1,F2]",
+     "The service is LABTEST, 2 at NGN 17,500.00 each, and the plan covers it up to NGN 12,500.00 each. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 22,500.00. [F4]",
+     "Document 1 matches the claim in everything that was found, but it does not clearly show the date of service. [F5,F6]",
+     "Document 2 differs from the claim in total and does not clearly show the clinic. [F7,F8]",
+     "Document 3 matches the claim in everything that was found, but it does not clearly show the date of service. [F9,F10]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 33,000.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3: It was submitted 38 days after the service.",
+     "F4*: PHYSIO: 2 at NGN 16,500.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 19,800.00.",
+     "F6: Document 1 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is version 2, sent after a question from the insurer, and it lists 1 service for NGN 33,000.00 in total. [F1,F2]",
+     "The claim was submitted 38 days after the service. [F3]",
+     "For physiotherapy, the claim shows 2 units at NGN 16,500.00 each, and the plan covers it up to NGN 11,000.00 each. [F4]",
+     "Within the plan's prices, the insurer would pay NGN 19,800.00. [F5]",
+     "Document 1 matches the claim in everything that was found. [F6]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 80,600.00 in total.",
+     "F2: It was submitted 40 days after the service.",
+     "F3*: SCAN: 1 at NGN 80,600.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 55,800.00.",
+     "F5*: 1 strong hint still needs an answer from the reviewer.",
+     "F6*: Document 1 could not be read by the computer.",
+     "F7*: Document 2 differs from the claim: member number.",
+     "F8: Document 2 does not clearly show: clinic.",
+     "F9: Worth a closer look: there are many visits in a short time.",
+     "F10*: Worth a closer look: it may be one bill in parts."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Decart",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is for 1 service at NGN 80,600.00 in total, submitted 40 days after the service. [F1][F2] [F1,F2]",
+     "The plan covers the scan up to NGN 62,000.00 each, and within the plan's prices the insurer would pay NGN 55,800.00. [F3][F4] [F3,F4]",
+     "Document 1 could not be read by the computer. [F6] [F6]",
+     "Document 2 differs from the claim on member number and does not clearly show the clinic. [F7][F8] [F7,F8]",
+     "There are many visits in a short time, and it may be one bill split into parts. [F9][F10] [F9,F10]",
+     "One strong hint still needs an answer from the reviewer. [F5] [F5]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 838,000.00 in total.",
+     "F2: It was submitted 38 days after the service.",
+     "F3*: Unlisted service 1: 1 at NGN 28,000.00 each. The plan does not list it, so it is unknown whether it is covered.",
+     "F4*: CATARACT: 2 at NGN 405,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 486,000.00.",
+     "F6*: Only NGN 480,000.00 of the yearly limit is left, which is less than that.",
+     "F7*: The amount needs a second approval.",
+     "F8: Document 1 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services totaling NGN 838,000.00, submitted 38 days after the service. [F1,F2]",
+     "CATARACT is 2 services at NGN 405,000.00 each, and the plan covers it up to NGN 270,000.00 each. [F4]",
+     "An unlisted service 1 at NGN 28,000.00 is not listed in the plan, so it is unknown whether it is covered. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 486,000.00, but only NGN 480,000.00 of the yearly limit is left, which is less than that. [F5,F6]",
+     "The amount needs a second approval. [F7]",
+     "Document 1 matches the claim in everything that was found. [F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 618,000.00 in total.",
+     "F2*: Unlisted service 1: 1 at NGN 432,000.00 each. The plan does not list it, so it is unknown whether it is covered.",
+     "F3*: SCAN: 2 at NGN 93,000.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 111,600.00.",
+     "F5*: SCAN does not appear in any document that was read.",
+     "F6*: Document 1 differs from the claim: member number.",
+     "F7: Document 1 does not clearly show: clinic."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim lists 2 services totaling NGN 618,000.00 in total. [F1]",
+     "One service, an unlisted service at NGN 432,000.00, is not listed in the plan, so it is unknown whether it is covered. [F2]",
+     "SCAN is 2 services at NGN 93,000.00 each, and the plan covers it up to NGN 62,000.00 each. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 111,600.00. [F4]",
+     "SCAN does not appear in any document that was read. [F5]",
+     "Document 1 differs from the claim in the member number, and it does not clearly show the clinic. [F6,F7]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 111,900.00 in total.",
+     "F2*: This is an appeal. The earlier decision allowed NGN 9,000.00.",
+     "F3: It was submitted 46 days after the service.",
+     "F4*: SCAN: 1 at NGN 74,400.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F5*: LABTEST: 2 at NGN 18,750.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 78,300.00.",
+     "F7*: There is no document."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is an appeal of an earlier decision that allowed NGN 9,000.00 on a claim for 2 services totaling NGN 111,900.00. [F1,F2]",
+     "The claim was submitted 46 days after the service. [F3]",
+     "One SCAN was billed at NGN 74,400.00, and the plan covers it up to NGN 62,000.00. [F4]",
+     "Two LABTEST items were billed at NGN 18,750.00 each, and the plan covers each up to NGN 12,500.00. [F5]",
+     "Within the plan's prices, the insurer would pay NGN 78,300.00. [F6]",
+     "No document is on file for this claim. [F7]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 354,000.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3*: PHYSIO: 2 at NGN 12,100.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F4: CATARACT: 1 at NGN 243,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F5*: SCAN: 1 at NGN 86,800.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 294,300.00.",
+     "F7*: The amount needs a second approval.",
+     "F8*: There is no document.",
+     "F9: Worth a closer look: the amount is just below the second approval."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Contradiction",
+    "summary": [
+     "The claim lists 3 services totalling NGN 354,000.00, and this is version 2, sent after a question from the insurer. [F1,F2]",
+     "PHYSIO is 2 at NGN 12,100.00 each, against a plan limit of NGN 11,000.00 each, and CATARACT is 1 at NGN 243,000.00 each, against a plan limit of NGN 270,000.00 each. [F3,F4]",
+     "SCAN is 1 at NGN 86,800.00 each, against a plan limit of NGN 62,000.00 each. [F5]",
+     "Within the plan's prices, the insurer would pay NGN 294,300.00. [F6]",
+     "The amount needs a second approval and is just below the second approval amount. [F7,F9]",
+     "There is no document. [F8]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 132,000.00 in total.",
+     "F2: It was submitted 45 days after the service.",
+     "F3*: CONSULT: 2 at NGN 21,000.00 each. The plan covers it, up to NGN 15,000.00 each.",
+     "F4*: COSMETIC: 1 at NGN 90,000.00 each. The plan does not cover it: the service is excluded.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 27,000.00.",
+     "F6*: Document 1 differs from the claim: member number.",
+     "F7: Document 1 does not clearly show: clinic.",
+     "F8: Document 2 matches the claim in everything that was found.",
+     "F9*: Document 3 differs from the claim: member number.",
+     "F10: Document 3 does not clearly show: clinic."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim lists 2 services totaling NGN 132,000.00, submitted 45 days after the service. [F1,F2]",
+     "Two CONSULT services at NGN 21,000.00 each are covered by the plan up to NGN 15,000.00 each. [F3]",
+     "One COSMETIC service at NGN 90,000.00 is not covered because the service is excluded. [F4]",
+     "Within the plan's prices, the insurer would pay NGN 27,000.00. [F5]",
+     "Document 1 differs from the claim in the member number and does not clearly show the clinic. [F6,F7]",
+     "Document 2 matches the claim in everything that was found. [F8]",
+     "Document 3 differs from the claim in the member number and does not clearly show the clinic. [F9,F10]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 111,600.00 in total.",
+     "F2: SCAN: 2 at NGN 55,800.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 100,440.00.",
+     "F4*: There is no document."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim lists 1 service totaling NGN 111,600.00. [F1]",
+     "The service is a SCAN, 2 at NGN 55,800.00 each, and the plan covers it up to NGN 62,000.00 each. [F2]",
+     "Within the plan's prices, the insurer would pay NGN 100,440.00. [F3]",
+     "There is no document attached to the claim. [F4]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 49,400.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3*: PHYSIO: 1 at NGN 11,000.00 each. The plan does not cover it: the waiting period was not over.",
+     "F4*: LABTEST: 1 at NGN 15,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F5*: REFRACT: 2 at NGN 11,700.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 27,450.00.",
+     "F7*: LABTEST does not appear in any document that was read.",
+     "F8*: REFRACT does not appear in any document that was read.",
+     "F9*: Document 1 differs from the claim: member number.",
+     "F10: Document 1 does not clearly show: clinic.",
+     "F11: Worth a closer look: the amount is just below the second approval."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Wafer",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is version 2, sent after a question from the insurer, and has 3 services totalling NGN 49,400.00. [F1,F2]",
+     "The plan does not cover PHYSIO (1 at NGN 11,000.00 each) because the waiting period was not over. [F3]",
+     "The plan covers LABTEST (1 at NGN 15,000.00 each) only up to NGN 12,500.00 each, and REFRACT (2 at NGN 11,700.00 each) only up to NGN 9,000.00 each; within these prices the insurer would pay NGN 27,450.00. [F4,F5,F6]",
+     "LABTEST and REFRACT do not appear in any document that was read. [F7,F8]",
+     "Document 1 differs from the claim on the member number and does not clearly show the clinic. [F9,F10]",
+     "The amount is just below the second approval, worth a closer look. [F11]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 17,500.00 in total.",
+     "F2: It was submitted 34 days after the service.",
+     "F3*: LABTEST: 1 at NGN 17,500.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 11,250.00.",
+     "F5: Document 1 matches the claim in everything that was found.",
+     "F6: Document 2 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has one lab test service billed at NGN 17,500.00 in total. [F1,F3]",
+     "The plan covers this lab test only up to NGN 12,500.00 each, so the billed amount is higher than the plan's limit. [F3]",
+     "Within the plan's prices, the insurer would pay NGN 11,250.00. [F4]",
+     "The claim was submitted 34 days after the service. [F2]",
+     "Document 1 and Document 2 both match the claim in everything that was found. [F5,F6]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 31,900.00 in total.",
+     "F2*: CONSULT: 1 at NGN 16,500.00 each. The plan does not cover it: the waiting period was not over.",
+     "F3*: PHYSIO: 1 at NGN 15,400.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 9,900.00.",
+     "F5*: The automatic checks are not finished, so something may be missing here.",
+     "F6*: Document 1 differs from the claim: member number.",
+     "F7: Document 1 does not clearly show: clinic.",
+     "F8: Document 3 matches the claim in everything that was found.",
+     "F9: Worth a closer look: there are many visits in a short time."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services totalling NGN 31,900.00. [F1]",
+     "The consult of NGN 16,500.00 is not covered by the plan because the waiting period was not over. [F2]",
+     "The physiotherapy service of NGN 15,400.00 is covered up to NGN 11,000.00 each, and within the plan's prices the insurer would pay NGN 9,900.00. [F3,F4]",
+     "Document 1 differs from the claim in the member number and does not clearly show the clinic. [F6,F7]",
+     "Document 3 matches the claim in everything that was found. [F8]",
+     "The automatic checks are not finished, so something may be missing, and there are many visits in a short time that may need a closer look. [F5,F9]"
+    ],
+    "rejected": null
+   }
+  ]
+ },
+ "second": {
+  "report": {
+   "warning": "Made-up claims only. The checks prove sources and numbers, not good writing; a person must read the texts.",
+   "prompt": "summary-2",
+   "live": true,
+   "claims": 10,
+   "routes": {
+    "Light": "mistralai/mistral-5-nano",
+    "Normal": "anthropic/claude-haiku-5.5",
+    "Hard": "z-ai/glm-5.3"
+   },
+   "writtenByModel": 7,
+   "acceptedAtFirstTry": 7,
+   "firstAnswerProblems": {
+    "Contradiction": 1,
+    "Failed": 1,
+    "NotAsked": 1
+   },
+   "byRoute": {
+    "Normal": 5,
+    "Hard": 2
+   },
+   "providers": {
+    "Google": 5,
+    "Fireworks": 1,
+    "ModelRun": 1
+   },
+   "importantFactsMentionedByModel": 1,
+   "wordsPerSummary": {
+    "model": 56,
+    "builtIn": 57
+   },
+   "milliseconds": {
+    "middle": 1881,
+    "slowest20th": 4888
+   },
+   "calls": 13,
+   "usd": 0.00348708,
+   "usdPerSummary": 0.000498
+  },
+  "texts": [
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 357,600.00 in total.",
+     "F2: This is version 2, sent after a question from the insurer.",
+     "F3*: XRAY: 1 at NGN 33,600.00 each. The plan covers it, up to NGN 28,000.00 each.",
+     "F4*: CATARACT: 1 at NGN 324,000.00 each. The plan covers it, up to NGN 270,000.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 268,200.00.",
+     "F6*: The amount needs a second approval.",
+     "F7: Document 1 matches the claim in everything that was found.",
+     "F8: Document 1 does not clearly show: date of service.",
+     "F9*: Document 2 differs from the claim: member number.",
+     "F10: Document 2 does not clearly show: clinic.",
+     "F11: Document 3 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": null,
+    "provider": null,
+    "whyBuiltIn": "Contradiction",
+    "firstAnswer": "Contradiction",
+    "summary": [
+     "(added) The claim has 2 services for NGN 357,600.00 in total. [F1]",
+     "(added) Document 2 differs from the claim: member number. [F9]",
+     "(added) XRAY: 1 at NGN 33,600.00 each. The plan covers it, up to NGN 28,000.00 each. [F3]",
+     "(added) CATARACT: 1 at NGN 324,000.00 each. The plan covers it, up to NGN 270,000.00 each. [F4]",
+     "(added) Within the plan's prices, the insurer would pay NGN 268,200.00. [F5]",
+     "(added) The amount needs a second approval. [F6]"
+    ],
+    "rejected": [
+     "{\"sentences\":[{\"text\":\"Claim: 2 services, NGN 357,600.00 total, version 2 after an insurer question.\",\"facts\":[\"F1\",\"F2\"]},{\"text\":\"XRAY NGN 33,600.00 exceeds NGN 28,000.00 plan cover; CATARACT NGN 324,000.00 exceeds NGN 270,000.00.\",\"facts\":[\"F3\",\"F4\"]},{\"text\":\"Document 1 unclear on date of service; Document 2 differs in member number and unclear on clinic.\",\"facts\":[\"F8\",\"F9\",\"F10\"]},{\"text\":\"Needs second approval; insurer would pay NGN 268,200.00 within plan prices.\",\"facts\":[\"F5\",\"F6\"]}]}",
+     null,
+     null
+    ]
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 40,000.00 in total.",
+     "F2*: LABTEST: 2 at NGN 20,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 22,500.00.",
+     "F4: Document 1 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is for one service totaling NGN 40,000.00. [F1]",
+     "The lab test is billed at NGN 20,000.00 each for 2 units, but the plan covers up to NGN 12,500.00 each. [F2]",
+     "Within the plan's prices, the insurer would pay NGN 22,500.00. [F3]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 9,900.00 in total.",
+     "F2*: REFRACT: 1 at NGN 9,900.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 8,100.00.",
+     "F4*: Document 1 differs from the claim: total.",
+     "F5: Document 1 does not clearly show: clinic."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is for one service, REFRACT, totaling NGN 9,900.00. [F1,F2]",
+     "Document 1 has a different total from the claim. [F4]",
+     "Document 1 does not clearly show the clinic. [F5]",
+     "The plan covers up to NGN 9,000.00 each, so the insurer would pay NGN 8,100.00. [F2,F3]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 9,900.00 in total.",
+     "F2: It was submitted 36 days after the service.",
+     "F3: PHYSIO: 1 at NGN 9,900.00 each. The plan covers it, up to NGN 11,000.00 each.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 8,910.00.",
+     "F5*: 1 strong hint still needs an answer from the reviewer.",
+     "F6*: Document 1 could not be read by the computer.",
+     "F7: Document 2 matches the claim in everything that was found.",
+     "F8*: Worth a closer look: it looks like the same bill twice.",
+     "F9*: Worth a closer look: it may be one bill in parts."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "Fireworks",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 1 PHYSIO service totalling NGN 9,900.00, covered up to NGN 11,000.00 each. [F1,F3]",
+     "It was submitted 36 days after the service. [F2]",
+     "Document 1 could not be read by the computer. [F6]",
+     "It looks like the same bill twice, or possibly one bill in parts; both need a closer look. [F8,F9]",
+     "One strong hint still needs an answer from the reviewer. [F5]",
+     "Within the plan's prices, the insurer would pay NGN 8,910.00. [F4]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 183,600.00 in total.",
+     "F2: SCAN: 2 at NGN 55,800.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F3*: COSMETIC: 1 at NGN 72,000.00 each. The plan does not cover it: the service is excluded.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 100,440.00.",
+     "F5*: 1 strong hint still needs an answer from the reviewer.",
+     "F6: Document 1 matches the claim in everything that was found.",
+     "F7: Document 2 matches the claim in everything that was found.",
+     "F8: Document 2 does not clearly show: date of service.",
+     "F9*: Worth a closer look: it may be one bill in parts."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim has 2 services totaling NGN 183,600.00. [F1]",
+     "Scan services cost NGN 55,800.00 each, within the plan's NGN 62,000.00 limit, but cosmetic service of NGN 72,000.00 is excluded by the plan. [F2,F3]",
+     "Document 2 does not clearly show the date of service, and there is 1 strong hint that may be one bill in parts, needing reviewer answer. [F8,F9,F5]",
+     "The insurer would pay NGN 100,440.00. [F4]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 3 services for NGN 72,500.00 in total.",
+     "F2: It was submitted 37 days after the service.",
+     "F3*: CONSULT: 1 at NGN 24,000.00 each. The plan covers it, up to NGN 15,000.00 each.",
+     "F4*: LABTEST: 2 at NGN 18,750.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F5*: PHYSIO: 1 at NGN 11,000.00 each. The plan does not cover it: the waiting period was not over.",
+     "F6*: Within the plan's prices, the insurer would pay NGN 36,000.00.",
+     "F7: Document 1 matches the claim in everything that was found.",
+     "F8*: Document 2 differs from the claim: member number.",
+     "F9: Document 2 does not clearly show: clinic."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "Claim: 3 services, NGN 72,500.00 total, submitted 37 days after service. [F1,F2]",
+     "Consultation (NGN 24,000.00) and lab tests (NGN 18,750.00 each) exceed plan price limits. [F3,F4]",
+     "Physiotherapy (NGN 11,000.00) is not covered: waiting period not over. [F5]",
+     "Document 2 differs in member number and does not clearly show the clinic. [F8,F9]",
+     "Insurer would pay NGN 36,000.00 within plan prices. [F6]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 27,500.00 in total.",
+     "F2*: This is an appeal. The earlier decision allowed NGN 9,000.00.",
+     "F3: It was submitted 31 days after the service.",
+     "F4*: LABTEST: 2 at NGN 13,750.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 22,500.00.",
+     "F6*: There is no document.",
+     "F7*: 1 strong hint still needs an answer from the reviewer.",
+     "F8*: Worth a closer look: it may be one bill in parts."
+    ],
+    "route": "Hard",
+    "model": "z-ai/glm-5.3",
+    "provider": "ModelRun",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "This is an appeal of a claim for 1 service totalling NGN 27,500.00; the earlier decision allowed NGN 9,000.00. [F1,F2]",
+     "The claim was submitted 31 days after the service, and there is no document. [F3,F6]",
+     "LABTEST covers 2 items at NGN 13,750.00 each, above the plan limit of NGN 12,500.00 each. [F4]",
+     "One strong hint still needs an answer from the reviewer, and it may be one bill submitted in parts. [F7,F8]",
+     "Within the plan's prices, the insurer would pay NGN 22,500.00. [F5]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 1 service for NGN 28,800.00 in total.",
+     "F2*: REFRACT: 2 at NGN 14,400.00 each. The plan covers it, up to NGN 9,000.00 each.",
+     "F3*: Within the plan's prices, the insurer would pay NGN 16,200.00.",
+     "F4*: There is no document."
+    ],
+    "route": "Normal",
+    "model": "anthropic/claude-haiku-5.5",
+    "provider": "Google",
+    "whyBuiltIn": null,
+    "firstAnswer": "Accepted",
+    "summary": [
+     "The claim is for 1 service totaling NGN 28,800.00. [F1]",
+     "REFRACT was billed at 2 units of NGN 14,400.00 each, and the plan covers it up to NGN 9,000.00 each. [F2]",
+     "No document is attached to the claim. [F4]",
+     "The insurer would pay NGN 16,200.00 within the plan's prices. [F3]"
+    ],
+    "rejected": null
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 95,250.00 in total.",
+     "F2*: XRAY: 2 at NGN 42,000.00 each. The plan covers it, up to NGN 28,000.00 each.",
+     "F3*: Unlisted service 1: 1 at NGN 11,250.00 each. The plan does not list it, so it is unknown whether it is covered.",
+     "F4*: Within the plan's prices, the insurer would pay NGN 50,400.00, not counting services that the plan does not list.",
+     "F5*: 1 strong hint still needs an answer from the reviewer.",
+     "F6: Document 1 matches the claim in everything that was found.",
+     "F7*: Worth a closer look: it looks like the same bill twice.",
+     "F8: Worth a closer look: another claim is similar."
+    ],
+    "route": "Normal",
+    "model": null,
+    "provider": null,
+    "whyBuiltIn": "Contradiction",
+    "firstAnswer": "Failed",
+    "summary": [
+     "(added) The claim has 2 services for NGN 95,250.00 in total. [F1]",
+     "(added) 1 strong hint still needs an answer from the reviewer. [F5]",
+     "(added) Worth a closer look: it looks like the same bill twice. [F7]",
+     "(added) XRAY: 2 at NGN 42,000.00 each. The plan covers it, up to NGN 28,000.00 each. [F2]",
+     "(added) Unlisted service 1: 1 at NGN 11,250.00 each. The plan does not list it, so it is unknown whether it is covered. [F3]",
+     "(added) Within the plan's prices, the insurer would pay NGN 50,400.00, not counting services that the plan does not list. [F4]"
+    ],
+    "rejected": [
+     null,
+     null,
+     "{\"sentences\":[{\"text\":\"Claim has 2 services totaling NGN 95,250.00.\",\"facts\":[\"F1\"]},{\"text\":\"XRAY: 2 at NGN 42,000.00 each; plan covers up to NGN 28,000.00 each.\",\"facts\":[\"F2\"]},{\"text\":\"Unlisted service 1 costs NGN 11,250.00 and is not listed, so coverage is unknown.\",\"facts\":[\"F3\"]},{\"text\":\"Possible duplicate bill, a similar claim, and 1 strong hint need a reviewer answer.\",\"facts\":[\"F5\",\"F7\",\"F8\"]},{\"text\":\"Insurer would pay NGN 50,400.00, not counting unlisted services.\",\"facts\":[\"F4\"]}]}"
+    ]
+   },
+   {
+    "facts": [
+     "F1*: The claim has 2 services for NGN 164,000.00 in total.",
+     "F2: It was submitted 31 days after the service.",
+     "F3: SCAN: 2 at NGN 62,000.00 each. The plan covers it, up to NGN 62,000.00 each.",
+     "F4*: LABTEST: 2 at NGN 20,000.00 each. The plan covers it, up to NGN 12,500.00 each.",
+     "F5*: Within the plan's prices, the insurer would pay NGN 134,100.00.",
+     "F6: Document 1 matches the claim in everything that was found.",
+     "F7: Document 1 does not clearly show: date of service.",
+     "F8*: Document 2 could not be read by the computer.",
+     "F9: Document 3 matches the claim in everything that was found."
+    ],
+    "route": "Normal",
+    "model": null,
+    "provider": null,
+    "whyBuiltIn": "Limit",
+    "firstAnswer": "NotAsked",
+    "summary": [
+     "(added) The claim has 2 services for NGN 164,000.00 in total. [F1]",
+     "(added) Document 2 could not be read by the computer. [F8]",
+     "(added) LABTEST: 2 at NGN 20,000.00 each. The plan covers it, up to NGN 12,500.00 each. [F4]",
+     "(added) Within the plan's prices, the insurer would pay NGN 134,100.00. [F5]"
+    ],
+    "rejected": []
+   }
+  ]
+ }
+}

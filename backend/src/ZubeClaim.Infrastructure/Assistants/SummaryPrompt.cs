@@ -36,7 +36,7 @@ public static class SummaryPrompt
     public static ModelRequest Ask(IReadOnlyList<Fact> facts, ModelRoute route, string? earlierProblem = null) => new(route, Instructions,
         "Facts:\n" + string.Join('\n', facts.Select(f => $"{f.Id}: {f.Text}"))
             + (earlierProblem is null ? string.Empty : $"\n\nYour last answer was not accepted ({earlierProblem}). Follow every rule exactly."),
-        "claim_summary", Schema, route is ModelRoute.Hard ? 2_500 : 1_200);
+        "claim_summary", Schema, 2_500); // most of it is for thinking; 1,200 cut off four of thirteen answers in the live test
 
     /// <summary>Null when the answer does not have the agreed form.</summary>
     public static IReadOnlyList<SummarySentence>? Read(string answer)
