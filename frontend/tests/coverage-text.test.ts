@@ -5,6 +5,7 @@ import { explain, naira } from "../lib/coverage-text.ts";
 test("money is shown exactly, without becoming a number", () => {
   assert.equal(naira("1500.00"), "NGN 1,500.00");
   assert.equal(naira("0.05"), "NGN 0.05");
+  assert.equal(naira("-13500.00"), "-NGN 13,500.00");
   assert.equal(naira("999"), "NGN 999.00");
   assert.equal(naira("9999999999999.99"), "NGN 9,999,999,999,999.99");
   assert.equal(naira("90071992547409.93"), "NGN 90,071,992,547,409.93"); // larger than JavaScript numbers can hold exactly

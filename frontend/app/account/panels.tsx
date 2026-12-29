@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
-import { rolesFor, send, type InsuredMember, type Me, type Organization, type Staff } from "../../lib/api-client";
+import { get, rolesFor, send, type InsuredMember, type Me, type Organization, type Staff } from "../../lib/api-client";
 import { words } from "./account";
 
 export function StaffPanel({ organization }: { organization: NonNullable<Me["organization"]> }) {
@@ -93,6 +93,21 @@ export function InsuredMembers() {
       <h2>Insured members</h2>
       <State items={items} problem={problem} />
       {items && <ul>{items.map((m) => <li key={m.id}>{m.memberNumber}, {m.displayName}</li>)}</ul>}
+    </div>
+  );
+}
+
+export function SecondApproval() {
+  const [amount, setAmount] = useState<string | null>(null);
+  const load = useCallback(() => { get<{ amount: string }>("/insurer-settings/second-approval").then((s) => setAmount(s.amount), () => setAmount(null)); }, []);
+  useEffect(load, [load]);
+  if (amount === null) return null;
+  return (
+    <div className="panel">
+      <h2>Large claims</h2>
+      <Form button="Save" onSend={async (values) => { await send("POST", "/insurer-settings/second-approval", values); load(); return "Saved. It applies to new decisions."; }}>
+        <Field key={amount} label="Two reviewers are needed when we would pay more than (naira)" name="amount" inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" defaultValue={amount} />
+      </Form>
     </div>
   );
 }

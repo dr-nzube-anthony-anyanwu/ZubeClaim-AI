@@ -11,6 +11,11 @@ export const stateText: Record<ClaimState, string> = {
   Denied: "Not approved",
   AppealPending: "Appealed, waiting for another reviewer",
   Cancelled: "Cancelled",
+  AwaitingSecondApproval: "Large amount, waiting for a second reviewer",
+  SettlementPending: "Payment on its way",
+  SettlementFailed: "Payment did not succeed yet",
+  Settled: "Paid (simulated)",
+  Reversed: "Payment reversed (simulated)",
 };
 
 export const reasonText: Record<DecisionReason, string> = {
@@ -35,17 +40,19 @@ export const findingText: Record<Eligibility["reason"], string> = {
   WaitingPeriod: "Waiting period",
 };
 
-export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release";
+export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release" | "accept" | "confirm";
 
 /** Which buttons to show. This is only a convenience: the API and the database decide what is really allowed. */
-export function actionsFor(role: string, state: ClaimState, isMine: boolean): ClaimAction[] {
+export function actionsFor(role: string, state: ClaimState, isMine: boolean, isAccepted = false, decidedByMe = false): ClaimAction[] {
   if (role === "ProviderAdmin" || role === "ProviderClerk") {
     if (state === "Draft") return ["edit", "submit", "cancel"];
     if (state === "NeedsInformation") return ["edit", "submit"];
-    return state === "Denied" || state === "PartiallyApproved" ? ["appeal"] : [];
+    if (state === "PartiallyApproved") return isAccepted ? [] : ["accept", "appeal"];
+    return state === "Denied" ? ["appeal"] : [];
   }
   if (role === "ClaimsReviewer") {
     if (state === "Submitted" || state === "Resubmitted" || state === "AppealPending") return ["take"];
+    if (state === "AwaitingSecondApproval") return decidedByMe ? [] : ["confirm"];
     if (state === "UnderReview") return isMine ? ["ask", "decide", "release"] : ["take"];
   }
   return role === "InsurerAdmin" && state === "UnderReview" ? ["release"] : [];

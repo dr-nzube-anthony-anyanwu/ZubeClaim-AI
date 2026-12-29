@@ -87,6 +87,26 @@ public sealed class DocumentTests
     }
 
     [Fact]
+    public async Task Waiting_too_long_behind_someone_else_answers_busy_and_changes_nothing()
+    {
+        await using var factory = new ApiFactory { RealDatabase = true };
+        using var desk = await ClaimDesk.OpenAsync(factory);
+        var id = await desk.DraftAsync();
+        await using var database = World.SetupDatabase();
+        await using (await database.Database.BeginTransactionAsync(Cancel))
+        {
+            await database.Database.ExecuteSqlAsync($"SELECT 1 FROM app.claims WHERE id = {id} FOR UPDATE", Cancel);
+            using var busy = await ClaimDesk.UploadAsync(desk.Clerk, id, ClaimDesk.Pdf);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.StatusCode);
+            Assert.Contains("The system is busy", await busy.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+        }
+
+        Assert.Empty(Directory.GetFiles(factory.DocumentsDirectory));
+        using var later = await ClaimDesk.UploadAsync(desk.Clerk, id, ClaimDesk.Pdf);
+        Assert.Equal(HttpStatusCode.Created, later.StatusCode);
+    }
+
+    [Fact]
     public async Task Disguised_empty_oversized_and_too_many_files_are_refused()
     {
         await using var factory = new ApiFactory { RealDatabase = true };

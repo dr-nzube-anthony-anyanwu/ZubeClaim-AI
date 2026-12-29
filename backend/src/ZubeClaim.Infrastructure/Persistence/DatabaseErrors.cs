@@ -23,4 +23,18 @@ public static class DatabaseErrors
         {
             SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation or PublishedIsFinal or ClaimIsLocked
         };
+
+    /// <summary>True when the database was unreachable or too busy, so the same request may work a moment later.</summary>
+    public static bool IsBusy(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is NpgsqlException { IsTransient: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

@@ -46,6 +46,7 @@ public sealed partial class GlobalExceptionHandler(
             ClaimConflictException => StatusCodes.Status409Conflict,
             _ when DatabaseErrors.IsOverLimit(exception) => StatusCodes.Status422UnprocessableEntity,
             _ when DatabaseErrors.IsConflict(exception) => StatusCodes.Status409Conflict,
+            _ when DatabaseErrors.IsBusy(exception) => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
         };
 
@@ -68,6 +69,7 @@ public sealed partial class GlobalExceptionHandler(
     {
         DomainRuleException or ClaimConflictException => exception.Message,
         _ when DatabaseErrors.IsOverLimit(exception) => "This is more than what is left of the member's yearly limit.",
+        _ when DatabaseErrors.IsBusy(exception) => "The system is busy. Reload the page to see the current state, then try again.",
         _ => null,
     };
 

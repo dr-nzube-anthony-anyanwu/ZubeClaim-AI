@@ -80,7 +80,7 @@ function nonceFrom(answer: Answer): string {
   return nonce;
 }
 
-for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/missing-page", 404]] as const) {
+for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/payments", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/missing-page", 404]] as const) {
   test(`${path} has the security headers and marks every script with the nonce`, async () => {
     const answer = await visit(path);
     const nonce = nonceFrom(answer);

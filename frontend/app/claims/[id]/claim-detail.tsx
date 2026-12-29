@@ -27,7 +27,7 @@ export function ClaimDetail({ id }: { id: string }) {
   if (problem) return <p role="alert">{problem} <Link href="/claims">All claims</Link></p>;
   if (!claim || role === null) return <p role="status">Loading</p>;
 
-  const actions = actionsFor(role, claim.state, claim.isMine);
+  const actions = actionsFor(role, claim.state, claim.isMine, claim.isAccepted, claim.decisions[claim.decisions.length - 1]?.byMe);
   const current = claim.revisions[claim.revisions.length - 1];
   const question = claim.state === "NeedsInformation" ? claim.history.findLast((e) => e.state === "NeedsInformation")?.note : null;
   // After a question the next revision does not exist until the clinic changes something.
@@ -60,6 +60,12 @@ export function ClaimDetail({ id }: { id: string }) {
         </div>
       )}
       {actions.includes("decide") && current && <DecisionForm claim={claim} revision={current} onDone={load} />}
+      {actions.includes("confirm") && (
+        <div className="panel"><h2>Second approval</h2>
+          <p>The insurer would pay a large amount, so two reviewers must agree. The clinic does not see the decision yet.</p>
+          <Form button="I agree" onSend={() => step("confirm", { agreed: true, note: null })}><span /></Form>
+          <Form button="Send it back" onSend={({ note }) => step("confirm", { agreed: false, note })}><Area label="What should be looked at again?" name="note" /></Form></div>
+      )}
       {actions.includes("ask") && (
         <div className="panel"><h2>Ask the clinic</h2>
           <Form button="Send question" onSend={({ message }) => step("ask", { message })}><Area label="What do you need?" name="message" /></Form></div>
@@ -70,7 +76,18 @@ export function ClaimDetail({ id }: { id: string }) {
           <h2>Decision {d.round}: {stateText[d.outcome]}</h2>
           <p>{reasonText[d.reason]}{d.note && `. ${d.note}`}</p>
           <p>Claimed {naira(d.submitted)}, allowed {naira(d.allowed)}: insurer pays {naira(d.insurerPays)}, member pays {naira(d.memberPays)}.</p>
+          {d.needsSecondApproval && <p>Second reviewer: {d.secondReviewerAgreed === null ? "not answered yet" : d.secondReviewerAgreed ? "agreed" : `sent it back. ${d.secondReviewerNote}`}</p>}
         </div>))}
+      {claim.payments.map((p) => (
+        <div className="panel" key={p.reference}>
+          <h2>{p.isReversal ? "Payment taken back" : "Paid"} (simulated)</h2>
+          <p>{naira(p.amount)}, reference {p.reference}, {new Date(p.completedAt).toLocaleString()}. No real money moved.</p>
+        </div>))}
+      {actions.includes("accept") && (
+        <div className="panel"><h2>Accept this decision</h2>
+          <Form button="Accept" onSend={async () => { if (window.confirm("Accept this amount? You can no longer appeal.")) await step("accept"); }}>
+            <p>The insurer can then pay. If you do nothing, it can pay after 14 days.</p></Form></div>
+      )}
       {actions.includes("appeal") && (
         <div className="panel"><h2>Ask for a second look</h2>
           <Form button="Appeal" onSend={({ message }) => step("appeal", { message })}>

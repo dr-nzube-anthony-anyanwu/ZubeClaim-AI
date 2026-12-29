@@ -20,18 +20,25 @@ export interface Eligibility {
   checkId: string; reason: "None" | "NotConfirmed" | "NoContractOnDate" | "NotEnrolledOnDate" | "PlanNotEffective" | "ServiceNotListed" | "ServiceNotCovered" | "WaitingPeriod";
 }
 
-export type ClaimState = "Draft" | "Submitted" | "UnderReview" | "NeedsInformation" | "Resubmitted" | "Approved" | "PartiallyApproved" | "Denied" | "AppealPending" | "Cancelled";
+export type ClaimState = "Draft" | "Submitted" | "UnderReview" | "NeedsInformation" | "Resubmitted" | "Approved" | "PartiallyApproved" | "Denied" | "AppealPending" | "Cancelled" | "AwaitingSecondApproval" | "SettlementPending" | "SettlementFailed" | "Settled" | "Reversed";
 export type DecisionReason = "MeetsPlan" | "PriceAbovePlan" | "ServiceNotCovered" | "NotEnrolled" | "MissingEvidence" | "PossibleDuplicate" | "LimitReached" | "Other";
 export interface ClaimSummary { id: string; partner: string; memberNumber: string; serviceDate: string; state: ClaimState; total: string; isMine: boolean; createdAt: string }
 export interface ClaimLine { id: string; serviceCode: string; description: string; quantity: number; unitPrice: string; amount: string; finding: Eligibility["reason"] | null; most: string | null }
 export interface ClaimRevision { number: number; note: string | null; total: string; submittedAt: string | null; lines: ClaimLine[] }
 export interface ClaimDocument { id: string; revision: number; fileName: string; size: number; scan: "Waiting" | "Clean" | "Infected"; canRemove: boolean }
-export interface ClaimDecision { round: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; decidedAt: string }
+export interface ClaimDecision { round: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; decidedAt: string; needsSecondApproval: boolean; secondReviewerAgreed: boolean | null; secondReviewerNote: string | null; byMe: boolean }
+export interface ClaimPayment { isReversal: boolean; amount: string; reference: string; completedAt: string }
 export interface Claim {
   id: string; partner: string; memberNumber: string; planName: string; serviceDate: string; state: ClaimState; version: number; isMine: boolean;
   limitLeft: string | null; revisions: ClaimRevision[]; documents: ClaimDocument[]; decisions: ClaimDecision[];
   history: { state: ClaimState; revision: number; note: string | null; byUs: boolean; at: string }[];
+  isAccepted: boolean; payments: ClaimPayment[];
 }
+export type SettlementState = "Prepared" | "Sending" | "Paid" | "Failed" | "Cancelled";
+export interface Payable { claimId: string; clinic: string; memberNumber: string; state: ClaimState; amount: string }
+export interface Settlement { id: string; claimId: string; clinic: string; memberNumber: string; kind: "Payment" | "Reversal"; reversesId: string | null; amount: string; state: SettlementState; reason: string | null; reference: string | null; preparedByMe: boolean; preparedAt: string; completedAt: string | null }
+export interface Ledger { claimsCost: string; simulatedBank: string; total: string; entries: { settlementId: string; account: "ClaimsCost" | "SimulatedBank"; amount: string; at: string }[] }
+export interface Reconciliation { matched: number; differences: { settlementId: string; kind: "PaidButNotRecorded" | "RecordedButUnknownToService" | "AmountDiffers" | "UnknownToUs"; ours: string | null; theirs: string | null }[] }
 export interface ClaimNotice { id: string; claimId: string; state: ClaimState; createdAt: string; isRead: boolean }
 
 export const rolesFor: Record<OrganizationType, Role[]> = {

@@ -8,6 +8,9 @@ UnderReview -> Approved | PartiallyApproved | Denied.
 Denied/PartiallyApproved -> AppealPending -> UnderReview (new decision revision).
 Approved/PartiallyApproved -> SettlementPending -> Settled (simulated).
 SettlementPending -> SettlementFailed -> SettlementPending (authorized retry).
+UnderReview -> AwaitingSecondApproval -> Approved | PartiallyApproved, or back to UnderReview (large amounts, ADR-022).
+SettlementPending or SettlementFailed -> Approved | PartiallyApproved (preparation cancelled).
+Settled -> Reversed (authorized reversal, ADR-023).
 Draft -> Cancelled; other cancellation/reversal is a separately authorized compensating event, not deletion.
 Only insurer review staff may record decisions; required reason codes and notes. Each transition stores actor, UTC time, from/to, version, reason and correlation id. Validate expected revision for concurrency; reject invalid transitions with 409. Claim content immutable after submission, amendments create revisions. An appeal does not erase history.
 ## Deterministic rules

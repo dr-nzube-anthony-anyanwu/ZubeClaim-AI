@@ -81,19 +81,29 @@ async Task SeedAsync(string outbox)
     await database.SaveChangesAsync();
     await SeedCoverageAsync(now);
 
-    // Two reviewers, because an appeal must be decided by a different one.
+    // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
+    await InvitePairAsync(StaffRole.ClaimsReviewer, "reviewer", outbox, now);
+    await InvitePairAsync(StaffRole.SettlementOfficer, "officer", outbox, now);
+}
+
+async Task InvitePairAsync(StaffRole role, string name, string outbox, DateTimeOffset now)
+{
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
-    if (!await database.StaffMemberships.AnyAsync(m => m.OrganizationId == insurer.Id && m.Role == StaffRole.ClaimsReviewer))
+    var delivery = new FileInvitationDelivery(Options.Create(new InvitationOptions { OutboxDirectory = outbox }));
+    foreach (var email in new[] { $"{name}-one@health-plan.example", $"{name}-two@health-plan.example" })
     {
-        foreach (var email in new[] { "reviewer-one@health-plan.example", "reviewer-two@health-plan.example" })
+        var address = email.ToUpperInvariant();
+        if (await database.Users.AnyAsync(u => u.NormalizedEmail == address))
         {
-            var (token, hash) = InvitationTokens.Create();
-            var invitation = Invitation.Create(insurer, email.ToUpperInvariant(), StaffRole.ClaimsReviewer, hash, null, now);
-            database.Invitations.Add(invitation);
-            await database.SaveChangesAsync();
-            await delivery.DeliverAsync(invitation.Id, email, insurer.DisplayName, token, CancellationToken.None);
-            Console.WriteLine($"Invitation written for {email}");
+            continue; // this person already has an account
         }
+
+        var (token, hash) = InvitationTokens.Create();
+        var invitation = Invitation.Create(insurer, address, role, hash, null, now);
+        database.Invitations.Add(invitation);
+        await database.SaveChangesAsync();
+        await delivery.DeliverAsync(invitation.Id, email, insurer.DisplayName, token, CancellationToken.None);
+        Console.WriteLine($"Invitation written for {email}");
     }
 }
 

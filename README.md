@@ -2,7 +2,7 @@
 Smarter claims. Faster decisions. Better healthcare.
 ZubeVision Technologies Ltd | Dr. Anthony Anyanwu
 ## What works today
-Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, appeals and yearly limits. **There are no payments or AI yet.** See PHASE-STATUS.md.
+Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, second approval of large amounts, appeals and yearly limits. Approved claims are paid with **pretend money only**, with two officers, a ledger, reversals and a comparison with the payment service. **There is no AI yet.** See PHASE-STATUS.md.
 
 ## Run it
 First-time setup of the computer: docs/22-LOCAL-SETUP.md. Then, from `~/projects/ZubeClaim-AI` in Ubuntu:

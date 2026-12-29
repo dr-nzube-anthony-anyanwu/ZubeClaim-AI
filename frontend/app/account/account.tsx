@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
 import { ApiError, get, send, type Me } from "../../lib/api-client";
-import { InsuredMembers, Organizations, StaffPanel } from "./panels";
+import { InsuredMembers, Organizations, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
 export function Account() {
@@ -49,7 +49,8 @@ export function Account() {
         <button type="button" className="quiet" onClick={() => signOut("/auth/sign-out-everywhere")}>Sign out on all devices</button>
       </div>
       {me.organization && me.organization.type !== "Platform" && !me.mustSetUpTwoSteps && (
-        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link>{" · "}<Link href="/claims">Claims</Link></p>
+        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link>{" · "}<Link href="/claims">Claims</Link>
+          {["SettlementOfficer", "InsurerAdmin", "Auditor"].includes(me.organization.role) && <>{" · "}<Link href="/payments">Payments</Link></>}</p>
       )}
       {!me.twoStepsEnabled && <TwoSteps required={me.mustSetUpTwoSteps} onDone={load} />}
       {me.organization && !me.mustSetUpTwoSteps && (
@@ -57,6 +58,7 @@ export function Account() {
           {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} />}
           {me.organization.type === "Platform" && <Organizations />}
           {me.organization.type === "Insurer" && <InsuredMembers />}
+          {me.organization.role === "InsurerAdmin" && <SecondApproval />}
         </div>
       )}
       <div className="panel">

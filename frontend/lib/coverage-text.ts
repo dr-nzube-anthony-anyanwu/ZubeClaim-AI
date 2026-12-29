@@ -13,8 +13,9 @@ const reasons: Record<Eligibility["reason"], string> = {
 
 /** Formats without converting to a number, so no kobo can be lost. */
 export function naira(amount: string): string {
-  const [whole, kobo = "00"] = amount.split(".");
-  return `NGN ${whole.replace(/\B(?=(\d{3})+$)/g, ",")}.${kobo.padEnd(2, "0")}`;
+  const negative = amount.startsWith("-");
+  const [whole, kobo = "00"] = amount.replace("-", "").split(".");
+  return `${negative ? "-" : ""}NGN ${whole.replace(/\B(?=(\d{3})+$)/g, ",")}.${kobo.padEnd(2, "0")}`;
 }
 
 /** Only a clear "Covered" is ever shown as covered. */

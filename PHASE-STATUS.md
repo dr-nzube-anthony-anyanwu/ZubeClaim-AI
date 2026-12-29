@@ -73,3 +73,4 @@ Next: the owner authorizes Phase 05 planning.
 
 ## Phase 05 log
 - 29 December 2026: owner approved the plan and authorized implementation, with these decisions: two reviewers when the insurer would pay more than NGN 250,000, adjustable; two different settlement officers for every payment and every reversal; a partly approved claim is payable when the clinic accepts it or after 14 days without an appeal; no appeal after payment starts.
+- 29 December 2026: backend, pages, demo officers and documents built. Two weaknesses found and fixed on the way: earlier reviewers could block an appeal decision, and long waits behind other people ended in an unexpected error.

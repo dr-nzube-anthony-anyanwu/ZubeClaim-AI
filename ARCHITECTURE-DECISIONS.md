@@ -22,6 +22,8 @@
 | 019 | Follows the plan approved 28 December 2026 | Eligibility through one narrow database function; guarded sign-in reset | Clinics cannot browse members; some people cannot be reset by their administrator |
 | 020 | Follows the plan approved 28 December 2026 | Claims: fixed steps, fixed versions, limits kept by the database | Safe with many people at once; every rule exists twice |
 | 021 | Follows the plan approved 28 December 2026 | Documents: recognized by content, scanned, encrypted, download only | Uploads wait while the scanner is off |
+| 022 | Follows the plan approved 29 December 2026 | Second approval for large amounts | Slower for large claims; no single reviewer can approve them |
+| 023 | Follows the plan approved 29 December 2026 | Simulated payments, double-entry ledger, reconciliation | Every payment needs two officers; mistakes are reversed, never edited |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -176,6 +178,26 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Scanner:** ClamAV 1.5.5, in its own container and network, without access to the database. It is free software under the GPL, runs as a separate program and is not part of our code.
 - **Limits:** scanning cannot find every threat. Page limits and safe reading of file contents come with document reading in Phase 07.
 - **Alternatives:** online scanning services (would send medical files to others); no scanning (unsafe).
+
+## ADR-022: Second approval
+- **Decision:** when the insurer would pay more than a set amount, a second reviewer must agree. The amount starts at NGN 250,000 and the insurer's administrator can change it. Exactly that amount still needs one reviewer.
+- **Fixed at decision time:** each decision stores whether it needs a second approval. A later change of the amount does not affect it.
+- **Hidden until agreed:** the clinic sees the claim as under review. The insurer's part of the yearly limit is set aside from the first decision.
+- **Disagreement:** a written reason is required and the claim returns to review. The earlier decision stays in the history.
+- **Appeals:** both earlier reviewers are excluded, so an appeal of a large claim that is large again needs four reviewers in total.
+- **Solves:** TR-30. **Limit:** two reviewers working together dishonestly are not stopped, only recorded.
+
+## ADR-023: Simulated payments, ledger and reconciliation
+- **Pretend only:** the only payment service is our own simulation. References start with `SIMULATED-`. A test fails if another payment service is added.
+- **Two officers:** one prepares, another authorizes. This also applies to reversals. Anyone who reviewed the claim, or is the insured member, is excluded, even after changing role.
+- **When payable:** approved claims at once; partly approved ones when the clinic accepts, or after 14 days without an appeal. An accepted or paid claim cannot be appealed.
+- **Paid once:** we save "sending" before calling the service, and the payment's ID is the key the service uses to recognize repeats. A missing answer is never treated as a refusal: an officer asks what happened. "Not found" is not believed during the first minute.
+- **Ledger:** every payment writes two entries that add up to zero. Entries can only be added. The database checks the balance when each transaction finishes.
+- **Reversal:** a new, opposite payment with a written reason. The original stays. The member's yearly limit is given back. A reversed claim is finished and cannot be paid again.
+- **Reconciliation:** compares our payments with the service's books and lists four kinds of difference. It never corrects anything by itself.
+- **Simulated problems:** amounts ending in .13 are refused the first time; amounts ending in .77 are paid but the answer is lost.
+- **Claim steps:** now 26, replacing the twelve in ADR-020. C# and the database both check them.
+- **Rollback:** forward only, through new migrations.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

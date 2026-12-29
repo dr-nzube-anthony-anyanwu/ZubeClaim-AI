@@ -81,7 +81,7 @@ public sealed class SecondApprovalTests
     }
 
     [Fact]
-    public async Task Appeal_of_a_large_decision_goes_to_a_third_reviewer()
+    public async Task Appeal_of_a_large_decision_needs_two_new_reviewers()
     {
         await using var factory = new ApiFactory { RealDatabase = true };
         using var desk = await FinanceDesk.OpenAsync(factory);
@@ -94,6 +94,17 @@ public sealed class SecondApprovalTests
         var (thirdClient, _, _) = await new World(factory).StaffAsync(desk.Claims.Insurer.Organization, StaffRole.ClaimsReviewer);
         using var third = thirdClient;
         await ClaimDesk.StepAsync(third, id, "take");
+        using var again = await ClaimDesk.DecideAsync(third, id, "PriceAbovePlan", "Above the plan's price.", "300000.00");
+        // Neither earlier reviewer may confirm the new decision, or block it by sending it back.
+        foreach (var earlier in new[] { desk.Claims.Reviewer, desk.Claims.SecondReviewer })
+        {
+            await ConfirmAsync(earlier, id, true, HttpStatusCode.UnprocessableEntity);
+            await ConfirmAsync(earlier, id, false, HttpStatusCode.UnprocessableEntity);
+        }
+
+        var (fourthClient, _, _) = await new World(factory).StaffAsync(desk.Claims.Insurer.Organization, StaffRole.ClaimsReviewer);
+        using var fourth = fourthClient;
+        await ConfirmAsync(fourth, id, true);
     }
 
     private static async Task ConfirmAsync(SecureClient client, Guid id, bool agreed,

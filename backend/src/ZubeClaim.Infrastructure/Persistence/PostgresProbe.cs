@@ -18,6 +18,7 @@ public sealed partial class PostgresProbe(NpgsqlDataSource dataSource, ILogger<P
         try
         {
             await using var command = dataSource.CreateCommand("SELECT 1");
+            command.CommandTimeout = 3;
             var ready = await command.ExecuteScalarAsync(cancellationToken) is 1;
             Report(ready, "UnexpectedAnswer");
             return ready;

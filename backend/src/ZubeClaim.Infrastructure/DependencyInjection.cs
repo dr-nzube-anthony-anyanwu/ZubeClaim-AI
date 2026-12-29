@@ -60,7 +60,7 @@ public static class DependencyInjection
             var options = provider.GetRequiredService<IOptions<DatabaseOptions>>().Value;
             var builder = new NpgsqlDataSourceBuilder(options.ConnectionString);
             builder.ConnectionStringBuilder.Timeout = 3;
-            builder.ConnectionStringBuilder.CommandTimeout = 3;
+            builder.ConnectionStringBuilder.CommandTimeout = 10; // long enough to wait behind others on the same claim
             builder.ConnectionStringBuilder.IncludeErrorDetail = false;
             builder.ConnectionStringBuilder.LogParameters = false;
             builder.ConnectionStringBuilder.PersistSecurityInfo = false;
