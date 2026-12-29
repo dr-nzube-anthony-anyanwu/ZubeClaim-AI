@@ -105,12 +105,12 @@ scripts/setup-local-https.sh    # local certificate; prints one command to run i
 (cd frontend && npm ci)         # website packages
 ```
 
-**Every time**, in two terminals:
+**Every time**, in two terminals. These commands work from any folder. The first starts the API, the second the website:
 ```bash
-cd backend && dotnet run --project src/ZubeClaim.Api    # the API
+cd ~/projects/ZubeClaim-AI/backend && dotnet run --project src/ZubeClaim.Api
 ```
 ```bash
-cd frontend && npm run dev                              # the website
+cd ~/projects/ZubeClaim-AI/frontend && npm run dev
 ```
 Then open https://localhost:3071.
 
