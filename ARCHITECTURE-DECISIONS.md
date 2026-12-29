@@ -29,7 +29,7 @@
 | 026 | Follows the plan approved 29 December 2026 | Real-browser tests with Playwright and axe | Slower than other tests; finds what they cannot |
 | 027 | Follows the plan approved 29 December 2026 | Hints: clear rules, weak learned score, a person answers strong hints | More work for reviewers on marked claims; no automatic decision |
 | 028 | Follows the plan approved 29 December 2026 | Sealed reading service, background worker without table rights | One more program to start; documents wait while it is off |
-| 029 | Follows the plan approved 29 December 2026 | Assistants in a fixed order on Microsoft Agent Framework; only the writer may use a language model | Twelve more packages; summaries say less than a free model could |
+| 029 | Follows the plan approved 29 December 2026 | Assistants in a fixed order on Microsoft Agent Framework; only the writer may use a language model | Eighteen more packages, some already part of .NET; summaries say less than a free model could |
 | 030 | Follows the plan approved 29 December 2026, changed by the owner the same day | OpenRouter with cheap paid models chosen by difficulty, off by default, money limits in the database | Small costs once switched on; a second approval is needed for that |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.

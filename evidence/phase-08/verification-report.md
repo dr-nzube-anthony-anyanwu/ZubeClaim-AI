@@ -67,4 +67,4 @@ All eleven scans passed. A scratch database built from nothing matches the local
 
 ## Changes to the approved plan
 - Cheap paid models with routing by difficulty instead of free ones, by owner decision.
-- One small Microsoft framework package with twelve more behind it, after a successful trial.
+- One Microsoft framework package with 18 more behind it, some already part of .NET, after a successful trial.
