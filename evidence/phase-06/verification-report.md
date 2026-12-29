@@ -35,7 +35,7 @@ Two clean builds from fresh copies, each with all four suites: 0 warnings, 0 err
 4. **Old rule for members:** the database would have let members read internal claim steps once they could sign in. No member could sign in yet, so nothing was exposed.
 
 ## Security scans
-All ten passed: Gitleaks (files and history), .NET packages, npm, Semgrep, Trivy (project and both images) and the software bill of materials. Image scans report only problems that have a fix. Semgrep first reported one compatibility warning; the code was changed.
+All nine passed: Gitleaks (files and history), .NET packages, npm, Semgrep, Trivy (project and both images) and the software bill of materials. Image scans report only problems that have a fix. Semgrep first reported one compatibility warning; the code was changed.
 
 ## Migrations
 The local Phase 05 databases were upgraded, and a scratch database was built from nothing. The structures match, apart from the known permission added by the setup script.

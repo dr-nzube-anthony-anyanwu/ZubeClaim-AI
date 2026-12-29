@@ -1,40 +1,157 @@
-# ZubeClaim AI™ — Master Blueprint v1.0
-Smarter claims. Faster decisions. Better healthcare.
-ZubeVision Technologies Ltd | Dr. Anthony Anyanwu
-## What works today
-Invitation-only sign-in with two-step codes, strict separation between organizations, insurance plans, coverage checks, and complete claims: drafts, scanned documents, review, questions, decisions, second approval of large amounts, appeals and yearly limits. Approved claims are paid with **pretend money only**, with two officers, a ledger, reversals and a comparison with the payment service. Every role has its own home page and menu; members see their own cover and claims and can appeal; auditors read the activity record. A sealed service reads documents and compares them with the claim, and reviewers get hints about things worth a closer look. Assistants describe a claim with sources and answer questions about totals. **The computer never decides. Language models are switched off by default; without them the summaries come from our own rules.** See PHASE-STATUS.md.
+# ZubeClaim AI™
+**Smarter claims. Faster decisions. Better healthcare.**
+
+ZubeClaim AI is a web platform for healthcare insurance claims, designed for Nigeria first. Clinics, insurers and insured members work on the same claim, from the coverage check to the payment. The computer reads documents and points things out. **People make every decision.**
+
+Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
+
+> **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
+
+**Status:** phases 00 to 08 of 10 are complete and accepted. Next is Phase 09, an Android app, which has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+
+## What it does
+| Who | What they can do |
+|---|---|
+| Clinic or hospital | Check a patient's cover, create a claim, add documents, answer questions, accept or appeal a decision |
+| Insurer: administrator | Manage plans, prices, contracts, members and staff |
+| Insurer: claims reviewer | Review claims, ask questions, decide, and get hints and summaries |
+| Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
+| Insurer: auditor | Read claims, payments, hints and the activity record, without changing anything |
+| Insured member | See their own cover, claims, decisions and payments, and appeal |
+| Platform operator | Create and suspend organizations and see totals, never private records |
+
+### How a claim travels
+```mermaid
+flowchart LR
+  C[Coverage check] --> D[Draft and documents] --> S[Submitted] --> R[Under review]
+  R -->|question| Q[Clinic answers] --> R
+  R -->|small amount| X[Decision]
+  R -->|large amount| Z[Second reviewer] --> X
+  X -->|appeal| R
+  X --> P[Payment prepared] --> A[Second officer authorizes] --> E[Paid, simulated]
+```
+
+### Rules the system enforces
+- A claim starts only from a recent coverage check. The check answers yes, no or unknown, and never guesses.
+- A submitted claim cannot be changed. An answer to a question creates a new version, and old versions stay readable.
+- If the insurer would pay more than NGN 250,000, a second reviewer must agree. The insurer's administrator can change this amount.
+- A different reviewer decides an appeal.
+- Every payment and every reversal needs two officers. Anyone who reviewed the claim cannot pay it.
+- An approval can never exceed the member's yearly limit, even when two reviewers approve at the same moment.
+
+## The AI part
+| Part | What it does | What it cannot do |
+|---|---|---|
+| Document reader | Reads printed English bills (PDF, JPG, PNG) in a sealed container and compares them with the claim | Reach the internet, the database or other files |
+| Hints: "Worth a closer look" | Clear rules, plus a small learned model whose hints always count as weak | Refuse a claim or accuse anyone |
+| Claim summaries | Describe a claim, with a source for every sentence | Decide, advise or add facts |
+| Questions about totals | Answer from a fixed list, for example "How many claims are waiting?" | Run free database queries |
+
+**Language models are off by default.** Summaries and questions then come from our own rules, at no cost. When switched on, requests go through OpenRouter to low-cost models chosen by difficulty, with money limits kept in the database. The model never receives names, dates, document text or anything typed by a clinic.
+
+### Measured results, on made-up data only
+| Measurement | Result |
+|---|---|
+| Reading typed bills | 100% of 480 values right |
+| Reading scanned bills | 95% right, 5% reported as missing, 0% wrong (240 values) |
+| Ranking planted patterns, 1,000 unseen claims (average precision) | Learned model 0.67, clear rules 0.42 |
+| The same in a second, different made-up world | Learned model 0.53, clear rules 0.42 |
+| Language model summaries | 35 claims in two small live tests, about 1.3 US cents in total |
+
+These results do not show how the system would work on real claims. In the language model tests, no invented facts were found by reading, but the texts told reviewers nothing that the free built-in summary did not. Details: [Phase 07 report](evidence/phase-07/verification-report.md) and [Phase 08 report](evidence/phase-08/verification-report.md).
+
+## How it is built
+```mermaid
+flowchart LR
+  B[Browser] -->|HTTPS 3071| W[Next.js website]
+  W -->|8071| A[.NET API and background workers]
+  A -->|5433| D[(PostgreSQL)]
+  A -->|8073| V[ClamAV virus scanner]
+  A -->|8072| O[Sealed Python document reader]
+  A -.->|only if switched on| L[OpenRouter]
+```
+
+| Part | Technology |
+|---|---|
+| API | C#, .NET 10, ASP.NET Core, Entity Framework Core; one application with four layers |
+| Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Database | PostgreSQL 17 with row-level security |
+| Document reader | Python 3.13, FastAPI, Tesseract, pypdf, PDFium |
+| Learned model | Logistic regression, trained with scikit-learn and stored as plain numbers |
+| Assistants | Microsoft Agent Framework (workflows), OpenRouter |
+| Tests | xUnit, Node's test runner, Playwright, axe, pytest |
+| Security scans | Gitleaks, Semgrep, Trivy, npm audit, .NET package audit |
+| Automation | GitHub Actions |
+
+Everything listens on `127.0.0.1` only. Exact versions are in the lock files, and the reasons for each choice are in [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md).
+
+## Security
+- **Closed by default:** every address needs sign-in unless it is on a short, tested list.
+- **Two layers:** the API and the database each check which organization a person belongs to.
+- **Sign-in:** invitation only, with two-step codes for every role except clinic clerks. Signing out or suspending an organization takes effect on the next request.
+- **Documents:** recognized by content, scanned for viruses, encrypted, and locked until clean.
+- **Records:** decisions, ledger entries and the activity record are added, never edited.
+- **Secrets:** stored outside the project. A commit check and scans look for leaks.
+
+The known risks and what is still open are in the [threat register](docs/21-THREAT-REGISTER.md). To report a weakness, see [SECURITY.md](SECURITY.md).
 
 ## Run it
-First-time setup of the computer: docs/22-LOCAL-SETUP.md. Then, from `~/projects/ZubeClaim-AI` in Ubuntu:
-```bash
-scripts/setup-local-db.sh       # database, tables, fictional organizations and their invitations
-scripts/setup-local-https.sh    # local certificate; prints one command to run in Windows
-(cd frontend && npm ci)         # frontend packages, first time only
-```
-In two terminals:
-```bash
-cd backend && dotnet run --project src/ZubeClaim.Api        # API on http://127.0.0.1:8071
-cd frontend && npm run dev                                  # website on https://localhost:3071
-```
-To add documents to a claim, also run `scripts/scanner.sh start`. To have them read, run `scripts/ai-service.sh start`. Without it, everything else works and documents wait.
+You need Ubuntu 22.04 (WSL 2 works), .NET SDK 10.0.116, Node.js 24, Docker and Gitleaks. First-time setup of the computer: [docs/22-LOCAL-SETUP.md](docs/22-LOCAL-SETUP.md).
 
-Invitations are text files in `~/.config/zubeclaim-ai/outbox`. Open the link inside one to create that person's account. Run `scripts/setup-local-db.sh` again if they have expired.
-
-## Check it
+**Once**, from the project folder:
 ```bash
-scripts/verify.sh            # locked build and all tests
-scripts/setup-browser-tests.sh  # test browser, first time only
-scripts/test-browser.sh      # follows a claim in a real browser; needs the build above
-scripts/test-browser.sh live # real virus scanner and reading service, with pretend bills; start both first
-scripts/assistants.sh status # language model: key, on or off, money limits
-scripts/ai-service.sh test   # tests of the reading service
-scripts/test-ai-service.sh   # tries to break out of the sealed container
-scripts/install-scanners.sh  # pinned scanners, first time only
-scripts/scan.sh              # security scans
+scripts/setup-local-db.sh       # database, tables, fictional organizations and invitations
+scripts/setup-local-https.sh    # local certificate; prints one command to run in Windows PowerShell
+(cd frontend && npm ci)         # website packages
 ```
+
+**Every time**, in two terminals:
+```bash
+cd backend && dotnet run --project src/ZubeClaim.Api    # the API
+```
+```bash
+cd frontend && npm run dev                              # the website
+```
+Then open https://localhost:3071.
+
+**When needed:**
+| Command | Without it |
+|---|---|
+| `scripts/scanner.sh start` | New documents stay locked |
+| `scripts/ai-service.sh start` | Documents are not read; everything else works |
+| `scripts/assistants.sh on` | Summaries come from our own rules. Switching on can cost money, so it asks first |
+
+**Sign in for the first time:** invitations are text files in `~/.config/zubeclaim-ai/outbox`. Open the link inside one to create that fictional person's account. If they have expired, run `scripts/setup-local-db.sh` again. For claims with hints, use the invitation for `reviewer@demo-mutual.example`.
+
+## Test it
+```bash
+scripts/verify.sh                # build and all backend and website tests
+scripts/setup-browser-tests.sh   # test browser, first time only
+scripts/test-browser.sh          # follows claims in a real browser
+scripts/ai-service.sh test       # document reader and training
+scripts/test-ai-service.sh       # tries to break out of the sealed container
+scripts/install-scanners.sh      # security scanners, first time only
+scripts/scan.sh                  # all security scans
+```
+Run them one after the other, because they share a test database. At the end of Phase 08, 470 tests passed with none failed or skipped: 360 backend, 30 website code, 24 built website, 14 browser and 42 Python. GitHub runs the same checks on every push to `main`.
+
+## Known limits
+- No real data, insurer connection, payment service or email service.
+- A member who loses password, phone and recovery codes cannot be reset, and a mistyped email could invite the wrong person. Both must be solved before real people use the system.
+- The hints and the document reader were tested only on made-up data.
+- Response times have not been measured.
+- Browser tests use Chromium only, and nobody has tested the pages with a screen reader yet.
 
 ## Documents
-CLAUDE.md (working rules), IMPLEMENTATION.md (guide), PHASE-STATUS.md (progress), ARCHITECTURE-DECISIONS.md, CLAUDE-CODE-PROMPTS.md (one prompt per phase), SECURITY.md, and numbered specifications in docs/.
+| File | Content |
+|---|---|
+| [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
+| [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 30 decision records; one waits for Phase 09 |
+| [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
+| [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
+| [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |
+| [evidence/](evidence) | A test report and learning notes for each phase from 01 on |
 
-## Constraints
-Free-first, supported .NET 10, PostgreSQL, Next.js, Python/OCR/ML, OpenRouter, Android MAUI, cybersecurity from day one. Nigeria-first, synthetic data and simulated settlements. No live users or patient data until separate governance and security approval. Any targets in docs are proposed and not achieved.
+## Licence
+No open-source licence has been chosen yet. The code is public to read; for any other use, ask the owner.

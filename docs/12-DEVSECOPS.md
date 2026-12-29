@@ -11,3 +11,7 @@ Updating a scanner: change the version and SHA-256 in `install-scanners.sh`, and
 ## Gates
 A .NET or npm package with a high or critical advisory fails the build or scan. Lower severities are reviewed. An exception needs a written reason and an expiry date in `.trivyignore.yaml`, reviewed by the owner.
 No build/test failures; review high/critical exploitable findings and license changes; don't bypass scanning or use unsafe auto-fix. Report unavailable tools, don't call them passing. Store sanitized evidence under evidence/phase-N/ (no real data). Verify restore and deploy rollback before public deployment. Configuration schema and secure defaults tested.
+## As built (Phase 08)
+- `scripts/scan.sh` runs ten scans: secrets in files and in Git history, .NET packages, npm packages, code (Semgrep, including Python), packages and settings (Trivy), three container images, Python packages through Trivy, and a software bill of materials.
+- GitHub runs `.github/workflows/ci.yml` on every push to `main` and on pull requests: build, all automatic tests, browser tests, the reader's seal test and all scans. The live document test runs only locally.
+- Not used yet: signed builds, pip-audit (Trivy checks the Python packages) and OWASP ZAP (Phase 10).

@@ -25,3 +25,21 @@ Use UUID, timestamptz UTC, numeric(19,2) for amounts and defined quantity scale,
 App uses resource-based policy on every access; parties to a claim have narrowly scoped shared access, member sees own. DB role must not own tables, be superuser or have BYPASSRLS; migrations separate role. Implement RLS as defense in depth with transaction-local validated actor/org context (not persistent pooled connection state); default deny if absent; test connection reuse, unauthorized joins, jobs and exports. Do not rely on global EF filters alone. Cross-party tables have explicit policies, not global tenant bypass. 
 ## Migration/backup
 Version migrations in repo, test from empty and prior schema, no destructive changes without backup and approval. Encrypted backup, restore in separate instance; record RPO/RTO measured. Seed only generated fixtures.
+## As built (Phase 08)
+The table at the top is the original plan. These are the real tables:
+
+| Schema | Topic | Tables |
+|---|---|---|
+| `app` | Organizations and people | organizations, staff_memberships, invitations, sign_in_resets, insured_members, member_invitations |
+| `app` | Coverage | plans, plan_versions, plan_services, provider_contracts, enrollments, eligibility_checks |
+| `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, notices |
+| `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
+| `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
+| `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |
+| `app` | Other | audit_events, migrations |
+| `identity` | Accounts | users, user_claims, user_logins, user_tokens, sessions, data_protection_keys |
+| `paysim` | The pretend payment company's own books | payments, refusals |
+
+- Every table in `app` except `migrations` has row-level security. The `identity` tables do not, because an account can belong to several organizations (TR-18).
+- Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
+- **Not done yet:** encrypted backups and a restore test. They belong to Phase 10.

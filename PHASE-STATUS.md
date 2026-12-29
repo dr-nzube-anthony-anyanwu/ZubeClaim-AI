@@ -108,4 +108,8 @@ Next: the owner authorizes Phase 08 planning.
 
 Still open: the corrected summaries and the question model are not measured live; the Phase 06 items on member sign-in and mistyped invitations; TR-35, TR-02 and TR-57; response times (NFR-04) not measured.
 
+- 29 December 2026: Phase 08 was pushed, and GitHub's checks passed on commit `83ce008`. The runs for Phases 04 to 07 passed as well after each push.
+- 29 December 2026: at the owner's request, README.md and IMPLEMENTATION.md were rewritten with the full description, history, mistakes and fixes, and outdated documents were brought in line with the code. No program code changed.
+- 29 December 2026: correction. The reports of Phases 05 to 08 named one security scan too many, because an extra PASS line was counted. The right numbers are nine for Phases 05 and 06 and ten for Phases 07 and 08. No scan was missing. All ten passed again today.
+
 Next: the owner authorizes Phase 09 planning.

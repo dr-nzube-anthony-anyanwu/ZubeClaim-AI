@@ -7,3 +7,8 @@ Generator seed 42, configurable start date, output migration-safe seed data or C
 3 insurers, 12 providers (eye clinics, hospital, pharmacy, diagnostic center), 1,000 enrollments, 5,000 claims with dates and line items. Include compact 30-claim deterministic smoke set. Define exact duplicate and near duplicate scenarios, mismatched tariff, expired enrollment, missing docs, legitimate repeats, partial approval, appeal, settlement retry, and cross-tenant accounts. Seed flags intentionally for reproducible evaluation, keep labels outside model inputs.
 ## Data quality gates
 Referential integrity, no overlaps where disallowed, decimal totals reconcile, no real PII, file scan, known sample counts, explainable synthetic distributions. Seed idempotent in dev/test only; refuse production environment. Provide reset command with confirmation only on named local synthetic DB. Preserve a gold set with expected rules and transitions.
+## As built (Phase 08)
+- **Demo data** (`scripts/setup-local-db.sh`): one platform, two providers and two insurers, with one published plan, contract and enrolled member; plus a third insurer, ZC-Fictional Demo Mutual, with 30 claims for trying the hints.
+- **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
+- **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
+- There is no reset command. Deleting the local data needs the owner's approval.

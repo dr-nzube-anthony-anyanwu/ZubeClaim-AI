@@ -2,7 +2,7 @@
 
 Paste only the prompt for the approved phase. The permanent CLAUDE.md instructions still apply. Read the current status before any work.
 
-Local ports for every phase (ADR-014): web 3071, API 8071, Python service 8072, PostgreSQL 5433, on 127.0.0.1 only.
+Local ports for every phase (ADR-014): web 3071, API 8071, Python service 8072, virus scanner 8073, PostgreSQL 5433, on 127.0.0.1 only.
 
 ## Working through a phase
 The owner sends one of these at each step. Each is a separate approval.

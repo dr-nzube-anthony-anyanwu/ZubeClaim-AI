@@ -52,7 +52,7 @@ Approved by the owner in two steps: 25 and then 10 made-up claims. Every text wa
 4. The project did not build in a terminal where another .NET version came first.
 
 ## Security scans, migrations and Docker
-All eleven scans passed. A scratch database built from nothing matches the local one, apart from the known permission. Nothing belonging to other projects was changed or removed.
+All ten scans passed. A scratch database built from nothing matches the local one, apart from the known permission. Nothing belonging to other projects was changed or removed.
 
 ## For your review
 1. **Once switched on, plan codes, amounts and rule results leave this computer.** Only companies that promise to keep nothing are allowed, but we cannot verify that promise.

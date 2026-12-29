@@ -19,3 +19,15 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 Existing Claude Code and OpenRouter account; no mandatory paid SaaS, no Ollama, no paid SMS or real money services. Prefer permissive licenses; review transitive license report and commercial terms (including Docker Desktop if used). Any new paid dependency or credit spend needs owner approval. Pin versions after verification, record in ADR, use lock files. Free tiers can change; see deployment guide. 
 ## Workstation
 `~/projects/ZubeClaim-AI` in Ubuntu 22.04 on WSL 2, on the internal drive (ADR-010). Exact versions are in global.json, backend/Directory.Packages.props, frontend/package.json, infrastructure/compose.yaml and scripts/install-scanners.sh. Keep source and database backup separate. No production credentials or patient data.
+## As built (Phase 08)
+| Area | In use | Not used, although planned above |
+|---|---|---|
+| Backend | .NET 10, ASP.NET Core, EF Core, Npgsql, ASP.NET Core Identity | OpenTelemetry |
+| Website | Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, own small components | shadcn/ui |
+| Database | PostgreSQL 17 | pgvector, Neon |
+| Reader and learning | Python 3.13, FastAPI, pypdf, PDFium, Tesseract 5.5; scikit-learn for training only | SHAP: the model is simple enough to explain by its own numbers |
+| Assistants | Microsoft.Agents.AI.Workflows; our own small OpenRouter client | Microsoft.Extensions.AI |
+| Storage | Encrypted private folder | S3-compatible storage |
+| Tests | xUnit v3, Node's test runner, Playwright, axe, pytest, ruff | |
+| Security | Gitleaks, Semgrep CE, Trivy, npm audit, .NET package audit, ClamAV | OWASP ZAP: planned for Phase 10 |
+| Mobile | Nothing yet | .NET MAUI: Phase 09 |

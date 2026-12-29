@@ -1,37 +1,347 @@
-# Incremental implementation guide
-## Set up the workspace
-The working copy is in Ubuntu 22.04 on WSL 2 (ADR-010). From an Ubuntu terminal:
-```bash
-cd ~/projects/ZubeClaim-AI
-code .
-```
-First-time setup: docs/22-LOCAL-SETUP.md. Use Linux tools, not the Windows versions under /mnt/c. Start Claude Code from root using your installed workflow (e.g. claude in terminal). Phase 00 checks environment; do not reinstall existing tools unnecessarily.
-## Layout
-```
-backend/          .NET solution: src/ZubeClaim.{Domain,Application,Infrastructure,Api}, tests/
-frontend/         Next.js website
-infrastructure/   local database container
-scripts/          setup, verify, scan and the commit check
-docs/  evidence/  .github/workflows/
-```
-`ai-services/` holds the Python reading service and the learning experiment. Phase 09 adds `mobile/`. The tests that follow a claim through the whole system are in `frontend/tests/browser`.
+# ZubeClaim AI: implementation guide and history
+This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Dependencies point inward: Api -> Infrastructure -> Application -> Domain. A test enforces this.
+Last updated: 29 December 2026, after Phase 08. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
-## Adding an API feature
-1. Put rules in Domain, use cases in Application, and database or external access in Infrastructure.
-2. In Api, add a class that implements `IEndpointModule` and register it in `Program.cs`. Its endpoints are private automatically.
-3. For a new table: add a migration, enable row-level security, grant the API only what it needs, and use `ActorTransaction` to read it. `RowSecurityTests` fails if a table has no rules.
-4. Write the refusal tests first: anonymous, wrong permission and, from Phase 02, wrong organization.
-5. Never log request bodies, addresses, headers or exception messages.
+**Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
-## Every session
-1. Read status and roadmap. Select approved phase; if previous gate not accepted, stop.
-2. Paste corresponding prompt. Require plan, files and test cases. Approve material changes separately.
-3. Implement small vertical slices. Verify using actual local test commands, inspect diff and review security.
-4. Store sanitized evidence with commands and result counts. Record blockers, known risks and ADRs.
-5. Owner reviews and explicitly accepts phase. A new session can resume from PHASE-STATUS.md.
-## Verification by owner
-Ask Claude to show the changes, explain key C# concepts and walk through a real smoke test. Independently verify the local app behavior, check no hardcoded secrets or fake metrics, ask for failed/skipped tests. Never accept based on a screenshot alone. 
-## Resume prompt
-Read all permanent instructions and current status, inspect Git and evidence. Summarize current phase, prior acceptance and blockers. Do not start new work until I specify the authorized phase. Preserve local modifications; propose only remaining tasks and tests.
+## 1. Start here
+**For an AI coding assistant, at the start of every session:**
+1. Read [CLAUDE.md](CLAUDE.md). It holds the binding rules and wins over this file.
+2. Read [PHASE-STATUS.md](PHASE-STATUS.md) to see which phase is authorized. If none is, do not build anything.
+3. Read sections 2, 3, 10 and 11 of this file, then the documents named in the phase's prompt in [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md).
+4. Run `git status` and `git log --oneline -10`. Keep changes you did not make.
+5. Tell the owner in a few lines what is done, what is open, and what you suggest.
+
+**For the owner.** Each step is a separate message:
+
+| To do this | Write |
+|---|---|
+| Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
+| Start the next phase | I authorize Phase 09 planning. Prepare the plan. |
+| Allow building | I approve the Phase 09 plan with your recommendations. Start building. |
+| Finish a phase | I accept Phase 09. |
+
+Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
+
+## 2. Where things stand
+| Topic | State |
+|---|---|
+| Phases 00 to 08 | Accepted by the owner |
+| Phase 09, Android app | **Not authorized** |
+| Phase 10, hardening and portfolio | Not started |
+| Tests at the end of Phase 08 | 470 passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 pass; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Passed for the Phase 08 commit `83ce008` |
+| Language model | Off by default. Live tests so far cost about 1.3 US cents |
+| Published anywhere? | No. It runs only on the owner's computer |
+
+## 3. Rules that never change
+1. **People decide.** No program approves, refuses or pays. The background worker's database account cannot read or change a single table.
+2. **Made-up data and pretend money only.**
+3. **Everything is closed unless opened on purpose,** and access is checked in the API and again in the database.
+4. **Nothing final is edited.** Corrections are new versions, new decisions or reversals.
+5. **When unsure, say unknown, lock or ask back.** Never guess. This applies to coverage, virus scans, document reading, payments and questions.
+6. **Secrets stay outside the project,** in a private folder. They never go into code, logs, prompts, the website or a chat.
+7. **Phase gates.** The owner alone approves plans, building, acceptance, pushing to GitHub and spending money.
+8. **Honest reports.** What did not run is reported as NOT RUN.
+9. **Never touch the owner's other projects,** their containers, ports or data.
+
+## 4. How it works
+### The parts
+| Part | Address on this computer | Job |
+|---|---|---|
+| Website, `frontend/server.mjs` | https://localhost:3071 | The only address a browser uses. Serves pages and forwards `/api` |
+| API | 127.0.0.1:8071 | All rules and access checks. Also runs two background workers |
+| Document reader | 127.0.0.1:8072 | Reads documents and calculates the learned score, in a sealed container |
+| Virus scanner | 127.0.0.1:8073 | ClamAV, started when needed |
+| PostgreSQL | 127.0.0.1:5433 | All data except document files |
+
+The numbers are fixed by ADR-014 in `config/local-ports.env`, and a test compares every file with that list.
+
+### The four backend layers
+Dependencies point inward, and `DependencyRuleTests` enforces it: Api → Infrastructure → Application → Domain.
+
+| Layer | Contains |
+|---|---|
+| Domain | Pure rules: claim steps, coverage, money, hints, facts. No database, network or clock |
+| Application | Interfaces and the data shapes that pages receive |
+| Infrastructure | Database, encryption, scanner, reader, payments, language model |
+| Api | Addresses, sign-in, limits, error answers |
+
+### What happens to a request
+1. The website checks the host name and forwards the call.
+2. The API adds a request ID, writes a private log line, applies rate limits, and loads the session from the database.
+3. The address's policy checks role and two-step sign-in. A change also needs an anti-forgery token.
+4. The service opens an `ActorTransaction`, which tells PostgreSQL who is asking, for this transaction only.
+5. Row-level security filters every table again.
+
+### What happens to a claim
+1. The clinic checks coverage. `CoverageEvaluator` answers covered, not covered or unknown.
+2. The clinic creates a draft and adds documents. Each file is recognized by its first bytes, scanned, encrypted and locked until clean.
+3. On submission, a database trigger adds a job to the work list.
+4. `ClaimCheckWorker` has the documents read, compares them with the claim, and saves hints.
+5. A reviewer takes the claim, asks questions or decides. Strong hints need an answer first. A summary is made only on request.
+6. Above the limit, a second reviewer confirms.
+7. Two officers pay. The ledger gets two entries that add up to zero.
+
+All 26 allowed steps are in `ClaimState.cs`. The database checks them again.
+
+### The assistants
+Six steps gather facts with exact code, and a seventh writes: orchestrator, eligibility, validation, documentation, documents, risk, writer. Only the writer may use a language model. `SummaryCheck` then tests every sentence against its facts. One bad sentence rejects the whole text, and after three tries the built-in summary is shown. Questions about totals go through `SafeQuestion`, a fixed list of nine totals and seven periods.
+
+A live model needs three things: the owner's switch, the key file, and money left in the limits. The limits are 40 calls and 0.05 dollars in 24 hours, and 0.20 dollars in total.
+
+## 5. Where things are
+```
+backend/src/       ZubeClaim.Domain, .Application, .Infrastructure, .Api
+backend/tests/     all backend tests, one folder per topic; helpers in Support/
+backend/tools/     ZubeClaim.DevTools: tables, demo data, language model limits and measurement
+frontend/app/      pages; components/ shared parts; lib/ API client, texts, menus; tests/
+ai-services/       zubeclaim_ai/ the reader; training/ made-up data and evaluation;
+                   models/ learned numbers and results; contract/ cases that C# and Python both check
+infrastructure/    containers: database, scanner, reader and its door
+config/            the port list
+scripts/           setup, start, test, scan and the commit check
+docs/              specifications 01 to 22
+evidence/          a report and learning notes per phase; phase-00 is private and not in Git
+.github/workflows/ checks on GitHub
+```
+
+| Looking for | File |
+|---|---|
+| Claim steps | `Domain/Claims/ClaimState.cs` |
+| Claim actions | `Infrastructure/Claims/ClaimService.cs` |
+| Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
+| Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
+| Background work | `Infrastructure/Intelligence/ClaimChecker.cs`, `Infrastructure/Assistants/SummaryRunner.cs` |
+| Instructions to the language model | `Infrastructure/Assistants/SummaryPrompt.cs` |
+| The only code that calls the internet | `Infrastructure/Assistants/OpenRouterGateway.cs` |
+| Roles and policies | `Domain/Organizations/Roles.cs`, `Api/Security/AuthorizationSetup.cs` |
+| Member pages' data | `Infrastructure/Portals/MemberPortal.cs` and the `my_` database functions |
+| Menus per role | `frontend/lib/navigation.ts` |
+
+Paths starting with a layer name are below `backend/src/ZubeClaim.`.
+
+**Outside the project:** the private folder `~/.config/zubeclaim-ai` holds passwords, certificates, keys, invitations and encrypted documents. Connection settings are in .NET user-secrets. Never print, copy or commit any of it.
+
+## 6. Database
+Two databases: `zubeclaim` for trying things out and `zubeclaim_test` for automatic tests. Tables are in three schemas: `app`, `identity` (accounts and sessions) and `paysim` (the pretend payment company's own books). The full list is in [docs/07-DATABASE-DESIGN.md](docs/07-DATABASE-DESIGN.md).
+
+| Account | Used by | Rights |
+|---|---|---|
+| `zubeclaim_admin` | Setup script only | Administrator. The API refuses to start with it |
+| `zubeclaim_migrator` | Migrations and DevTools | Owns the tables |
+| `zubeclaim_app` | The API | Reads and writes under row-level security, owns nothing |
+| `zubeclaim_worker` | Background workers | No table rights. Can only call its prepared functions, named `worker_...` and `settle_call` |
+
+Our triggers raise their own error codes:
+
+| Code | Meaning |
+|---|---|
+| ZC001 | Something published would be changed |
+| ZC002 | The yearly limit would be exceeded |
+| ZC003 | The claim step is not allowed, or submitted content would be changed |
+| ZC004 | The ledger does not balance |
+| ZC005 | A strong hint has no answer yet |
+
+Migrations usually come in pairs: one creates the tables, the next adds rules, rights and functions. They only go forward. Never edit a migration that has been pushed; add a new one.
+
+## 7. Recipes
+### Add an API feature
+1. Rules in Domain, use cases and data shapes in Application, database and outside access in Infrastructure.
+2. In Api, add a class that implements `IEndpointModule`, register it in `Program.cs`, and give each address a policy. Without one it needs only a signed-in user, which is rarely enough.
+3. Write the refusal tests first: not signed in, wrong role, wrong organization.
+4. Never log request bodies, addresses, headers or exception messages.
+
+### Add a table
+1. Add a migration, turn on row-level security, and grant only the rights needed.
+2. Read it through `ActorTransaction`. `RowSecurityTests` fails if a table in `app` has no rules.
+3. Rehearse the migration from nothing and from the previous version, in a scratch database.
+
+### Change a claim step
+Change `ClaimState.cs`, add a migration for the database's copy of the rule, and update the text in `frontend/lib/claim-text.ts` and docs/04. Check what the clinic and the member may see.
+
+### Show something new to a member
+Add it to a `my_` function in a new migration. Never give members access to a table. Ask whether a number could reveal something hidden.
+
+### Change a hint rule
+Change the C# and the Python rule and raise the version. Then run `scripts/ai-service.sh evaluate` and both test suites. Write the bar for success into Git before running an evaluation.
+
+### Add a page
+Use `Table`, `List` and the form parts from `frontend/components`. Add the page to `navigation.ts` and to the screen-size and accessibility test. The website must not contain business rules.
+
+### Change what a language model receives or writes
+Raise the prompt version in `SummaryPrompt.cs`. Run `scripts/assistants.sh show` to read exactly what would be sent. Any live call needs the owner's approval for that one run.
+
+### Add a package
+Check the version and licence on the official page, pin it exactly, update the lock file, run the scans and write a decision record. Anything that costs money needs the owner's approval first.
+
+## 8. Run and test
+Start commands are in [README.md](README.md), and the first-time setup is in [docs/22-LOCAL-SETUP.md](docs/22-LOCAL-SETUP.md).
+
+| Command | What it covers |
+|---|---|
+| `scripts/verify.sh` | Locked build, backend tests, website code and built website |
+| `scripts/test-browser.sh` | Ten fictional people in a real browser, three screen sizes, accessibility |
+| `scripts/test-browser.sh live` | The same tests plus documents through the real scanner and reader; start both first. Not run on GitHub |
+| `scripts/ai-service.sh test` | Reader and training |
+| `scripts/test-ai-service.sh` | 16 attempts to break out of the sealed reader |
+| `scripts/scan.sh` | 10 security scans |
+
+- **Run suites one at a time.** They share `zubeclaim_test` and disturb each other.
+- **The owner's own copy may be running** on ports 3071 and 8071. The browser tests choose free ports. For checks by hand, use other ports, for example 13071 and 18071.
+- **Stop only programs you started,** by their process ID, never by port.
+- Nothing in the automatic tests reaches the internet's language models or spends money.
+
+**Before every phase report:** two clean builds from fresh copies, all suites, all scans, a scratch database built from nothing and compared, and several protections broken on purpose in a throwaway copy to prove that tests notice.
+
+**Before every commit:** look at the staged files, search for secrets and private details, then commit. The commit check refuses private files, secrets and a personal email address. Push only after the owner says yes to that push.
+
+## 9. History, phase by phase
+All work took place on 28 and 29 December 2026. Each phase has a full report under `evidence/`.
+
+| Phase | Result | Tests passed |
+|---|---|---|
+| 00 Environment | Ubuntu on WSL 2, tools, verified backups | — |
+| 01 Foundation | Closed-by-default API, database, website, scans | 97 |
+| 02 Identity | Invitations, two-step sign-in, separate organizations | 151 |
+| 03 Coverage | Plans, prices, contracts, coverage checks | 182 |
+| 04 Claims | Claim steps, documents, virus scan, decisions, appeals | 225 |
+| 05 Payments | Second approval, two officers, ledger, reconciliation | 247 |
+| 06 Portals | Member, dashboard, activity and platform pages, browser tests | 281 |
+| 07 Document reading and hints | Sealed reader, background worker, learned model | 369 |
+| 08 Assistants | Summaries, safe questions, language model with money limits | 470 |
+
+### Phase 00: environment
+- **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
+- The first check was BLOCKED until a supported system, the SDK and tested backups existed.
+
+### Phase 01: foundation
+- **Decisions:** one application in four layers instead of many services; everything closed by default; exact package versions; own ports, because another project already used the common ones.
+- **Accepted risks:** findings in the PostgreSQL image, and ESLint 9, which its authors no longer support.
+
+### Phase 02: identity
+- **Decisions:** no public registration; sessions stored on the server, so sign-out works at once; invitations written to a private folder, because there is no email service.
+- **Proof:** with the API's organization check deleted in a copy, the database alone still showed nothing from other organizations.
+
+### Phase 03: coverage
+- **Decisions:** three answers, yes, no and unknown; published plans can never change; a clinic must know member number and birth date and sees only the outcome.
+- The project was first pushed to GitHub in this period. The owner chose to keep it public.
+
+### Phase 04: claims and documents
+- **Decisions:** ClamAV scans every file; a stopped scanner means locked; a different reviewer decides appeals.
+- **Accepted risk:** findings without a fix in the ClamAV image.
+
+### Phase 05: simulated payments
+- **Decisions:** second reviewer above NGN 250,000; two officers; partly approved claims payable after acceptance or 14 days.
+- **Built for trying problems:** amounts ending in .13 are refused once, and amounts ending in .77 are paid but the answer is lost.
+
+### Phase 06: portals
+- **Decisions:** members see prepared views, never tables; the platform operator has no emergency access to private data; a member may appeal until a payment is prepared.
+- Playwright and axe were added, because only a real browser found the faults listed in section 10.
+
+### Phase 07: document reading and hints
+- **Decisions:** the reader runs in a container without internet; hints are called "Worth a closer look"; the learned score is shown only if it passes a bar written down beforehand.
+- **The most important lesson of the project:** the first model evaluation looked excellent and was discarded, because the model had learned an accident of the made-up data. It was repeated with new data, a stricter bar and a second world. The model passed, with a smaller lead.
+
+### Phase 08: assistants
+- **Decisions:** the owner chose cheap paid models with routing by difficulty instead of free ones, with hard money limits. The model receives only facts written by our code. Off by default.
+- **Result of two live tests, 35 claims:** no invented facts were found by reading, but the texts told reviewers nothing new. Recommendation: leave it off for daily use and switch it on for demonstrations.
+- **Not finished:** the corrected check and length limit, and the small model for questions, have not been measured live.
+
+## 10. Mistakes and fixes
+Read the part that matches your task before changing anything there.
+
+### Database and rules
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| A reviewer who had refused a claim could still block the new decision after an appeal | The rule excluded earlier reviewers from deciding, not from confirming | Migration `AppealConfirmation`. Found by describing the rule in plain words and comparing it with the code |
+| Error 500 when many people used the same claim | Database commands gave up after 3 seconds while waiting for a lock | Wait 10 seconds, then answer 503 "The system is busy" |
+| A claim's history showed a question before the submission | The computer's clock jumped back six seconds | Steps are ordered by claim version. **Never use time for order** |
+| Members could have read internal claim steps | An old table rule from before members could sign in | Members get `my_` functions only. Nobody was affected |
+| "Used this year" would have revealed a hidden decision | The total included an amount set aside by an unconfirmed decision | Totals leave out what is still hidden. **Numbers can leak secrets** |
+| Endless loop in a settlement access rule | The rule read its own table | A `SECURITY DEFINER` function does the lookup |
+| Upgraded members got an impossible birth date | The migration used a default value | Migration corrected; the database refuses such dates |
+| A database function confused a parameter with a column | Both had the same name | All parameters were renamed |
+
+### API and build
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| Wrong settings printed a long error with internal details | Settings were checked too late | They are checked before the server starts, and only their names are shown |
+| Started from another folder, the API used wrong ports | .NET looked for the settings file in the current folder | It always loads the file beside the program |
+| "SDK not found" in one terminal | Another .NET installation came first | `global.json` names both places. The version is pinned to 10.0.116 |
+| A new page was missing from Git | An ignore rule for `coverage/` folders matched the coverage page | The rule now names exact folders. Only a clean build noticed |
+| npm audit failed now and then | The internet connection dropped | Run it again. A scan that cannot run counts as failed, never as passed |
+| Image download failed | Docker's Windows sign-in helper did not work in Ubuntu | The scan script uses an empty, temporary Docker configuration |
+
+### Website
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| Screen readers heard "Remove" instead of "Remove report.pdf" | Our class name `hidden` already meant something in Tailwind | Use `sr-only`. **Do not reuse Tailwind names** |
+| Pages were too wide on phones | Our class name `table` clashed too | Use the `Table` component, which scrolls in its own box |
+| A warning about page differences in development | The ColorZilla browser extension changed the page | The body ignores attributes added by extensions |
+| A browser test failed in the clean build | Styles were committed without repeating the browser tests | Run the browser tests after every visual change |
+
+### Tests and tools
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| **The assistant's test talked to the owner's running copy, and its clean-up stopped it** | Same ports, and programs were stopped by port | Use own ports, and stop only your own process IDs |
+| Tests failed when two suites ran together | They share one test database | Run one suite at a time |
+| The API did not start within 20 seconds in a clean build | The computer was overloaded | The limit is 60 seconds. Do not run heavy work side by side |
+| A scanner reported fake values in tests as secrets | They looked real | Rewrite the value; do not add an exception |
+| Semgrep reported a harmless name in Python | It looked like a common mistake | The code reads the file's trailer instead. No exception was added |
+| Four phase reports named one security scan too many | The .NET check prints a second PASS line, and lines were counted | Numbers corrected; no scan was missing. Count results by name |
+| Instructions could have removed other projects' certificates | They named `localhost` | Remove only by the certificate's fingerprint |
+
+### Documents and learned model
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| The first model won too easily | A third of the honest claims were physiotherapy courses, so it learned "repeated visits are honest" | Result discarded, data and bar changed, second world added. **Distrust surprisingly good results** |
+| Scans were read badly: 28% right, 16% wrong | Noise, and doubtful words were accepted | Noise filter and a minimum confidence: 95% right, 0% wrong. Doubtful means "unclear" |
+| The reader could not open its key file | The container ran as another user | It runs with the caller's user ID |
+| A comment claimed a test used an unknown layout | It was not true | Corrected. Comments and reports are checked like code |
+
+### Assistants
+| What went wrong | Cause | Fix and lesson |
+|---|---|---|
+| A crash after a paid answer would have paid twice | The text was saved only at the end | The text is saved together with the finished step |
+| "How many claims got turned away?" was answered with all claims | Our own reader guessed from part of the question | It answers only when it understands every important word |
+| The check rejected two correct texts | It was too strict about some wording | Corrected; both texts are now tests |
+| Four answers were cut off | Our own length limit was too low | Limit raised, not yet measured live |
+| An answer without choices crashed the gateway | The code expected at least one | Treated as a failed call |
+| Summaries were long and put problems last | The instructions did not ask for it | Prompt version `summary-2`; the built-in summary changed too |
+| "The insurer would pay NGN 0.00" was misleading | It did not say that an unlisted service was not counted | The fact now says so |
+| A command that could spend money ran without a separate question | It was part of a longer command, and was stopped in time | `on` and `measure-live` ask for a typed "yes" |
+
+## 11. Open items
+| Item | Reference | When |
+|---|---|---|
+| A member who loses every way to sign in cannot be reset | TR-21, ADR-024 | Before real people use it |
+| A mistyped email could invite the wrong person | TR-37 | Before real people use it |
+| The second-approval amount can be changed by one person | TR-35 | Owner decides |
+| Passwords are not compared with lists of leaked ones | TR-02 | Before publishing |
+| We cannot verify that AI companies keep nothing | TR-57 | Legal review before real data |
+| Corrected summaries and the question model not measured live | Phase 08 report | Needs the owner's approval to spend |
+| Response times | NFR-04 | Phase 10 |
+| The local database has no automatic backup, and restoring is untested | TR-15 | Phase 10 |
+| Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |
+| ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
+| Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
+
+The complete list of 57 threats is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+
+## 12. Before Phase 09
+These are questions for the plan, not decisions:
+- **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
+- **Reaching the API.** Everything listens on this computer only. The plan must say how a phone connects without opening it to the network.
+- **Android tools** need disk space and memory on a computer shared with Docker. Check first.
+- **Reuse** the `/my` addresses. They already return only a member's own records.
+
+## 13. Keeping this file true
+At the end of each phase, and after any fault worth remembering:
+1. Update sections 2, 9 and 11, and the date at the top.
+2. Add mistakes to section 10: what went wrong, why, and the lesson. Include the assistant's own mistakes.
+3. Correct sections 4 to 8 if the code changed. The code is right when the two differ.
+4. Update README.md, PHASE-STATUS.md, the threat register and the decision records where needed.
+5. Never add secrets, private addresses, computer details or real people's data.

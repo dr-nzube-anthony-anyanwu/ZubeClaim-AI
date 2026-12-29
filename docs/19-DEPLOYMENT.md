@@ -13,3 +13,5 @@ https://render.com/docs/free
 https://neon.com/docs/introduction/plans
 https://vercel.com/legal/terms
 https://learn.microsoft.com/en-us/dotnet/core/install/windows
+## State after Phase 08
+Nothing is published, and publishing needs the owner's separate approval. Before any deployment, solve or decide at least these points: a secret store in place of local files (TR-13), a backup with a tested restore (TR-15), the image findings (TR-16), leaked-password checks (TR-02), HSTS on a real domain (ADR-015), limits shared between servers (TR-11), and an email service for invitations.

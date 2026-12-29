@@ -56,7 +56,7 @@ Two clean builds from fresh copies, each with all five suites: 0 warnings, 0 err
 - A scanned page takes about 1 second, the slowest about 4.
 
 ## Security scans
-All eleven passed, now including the Python code, its packages and the new image. One finding about a name in the code was solved by changing the code.
+All ten passed, now including the Python code, its packages and the new image. One finding about a name in the code was solved by changing the code.
 
 ## Migrations and Docker
 A scratch database built from nothing matches the local one, apart from the known permission added by the setup script. Nothing belonging to other projects was changed or removed. New: two containers, two networks and three images. The service image has 405 MB, the test image 859 MB. The service used about 50 MB of memory when idle.

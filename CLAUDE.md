@@ -23,5 +23,6 @@ Changed files; commands and actual pass/fail/skip counts; security/AI risks; loc
 - At each milestone explain what was built and why, the C# and .NET concepts, the security principle, its enterprise use, and how the owner can test it. From Phase 02, give one threat, control and negative test for each new capability.
 - Never commit machine details, raw logs or private evidence. Review staged files and scan for secrets before every commit.
 - Report checks that did not run as NOT RUN.
+- IMPLEMENTATION.md is the project's memory: how it works, its history, mistakes, fixes and open items. Read its sections 2, 3, 10 and 11 before planning. Update it at the end of each phase and after every fault worth remembering, following its section 13. Never add secrets or private details to it.
 - At the end of each phase give: implementation summary, actual test results, security verification, how to run and test it, outstanding risks, and a recommendation on acceptance.
 - Local ports are fixed by ADR-014 and config/local-ports.env: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433, virus scanner 8073 (when started), all on 127.0.0.1. Do not use 8080 or change other projects to free a port.

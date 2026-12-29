@@ -31,7 +31,7 @@ Two clean builds from fresh copies: 0 warnings, 0 errors, no files changed.
 2. **Busy computer:** one test failed now and then. The cause was in the server: people waiting more than 3 seconds for the same claim got an unexpected error (500). They now wait up to 10 seconds, then see "The system is busy" (503). No data was affected. This came from Phase 04.
 
 ## Security scans
-All ten passed: Gitleaks (files and history), .NET packages (0 advisories), npm, Semgrep, Trivy (project and both images) and the software bill of materials. The image scans report only problems that have a fix. The ClamAV findings without a fix, accepted in Phase 04, were not counted again.
+All nine passed: Gitleaks (files and history), .NET packages (0 advisories), npm, Semgrep, Trivy (project and both images) and the software bill of materials. The image scans report only problems that have a fix. The ClamAV findings without a fix, accepted in Phase 04, were not counted again.
 
 ## Real browser
 Six fictional people in Microsoft Edge, each with a separate sign-in, were driven through the pages by a script: changing the second-approval amount, a large decision with two reviewers, payment by two officers, acceptance by the clinic, a lost answer, reconciliation, a reversal, and refusals for the wrong roles. All 15 steps passed, with no unexpected browser errors and no personal data in the API log. The limit on sign-in attempts was raised for this run, because six people joined within a minute. This run is not part of the automatic tests.
