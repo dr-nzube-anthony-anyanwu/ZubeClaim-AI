@@ -43,7 +43,8 @@ switch (command)
         return 0;
     case "ai-measure" when args.Length is 4 or 5: // settings file, number of claims, output file, and only for a live run the key file
         await AssistantTools.MeasureAsync(database, AssistantTools.ReadOptions(args[1], args.ElementAtOrDefault(4)),
-            int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture), args[3]);
+            int.Parse(args[2].Split('+')[0], System.Globalization.CultureInfo.InvariantCulture), args[3],
+            args[2].Contains('+', StringComparison.Ordinal) ? int.Parse(args[2].Split('+')[1], System.Globalization.CultureInfo.InvariantCulture) : 0); // "10+25" means ten claims, after the first 25
         return 0;
     case "seed-operator" when args.Length == 2 && target.Database is "zubeclaim_test":
         await SeedOperatorAsync(args[1]);

@@ -65,7 +65,8 @@ public static class FactAssistants
             };
         }
 
-        yield return (FactKind.Eligibility, $"Within the plan's prices, the insurer would pay {Money(c.Expected)}.", true);
+        yield return (FactKind.Eligibility, $"Within the plan's prices, the insurer would pay {Money(c.Expected)}"
+            + (c.Lines.Any(l => l.Outcome is CoverageOutcome.Unknown) ? ", not counting services that the plan does not list." : "."), true);
         if (c.Expected > c.LimitLeft)
         {
             yield return (FactKind.Eligibility, $"Only {Money(c.LimitLeft)} of the yearly limit is left, which is less than that.", true);

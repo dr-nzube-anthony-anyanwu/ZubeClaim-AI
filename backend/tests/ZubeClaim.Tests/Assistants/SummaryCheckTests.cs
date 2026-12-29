@@ -76,6 +76,20 @@ public sealed class SummaryCheckTests
     }
 
     [Fact]
+    public void Problems_come_before_the_plan_and_the_money()
+    {
+        var order = SummaryCheck.BuiltIn(Facts).SelectMany(s => s.Facts).ToList();
+        Assert.Equal(["F1", "F4", "F6", "F2", "F3", "F7"], order);
+    }
+
+    [Fact]
+    public void Repeated_ids_are_removed_from_the_text()
+    {
+        Assert.Equal("The claim has 2 services.", SummaryCheck.WithoutReferences("The claim has 2 services. [F1][F2]"));
+        Assert.Equal("No document, 2 services.", SummaryCheck.WithoutReferences("No document (F4), 2 services [F1, F2]."));
+    }
+
+    [Fact]
     public void Harder_claims_get_the_stronger_model()
     {
         Assert.Equal(Application.Assistants.ModelRoute.Normal, SummaryPrompt.Choose(FactAssistants.Number([(FactKind.Claim, "One service.", true)])));

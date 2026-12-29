@@ -77,9 +77,18 @@ public static partial class SummaryCheck
         return [.. sentences, .. facts.Where(f => f.Important && !said.Contains(f.Id)).Select(f => new SummarySentence(f.Text, [f.Id], true))];
     }
 
-    /// <summary>The summary without a language model: the important facts, as they are.</summary>
+    /// <summary>The summary without a language model: what the claim is, then every problem, then the plan and the money.</summary>
     public static IReadOnlyList<SummarySentence> BuiltIn(IReadOnlyList<Fact> facts) =>
-        [.. facts.Where(f => f.Important).Select(f => new SummarySentence(f.Text, [f.Id], true))];
+        [.. facts.Where(f => f.Important).OrderBy(f => f.Kind switch { FactKind.Claim => 0, FactKind.Eligibility => 2, _ => 1 })
+            .Select(f => new SummarySentence(f.Text, [f.Id], true))];
+
+    /// <summary>Models sometimes repeat the ids inside the sentence. They are shown next to it already.</summary>
+    public static string WithoutReferences(string text) => Spaces().Replace(Bracketed().Replace(text, string.Empty), " ").Trim();
+
+    [GeneratedRegex(@"\s*[\[(]F\d+(?:\s*,\s*F\d+)*[\])]", RegexOptions.CultureInvariant)]
+    private static partial Regex Bracketed();
+    [GeneratedRegex(@"\s{2,}", RegexOptions.CultureInvariant)]
+    private static partial Regex Spaces();
 
     private static IEnumerable<decimal> Numbers(string text)
     {

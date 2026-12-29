@@ -46,9 +46,12 @@ public static class SummaryExamples
                 2 or 3 => new SummaryDocument(ReadingStatus.Read, [Next(2) == 0 ? ValueName.MemberNumber : ValueName.Total], [ValueName.ClinicName], [lines[0].Label]),
                 _ => new SummaryDocument(ReadingStatus.Read, [], Next(3) == 0 ? [ValueName.ServiceDate] : [], [.. lines.Select(l => l.Label)]),
             }).ToList();
-            var hints = Enum.GetValues<HintKind>().Where(_ => Next(9) == 0)
-                .Select(k => new SummaryHint(k, k is HintKind.SameBillTwice or HintKind.SplitBill ? HintStrength.Strong : HintStrength.Notice, Next(3) == 0)).ToList();
             var expected = lines.Where(l => l.Outcome is CoverageOutcome.Covered).Sum(l => Math.Min(l.UnitPrice, l.PlanPrice!.Value) * l.Quantity * 0.9m);
+            var highest = lines.Where(l => l.PlanPrice is not null).Select(l => l.UnitPrice / l.PlanPrice!.Value).DefaultIfEmpty().Max();
+            var hints = Enum.GetValues<HintKind>().Where(_ => Next(9) == 0)
+                .Where(k => (k is not HintKind.JustBelowSecondApproval || expected is >= 225_000m and <= 250_000m) && (k is not HintKind.PriceFarAbovePlan || highest >= 1.5m)
+                    && (k is not (HintKind.DocumentDiffers or HintKind.DocumentNotReadable)))
+                .Select(k => new SummaryHint(k, k is HintKind.SameBillTwice or HintKind.SplitBill ? HintStrength.Strong : HintStrength.Notice, Next(3) == 0)).ToList();
             cases.Add(new SummaryCase(lines, lines.Sum(l => l.UnitPrice * l.Quantity), expected, Next(8) == 0 ? 10_000m : 480_000m, 250_000m, Next(50), 1 + (Next(6) == 0 ? 1 : 0),
                 Next(9) == 0 ? 9_000m : null, documents, hints, false));
         }

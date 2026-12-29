@@ -67,13 +67,13 @@ internal static class AssistantTools
     }
 
     /// <summary>Writes summaries of made-up claims and counts what the check found. Live only when the caller says so.</summary>
-    public static async Task MeasureAsync(ZubeClaimDbContext database, AssistantOptions options, int count, string output)
+    public static async Task MeasureAsync(ZubeClaimDbContext database, AssistantOptions options, int count, string output, int skip = 0)
     {
         using var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
         var gateway = new Recorder(new OpenRouterGateway(http, Options.Create(options), NullLogger<OpenRouterGateway>.Instance));
         List<Result> results = [];
         List<object> texts = [];
-        foreach (var example in SummaryExamples.Make(60).Take(count))
+        foreach (var example in SummaryExamples.Make(60).Skip(skip).Take(count))
         {
             gateway.Answers.Clear();
             var store = new JobCheckpointStore("measure", null, null, (_, _) => Task.CompletedTask);
