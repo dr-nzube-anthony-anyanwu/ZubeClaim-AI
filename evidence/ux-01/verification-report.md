@@ -1,6 +1,6 @@
 # UX-01: verification report
 
-Date: 29 December 2026. Code tested: commit `24938f7`. Result: **READY_FOR_REVIEW**. The owner has not accepted it yet. UX-02, EC-01 and Phase 09 are not authorized.
+Date: 29 December 2026. Code tested: commit `24938f7`. Result: **ACCEPTED by the owner, 29 December 2026**. UX-02, EC-01 and Phase 09 are not authorized.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -59,3 +59,6 @@ New: public links, pictures and font from our own server, tabs, phone menus, lea
 
 ## Going back
 Revert the UX-01 commits. No data is affected.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted UX-01 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
