@@ -12,11 +12,24 @@ from decimal import Decimal
 
 from .rules import Claim, Item
 
-GENERATOR_VERSION = "claims-1"
+GENERATOR_VERSION = "claims-2"
 LIMIT = Decimal(250_000)
 SERVICES = {"CONSULT": 15_000, "REFRACT": 9_000, "LABTEST": 12_500, "XRAY": 28_000, "PHYSIO": 11_000, "DENTAL": 35_000,
             "SCAN": 62_000, "MINORSURG": 145_000, "CATARACT": 270_000, "ADMISSION": 85_000}
 COMMON = ("CONSULT", "REFRACT", "LABTEST", "PHYSIO", "XRAY", "DENTAL")
+
+
+@dataclass(frozen=True)
+class World:
+    """How the pretend country behaves. A second, different one shows whether a model learned claims or only this program."""
+    courses: float = 0.015  # honest courses of treatment, as a share of events
+    clinic_prices: tuple[float, ...] = (0.9, 1.0, 1.0, 1.05, 1.15, 1.45)
+    large_treatments: int = 4  # weight of expensive services, where a common one weighs 18
+    honest_pairs: float = 0.03
+
+
+FIRST = World()
+OTHER = World(courses=0.05, clinic_prices=(0.8, 1.0, 1.3, 1.5, 1.6), large_treatments=12, honest_pairs=0.06)
 
 
 @dataclass(frozen=True)
@@ -30,10 +43,11 @@ class Labelled:
         return self.pattern != ""
 
 
-def make(seed: int = 42, claims: int = 5_000, first_day: date = date(2025, 1, 1), days: int = 540) -> list[Labelled]:
+def make(seed: int = 42, claims: int = 5_000, first_day: date = date(2025, 1, 1), days: int = 540,
+         world: World = FIRST) -> list[Labelled]:
     rng = random.Random(seed)
-    clinics = [(f"ZC-Fictional Clinic {n:02}", rng.choice((0.9, 1.0, 1.0, 1.05, 1.15, 1.45))) for n in range(1, 13)]
-    members = [(f"SYN-MEM-{n:04}", f"ZC-Fictional Insurer {n % 3 + 1}", rng.random() < 0.05) for n in range(1, 1_001)]
+    clinics = [(f"ZC-Fictional Clinic {n:02}", rng.choice(world.clinic_prices)) for n in range(1, 13)]
+    members = [(f"SYN-MEM-{n:04}", f"ZC-Fictional Insurer {n % 3 + 1}") for n in range(1, 1_001)]
     result: list[Labelled] = []
 
     def add(member, clinic, day, items, pattern="") -> Labelled:
@@ -48,17 +62,18 @@ def make(seed: int = 42, claims: int = 5_000, first_day: date = date(2025, 1, 1)
 
     def usual(clinic):
         count = rng.choices((1, 2, 3), (70, 24, 6))[0]
-        weights = [18 if c in COMMON else 2 for c in SERVICES]
+        weights = [18 if c in COMMON else world.large_treatments for c in SERVICES]
         codes = dict.fromkeys(rng.choices(list(SERVICES), weights, k=count))
         return [item(c, clinic[1] * rng.uniform(0.92, 1.12), rng.choices((1, 2, 5), (92, 6, 2))[0]) for c in codes]
 
     while len(result) < claims:
         member, clinic, day = rng.choice(members), rng.choice(clinics), first_day + timedelta(rng.randrange(days))
         kind = rng.random()
-        if member[2] or kind < 0.01:  # honest: a course of treatment with many visits
-            for visit in range(rng.randint(4, 8)):
-                add(member, clinic, day + timedelta(visit * rng.randint(2, 5)), [item("PHYSIO", clinic[1])])
-        elif kind < 0.025:  # honest: two visits on one day, or a corrected bill
+        if rng.random() < world.courses:  # honest: a course of treatment with many visits
+            code, gap = rng.choice(COMMON), rng.randint(1, 7)
+            for visit in range(rng.randint(3, 8)):
+                add(member, clinic, day + timedelta(visit * gap), [item(code, clinic[1])])
+        elif rng.random() < world.honest_pairs:  # honest: two visits on one day, or a corrected bill
             add(member, clinic, day, usual(clinic))
             add(member, rng.choice(clinics), day + timedelta(rng.randint(0, 1)), usual(clinic))
         elif kind < 0.045:  # planted: the same bill again, sometimes changed a little
@@ -71,7 +86,7 @@ def make(seed: int = 42, claims: int = 5_000, first_day: date = date(2025, 1, 1)
             add(member, clinic, day, [item(i.code, clinic[1] * rng.uniform(1.25, 3.2), i.quantity) for i in usual(clinic)], "price")
         elif kind < 0.070:  # planted: one large bill cut into parts below the approval limit
             for part in range(rng.randint(2, 3)):
-                add(member, clinic, day + timedelta(part * rng.randint(0, 4)), [item(rng.choice(("MINORSURG", "ADMISSION")), clinic[1], 1)], "split")
+                add(member, clinic, day + timedelta(part * rng.randint(0, 4)), [item(rng.choice(("MINORSURG", "ADMISSION", "SCAN")), clinic[1], rng.choice((1, 2)))], "split")
         elif kind < 0.076:  # planted: visits that never happened
             for _ in range(rng.randint(4, 7)):
                 add(member, clinic, day + timedelta(rng.randint(0, 25)), [item(rng.choice(COMMON), clinic[1])], "visits")

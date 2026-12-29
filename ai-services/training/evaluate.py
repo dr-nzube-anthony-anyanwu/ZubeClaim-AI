@@ -3,7 +3,13 @@
 The question and the bar were written down before the first run:
   Does the learned score rank planted patterns better than the rules alone, on the last 20% of the time line?
   It counts as better only if average precision is higher AND the 95% interval of the difference, from 1,000 resamples
-  of whole members, stays above zero. Otherwise the score is not shown to reviewers."""
+  of whole members, stays above zero. Otherwise the score is not shown to reviewers.
+
+Added after the first run, before the second. The first run (generator claims-1) passed that bar easily, but only because a
+third of the honest claims were physiotherapy courses and the model had learned that repeated visits are honest. So:
+  - the made-up world was changed, and the rules were made less jumpy using the learning part only;
+  - the frozen model must pass the same bar again in a second world with other prices, more courses and more large bills.
+Both are needed. The first run's numbers were discarded."""
 
 import hashlib
 import json
@@ -18,7 +24,7 @@ from sklearn.preprocessing import StandardScaler
 
 from zubeclaim_ai.scoring import FEATURES
 
-from .dataset import GENERATOR_VERSION, LIMIT, fingerprint, make
+from .dataset import GENERATOR_VERSION, LIMIT, OTHER, fingerprint, make
 from .features import features, history
 from .rules import RULE_VERSION, hints
 
@@ -26,14 +32,31 @@ MODELS = Path(__file__).resolve().parent.parent / "models"
 SEED = 42
 
 
+def difference(truth: np.ndarray, learned: np.ndarray, by_rules: np.ndarray, members: np.ndarray) -> list[float]:
+    """The 95% interval of "learned minus rules" in average precision, resampling whole members."""
+    rng = np.random.default_rng(SEED)
+    names = np.unique(members)
+    places = {m: np.flatnonzero(members == m) for m in names}
+    gaps = []
+    for _ in range(1_000):
+        pick = np.concatenate([places[m] for m in rng.choice(names, len(names))])
+        if truth[pick].any():
+            gaps.append(average_precision_score(truth[pick], learned[pick]) - average_precision_score(truth[pick], by_rules[pick]))
+    return [round(float(v), 3) for v in np.percentile(gaps, [2.5, 97.5])]
+
+
+def prepare(data: list) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    past = history(data)
+    found = [hints(d.claim, p, LIMIT) for d, p in zip(data, past, strict=True)]
+    return (np.array([list(features(d.claim, p).values()) for d, p in zip(data, past, strict=True)]),
+            np.array([d.unusual for d in data]),
+            np.array([sum(2 if s == "Strong" else 1 for s in h.values()) for h in found], dtype=float),
+            np.array([float("Strong" in h.values()) for h in found]), np.array([d.claim.member for d in data]))
+
+
 def main(folder: Path = MODELS) -> dict:
     data = make(SEED)
-    past = history(data)
-    x = np.array([list(features(d.claim, p).values()) for d, p in zip(data, past, strict=True)])
-    y = np.array([d.unusual for d in data])
-    found = [hints(d.claim, p, LIMIT) for d, p in zip(data, past, strict=True)]
-    by_rules = np.array([sum(2 if s == "Strong" else 1 for s in h.values()) for h in found], dtype=float)
-    members = np.array([d.claim.member for d in data])
+    x, y, by_rules, strong, members = prepare(data)
     patterns = np.array([d.pattern for d in data])
 
     first, second = int(len(data) * 0.6), int(len(data) * 0.8)  # by time: learn from the past, test on the future
@@ -41,7 +64,7 @@ def main(folder: Path = MODELS) -> dict:
     scaler = StandardScaler().fit(x[learn])
 
     def fit(strength: float) -> LogisticRegression:
-        return LogisticRegression(C=strength, class_weight="balanced", max_iter=5_000, random_state=SEED).fit(scaler.transform(x[learn]), y[learn])
+        return LogisticRegression(alpha=1 / strength, class_weight="balanced", max_iter=5_000, random_state=SEED).fit(scaler.transform(x[learn]), y[learn])
 
     strengths = (0.01, 0.1, 1.0, 10.0)
     chosen = max(strengths, key=lambda c: average_precision_score(y[choose], fit(c).decision_function(scaler.transform(x[choose]))))
@@ -49,16 +72,7 @@ def main(folder: Path = MODELS) -> dict:
     learned = model.decision_function(scaler.transform(x))
     forest = -IsolationForest(random_state=SEED, n_estimators=200).fit(scaler.transform(x[learn])).score_samples(scaler.transform(x))
 
-    rng = np.random.default_rng(SEED)
-    names = np.unique(members[unseen])
-    places = {m: np.flatnonzero(members[unseen] == m) for m in names}
-    gaps = []
-    for _ in range(1_000):
-        pick = np.concatenate([places[m] for m in rng.choice(names, len(names))])
-        truth = y[unseen][pick]
-        if truth.any():
-            gaps.append(average_precision_score(truth, learned[unseen][pick]) - average_precision_score(truth, by_rules[unseen][pick]))
-    low, high = np.percentile(gaps, [2.5, 97.5])
+    gap = difference(y[unseen], learned[unseen], by_rules[unseen], members[unseen])
 
     # The cut for the model is chosen on the middle part: as many alarms there as the rules raise.
     alarms = int((by_rules[choose] >= 1).sum())
@@ -72,15 +86,21 @@ def main(folder: Path = MODELS) -> dict:
                 "falseAlarmRate": round(float((flagged & ~truth).sum() / (~truth).sum()), 3), "flagged": int(flagged.sum()),
                 "recallByPattern": {str(p): round(float(flagged[patterns[unseen] == p].mean()), 2) for p in np.unique(patterns[unseen]) if p}}
 
-    better = bool(low > 0 and describe(learned, cut)["averagePrecision"] > describe(by_rules, 1)["averagePrecision"])
+    x2, y2, rules2, strong2, members2 = prepare(make(SEED + 1, world=OTHER))
+    learned2 = model.decision_function(scaler.transform(x2))
+    gap2 = difference(y2, learned2, rules2, members2)
+    better = gap[0] > 0 and gap2[0] > 0
     report = {
         "warning": "Made-up claims only. These numbers do not show how well this works on real claims.",
         "generator": GENERATOR_VERSION, "seed": SEED, "dataFingerprint": fingerprint(data), "rules": RULE_VERSION,
         "claims": {"learn": first, "choose": second - first, "unseen": len(data) - second, "unusualInUnseen": int(y[unseen].sum())},
         "unusualByPatternInUnseen": {str(p): int((patterns[unseen] == p).sum()) for p in np.unique(patterns[unseen]) if p},
-        "unseen": {"rules": describe(by_rules, 1), "strongRulesOnly": describe(np.array([float("Strong" in h.values()) for h in found]), 1),
+        "unseen": {"rules": describe(by_rules, 1), "strongRulesOnly": describe(strong, 1),
                    "learned": describe(learned, cut), "isolationForest": {"averagePrecision": round(float(average_precision_score(y[unseen], forest[unseen])), 3)}},
-        "differenceInAveragePrecision": {"learnedMinusRules": [round(float(low), 3), round(float(high), 3)], "interval": "95%, resampling members"},
+        "learnedMinusRules": {"measure": "average precision, 95% interval, resampling members", "unseen": gap, "secondWorld": gap2},
+        "secondWorld": {"claims": len(y2), "unusual": int(y2.sum()),
+                        "averagePrecision": {"rules": round(float(average_precision_score(y2, rules2)), 3), "learned": round(float(average_precision_score(y2, learned2)), 3)},
+                        "strongRules": {"precision": round(float(precision_score(y2, strong2 == 1)), 3), "recall": round(float(recall_score(y2, strong2 == 1)), 3)}},
         "showLearnedScore": better,
     }
     artifact = json.dumps({"version": "claims-model-1", "kind": "logistic regression", "features": FEATURES, "generator": GENERATOR_VERSION,

@@ -37,16 +37,16 @@ def hints(claim: Claim, earlier: list[Claim], limit: Decimal) -> dict[str, str]:
     if any(o.clinic == claim.clinic and o.day == claim.day and shares_code(o) for o in earlier):
         found["SameBillTwice"] = "Strong"
     elif any(shares_code(o) and (o.day == claim.day or (
-            o.clinic == claim.clinic and 0 < (claim.day - o.day).days <= 3 and total(o) == total(claim))) for o in earlier):
+            o.clinic == claim.clinic and (claim.day - o.day).days == 1 and total(o) == total(claim))) for o in earlier):
         found["SimilarBill"] = "Notice"
 
     ratio = price_ratio(claim)
     if ratio >= 2:
         found["PriceFarAbovePlan"] = "Strong"
-    elif ratio >= Decimal("1.5"):
+    elif ratio >= Decimal("1.7"):
         found["PriceFarAbovePlan"] = "Notice"
 
-    if len(earlier) >= 5:
+    if len(earlier) >= 8:
         found["ManyVisits"] = "Notice"
 
     if limit * Decimal("0.9") <= claim.expected <= limit:
