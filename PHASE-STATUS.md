@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 implementation is authorized and in progress. Phase 06 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is READY_FOR_REVIEW. Phase 06 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -7,14 +7,14 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 02 Identity, organizations and tenant isolation | ACCEPTED | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | ACCEPTED | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
-| 05 Simulated settlement and reconciliation | IN_PROGRESS | — | Plan and implementation approved by the owner, 29 December 2026 |
+| 05 Simulated settlement and reconciliation | READY_FOR_REVIEW | — | Plan and implementation approved by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
 | 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
 | 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
 ## Status vocabulary
-NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or IN_PROGRESS.
+NOT_STARTED, READY_FOR_REVIEW, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
 ## Phase 00 summary
 All entries are dated 28 December 2026. The complete history is kept locally in `evidence/phase-00/`, which is not committed because it describes the owner's computer.
 
@@ -74,3 +74,6 @@ Next: the owner authorizes Phase 05 planning.
 ## Phase 05 log
 - 29 December 2026: owner approved the plan and authorized implementation, with these decisions: two reviewers when the insurer would pay more than NGN 250,000, adjustable; two different settlement officers for every payment and every reversal; a partly approved claim is payable when the clinic accepts it or after 14 days without an appeal; no appeal after payment starts.
 - 29 December 2026: backend, pages, demo officers and documents built. Two weaknesses found and fixed on the way: earlier reviewers could block an appeal decision, and long waits behind other people ended in an unexpected error.
+- 29 December 2026: work finished and ready for review. Evidence: evidence/phase-05/verification-report.md and learning-notes.md.
+
+Next: the owner reviews Phase 05 and accepts it or asks for changes.
