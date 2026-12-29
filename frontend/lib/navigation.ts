@@ -1,17 +1,17 @@
 import type { Me, Role } from "./api-client";
 
-export interface Page { href: string; label: string }
+export interface Page { href: string; label: string; icon: "home" | "claims" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" }
 
-const home = { href: "/home", label: "Home" };
-const claims = { href: "/claims", label: "Claims" };
-const plans = { href: "/coverage", label: "Plans and members" };
-const payments = { href: "/payments", label: "Payments" };
-const activity = { href: "/audit", label: "Activity" };
-const questions = { href: "/questions", label: "Questions" };
-const check = { href: "/coverage", label: "Check coverage" };
+const home: Page = { href: "/home", label: "Home", icon: "home" };
+const claims: Page = { href: "/claims", label: "Claims", icon: "claims" };
+const plans: Page = { href: "/coverage", label: "Plans and members", icon: "coverage" };
+const payments: Page = { href: "/payments", label: "Payments", icon: "payments" };
+const activity: Page = { href: "/audit", label: "Activity", icon: "activity" };
+const questions: Page = { href: "/questions", label: "Questions", icon: "questions" };
+const check: Page = { href: "/coverage", label: "Check coverage", icon: "coverage" };
 
 const pages: Record<Role, Page[]> = {
-  PlatformOperator: [{ href: "/platform", label: "Platform" }, activity],
+  PlatformOperator: [{ href: "/platform", label: "Platform", icon: "platform" }, activity],
   ProviderAdmin: [home, check, claims, questions, activity],
   ProviderClerk: [home, check, claims],
   InsurerAdmin: [home, claims, plans, payments, questions, activity],
@@ -29,8 +29,8 @@ export function mustFinishSetup(me: Me): boolean {
 export function pagesFor(me: Me): Page[] {
   return [
     ...(me.organization && !me.mustSetUpTwoSteps ? pages[me.organization.role] : []),
-    ...(me.isMember && me.usedTwoSteps ? [{ href: "/my", label: "My cover" }] : []),
-    { href: "/account", label: "Account" },
+    ...(me.isMember && me.usedTwoSteps ? [{ href: "/my", label: "My cover", icon: "eye" as const }] : []),
+    { href: "/account", label: "Account", icon: "account" },
   ];
 }
 

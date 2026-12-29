@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Only } from "../../components/app-frame";
+import { Icon } from "../../components/icons";
 import { State, useList } from "../../components/list";
 import type { DashboardTile, Me } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
@@ -20,16 +21,19 @@ function Tiles({ me }: { me: Me }) {
   const name = me.memberships.find((m) => m.organizationId === me.organization?.id)?.organizationName;
   const forMe = items?.filter((t) => t.forMe) ?? [];
   const others = items?.filter((t) => !t.forMe) ?? [];
+  const isClinic = me.organization?.type === "Provider";
   return (
     <>
       <p className="lead">{name}</p>
+      {isClinic && <div className="quick"><Link href="/coverage" className="button">Check a patient&apos;s cover</Link></div>}
       <State items={items} problem={problem} />
       {forMe.length > 0 && (
         <section aria-labelledby="for-me"><h2 id="for-me" className="section-title">Waiting for you</h2>
-          {forMe.every((t) => t.count === 0) && <p>Nothing is waiting. Well done.</p>}
+          {forMe.every((t) => t.count === 0) && <p className="nothing"><Icon name="check" />Nothing is waiting for you right now.</p>}
           <TileList tiles={forMe} /></section>
       )}
       {others.length > 0 && <section aria-labelledby="overview"><h2 id="overview" className="section-title">Overview</h2><TileList tiles={others} /></section>}
+      {items && <p className="small-note">Counted from your organization&apos;s records when this page opened.</p>}
     </>
   );
 }

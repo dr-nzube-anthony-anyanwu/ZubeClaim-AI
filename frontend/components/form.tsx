@@ -1,25 +1,27 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 
 export function Field({ label, name, hint, ...input }:
   { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
   return (
     <label className="field">
       <span>{label}</span>
-      <input name={name} required aria-describedby={hint ? `${name}-hint` : undefined} {...input} />
-      {hint && <small id={`${name}-hint`}>{hint}</small>}
+      <input name={name} required aria-describedby={hint ? id : undefined} {...input} />
+      {hint && <small id={id}>{hint}</small>}
     </label>
   );
 }
 
 export function Area({ label, name, hint, ...input }:
   { label: string; name: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
   return (
     <label className="field">
       <span>{label}</span>
-      <textarea name={name} rows={3} maxLength={1000} required {...input} />
-      {hint && <small>{hint}</small>}
+      <textarea name={name} rows={3} maxLength={1000} required aria-describedby={hint ? id : undefined} {...input} />
+      {hint && <small id={id}>{hint}</small>}
     </label>
   );
 }

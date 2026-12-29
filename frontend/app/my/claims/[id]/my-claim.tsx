@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Only } from "../../../../components/app-frame";
+import { Loading, Only } from "../../../../components/app-frame";
+import { Pill } from "../../../../components/pill";
 import { Table } from "../../../../components/table";
 import { Area, Form } from "../../../../components/form";
 import { ApiError, get, send, type MyClaim } from "../../../../lib/api-client";
 import { memberStateText, reasonText } from "../../../../lib/claim-text";
 import { naira } from "../../../../lib/coverage-text";
+import { claimTone } from "../../../../lib/status-tone";
 
 export function MyClaimDetail({ id }: { id: string }) {
   return <Only member>{() => <Detail id={id} />}</Only>;
@@ -24,19 +26,18 @@ function Detail({ id }: { id: string }) {
   useEffect(load, [load]);
 
   if (problem) return <p role="alert">{problem} <Link href="/my">My cover</Link></p>;
-  if (!mine) return <p role="status">Loading</p>;
+  if (!mine) return <Loading />;
   const { claim } = mine;
   return (
     <>
-      <p><Link href="/my">Back to my cover</Link></p>
+      <nav className="crumbs" aria-label="Back"><Link href="/my">Back to my cover</Link></nav>
       <div className="panel">
-        <h2>{memberStateText[claim.state]}</h2>
-        <p>{claim.clinic}, {claim.serviceDate}. Plan {claim.planName}, {claim.insurer}.</p>
+        <div className="card-head"><h2>{memberStateText[claim.state]}</h2><Pill tone={claimTone[claim.state]}>Total {naira(claim.total)}</Pill></div>
+        <dl className="facts"><div><dt>Clinic</dt><dd>{claim.clinic}</dd></div><div><dt>Date</dt><dd>{claim.serviceDate}</dd></div><div><dt>Plan</dt><dd>{claim.planName}</dd></div><div><dt>Insurer</dt><dd>{claim.insurer}</dd></div></dl>
         <Table label="Services">
           <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Amount</th></tr></thead>
           <tbody>{mine.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td>{l.quantity}</td><td>{naira(l.amount)}</td></tr>)}</tbody>
         </Table>
-        <p>Total {naira(claim.total)}</p>
       </div>
       {mine.decisions.map((d) => (
         <div className="panel" key={d.number}>
@@ -59,7 +60,7 @@ function Detail({ id }: { id: string }) {
         </div>
       )}
       <div className="panel"><h2>What happened so far</h2>
-        <ol>{mine.steps.map((s) => <li key={s.at}>{new Date(s.at).toLocaleString()}: {memberStateText[s.state]}{s.byMe && " (by you)"}</li>)}</ol></div>
+        <ol className="timeline">{mine.steps.map((s) => <li key={s.at}><strong>{memberStateText[s.state]}{s.byMe && " (by you)"}</strong><time dateTime={s.at}>{new Date(s.at).toLocaleString()}</time></li>)}</ol></div>
     </>
   );
 }

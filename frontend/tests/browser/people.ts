@@ -28,12 +28,17 @@ function code(secret: string): string {
 export class Person {
   readonly problems: string[] = [];
   private constructor(readonly context: BrowserContext, readonly page: Page) {
-    page.on("dialog", (dialog) => dialog.accept());
     page.on("pageerror", (error) => this.problems.push(error.message));
     page.on("console", (message) => {
       // The browser reports every refused request; the tests check refusals themselves.
       if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) this.problems.push(message.text());
     });
+  }
+
+  /** Somebody who has not signed in. */
+  static async visit(browser: Browser): Promise<Person> {
+    const context = await browser.newContext();
+    return new Person(context, await context.newPage());
   }
 
   /** Opens an invitation in a fresh browser window, creates the account and, if asked, turns on two-step sign-in. */
@@ -72,6 +77,15 @@ export class Person {
 
   async press(name: string): Promise<void> {
     await this.page.getByRole("button", { name, exact: true }).first().click();
+  }
+
+  /** Final steps ask first. The question must name what will happen, and only the clear yes carries it out. */
+  async pressAndAgree(name: string, question: string | RegExp, yes: string): Promise<void> {
+    await this.press(name);
+    const box = this.page.getByRole("alertdialog", { name: "Are you sure?" });
+    await expect(box).toContainText(question);
+    await box.getByRole("button", { name: yes, exact: true }).click();
+    await expect(box).toBeHidden();
   }
 
   async sees(text: string | RegExp): Promise<void> {

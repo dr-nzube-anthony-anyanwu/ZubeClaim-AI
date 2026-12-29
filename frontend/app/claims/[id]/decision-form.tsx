@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmFirst } from "../../../components/confirm";
 import { Area, Field, Form } from "../../../components/form";
 import { send, type Claim, type ClaimRevision } from "../../../lib/api-client";
 import { findingText, reasonText } from "../../../lib/claim-text";
@@ -10,7 +11,7 @@ export function DecisionForm({ claim, revision, onDone }: { claim: Claim; revisi
     <div className="panel">
       <h2>Decide</h2>
       <Form button="Record decision" onSend={async (values) => {
-        if (!window.confirm("Record this decision? It cannot be edited afterwards.")) return;
+        if (!await confirmFirst("Record this decision? It cannot be edited afterwards.", "Yes, record it")) return;
         await send("POST", `/claims/${claim.id}/decisions`, {
           version: claim.version, reason: values.reason, note: values.note || null,
           lines: revision.lines.map((l) => ({ lineId: l.id, allowed: values[`allowed-${l.id}`] })),

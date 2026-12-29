@@ -1,13 +1,13 @@
 # ZubeClaim AI™
-**Smarter claims. Faster decisions. Better healthcare.**
+**Clearer coverage. Smarter claims. Better vision.**
 
-ZubeClaim AI is a web platform for healthcare insurance claims, designed for Nigeria first. Clinics, insurers and insured members work on the same claim, from the coverage check to the payment. The computer reads documents and points things out. **People make every decision.**
+ZubeClaim AI is an eye care insurance and claims platform, designed for Nigeria first. Eye clinics, HMOs and insured members work on the same claim, from the coverage check to the payment. The computer reads documents and points things out. **People make every decision.**
 
 Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. Next is Phase 09, an Android app, which has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, waits for the owner's review. **Still planned, not built:** requesting an account online, limits per eye care benefit, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |

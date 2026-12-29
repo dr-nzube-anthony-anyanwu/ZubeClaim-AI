@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
+import { confirmFirst } from "../../components/confirm";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { get, rolesFor, send, type InsuredMember, type Me, type Staff } from "../../lib/api-client";
-import { words } from "./account";
+import { roleText } from "../../lib/portal-text";
 
 export function StaffPanel({ organization }: { organization: NonNullable<Me["organization"]> }) {
   const base = `/organizations/${organization.id}`;
@@ -23,7 +24,7 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
   }
 
   async function reset(person: Staff) {
-    if (!window.confirm(`Reset sign-in for ${person.displayName}? They will need a new password and must set up two-step sign-in again.`)) return;
+    if (!await confirmFirst(`Reset sign-in for ${person.displayName}? They will need a new password and must set up two-step sign-in again.`, "Yes, reset")) return;
     try {
       await send("POST", `${base}/staff/${person.id}/reset-sign-in`);
       setMessage(`A reset link was sent to ${person.email}. While testing, it is in your private outbox folder.`);
@@ -41,7 +42,7 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Access</th></tr></thead>
           <tbody>{items.map((person) => (
             <tr key={person.id}>
-              <td>{person.displayName}</td><td>{person.email}</td><td>{words(person.role)}</td>
+              <td>{person.displayName}</td><td>{person.email}</td><td>{roleText[person.role]}</td>
               <td><button type="button" className="quiet"
                 onClick={() => change(person, { status: person.status === "Active" ? "Suspended" : "Active" })}>
                 {person.status === "Active" ? "Suspend" : "Restore"}<span className="sr-only"> {person.displayName}</span></button>{" "}
@@ -58,7 +59,7 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
       }}>
         <Field label="Email" name="email" type="email" hint="Use a fictional address ending in .example" />
         <label className="field"><span>Role</span>
-          <select name="role">{rolesFor[organization.type].map((role) => <option key={role} value={role}>{words(role)}</option>)}</select>
+          <select name="role">{rolesFor[organization.type].map((role) => <option key={role} value={role}>{roleText[role]}</option>)}</select>
         </label>
       </Form>
     </div>
@@ -77,7 +78,7 @@ export function MemberAccounts() {
           <h3>{m.memberNumber}, {m.displayName}</h3>
           {m.hasAccount ? (
             <Form button="End access" onSend={async () => {
-              if (!window.confirm(`End ${m.displayName}'s access to this record?`)) return;
+              if (!await confirmFirst(`End ${m.displayName}'s access to this record?`, "Yes, end access")) return;
               await send("DELETE", `/insured-members/${m.id}/account`);
               load();
             }}><p>Has an account.</p></Form>

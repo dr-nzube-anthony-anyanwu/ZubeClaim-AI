@@ -24,7 +24,7 @@ export function Hints({ claimId, found, canAnswer, onChange }: { claimId: string
         {found.state === "Done" && found.hints.length === 0 && <p>Nothing noticed.</p>}
         {found.hints.map((h) => (
           <section className={h.strength === "Strong" ? "card strong" : "card"} key={`${h.id}-${h.isUseful}`}>
-            <h3>{hintText[h.kind].title}{h.strength === "Strong" && <span className="tag">Needs your answer</span>}</h3>
+            <h3>{hintText[h.kind].title}{h.strength === "Strong" && h.isUseful === null && <span className="tag">Needs your answer</span>}</h3>
             <p>{hintText[h.kind].why}{hintDetail(h) && ` ${hintDetail(h)}.`}{" "}
               {h.relatedClaimId && <Link href={`/claims/${h.relatedClaimId}`}>Open the other claim</Link>}</p>
             {h.isUseful !== null && <p><strong>{h.isUseful ? "Useful" : "Not useful"}:</strong> {h.note}</p>}

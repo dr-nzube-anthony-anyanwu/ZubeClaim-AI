@@ -39,7 +39,7 @@ export function CheckCoverage() {
       )}
       <div role="status">
         {answer && text && (
-          <div className={`answer ${answer.outcome === "Covered" ? "yes" : "no"}`}>
+          <div className={`answer ${{ Covered: "yes", NotCovered: "no", Unknown: "unsure" }[answer.outcome]}`}>
             <h3>{text.title}</h3>
             <p>{text.detail}</p>
             {answer.planName && <p>Plan: {answer.planName}</p>}

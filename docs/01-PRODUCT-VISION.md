@@ -3,8 +3,10 @@
 ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 
 **Owner:** ZubeVision Technologies Ltd | Founder: Dr. Anthony Anyanwu.
-**Positioning:** Agentic AI operating system for healthcare insurance and claims management.
-**Tagline:** Smarter claims. Faster decisions. Better healthcare.
+**Positioning (since 29 December 2026):** Nigeria-first eye care insurance, authorization and claims platform.
+**Tagline:** Clearer coverage. Smarter claims. Better vision.
+**Why:** at an eye clinic, insured patients carry paper forms between the clinic and the insurance desk, staff phone the HMO for an approval code, and it often stays unclear whether frames, lenses, medicines or tests are covered.
+**Before that:** the blueprint described a general healthcare product with the tagline "Smarter claims. Faster decisions. Better healthcare." Its rules and boundaries below still apply.
 
 ## Purpose
 Connect providers, insurers/HMOs, members and authorized administrators in a shared claims workflow. Reduce avoidable administrative effort, improve visibility and support timely, evidence-based human decisions. Nigeria-first, with currency, terminology and policy configuration designed for later internationalization.

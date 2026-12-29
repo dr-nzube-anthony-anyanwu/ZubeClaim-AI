@@ -31,6 +31,7 @@
 | 028 | Follows the plan approved 29 December 2026 | Sealed reading service, background worker without table rights | One more program to start; documents wait while it is off |
 | 029 | Follows the plan approved 29 December 2026 | Assistants in a fixed order on Microsoft Agent Framework; only the writer may use a language model | Eighteen more packages, some already part of .NET; summaries say less than a free model could |
 | 030 | Follows the plan approved 29 December 2026, changed by the owner the same day | OpenRouter with cheap paid models chosen by difficulty, off by default, money limits in the database | Small costs once switched on; a second approval is needed for that |
+| 031 | Follows the plan approved 29 December 2026 | Eye care positioning and one design system, without new packages | Every page changed at once; business rules, API and database did not |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -270,6 +271,17 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Key:** a file outside the project that only the owner's account can read. It is not a setting, is never logged, and never reaches the website. Tests search the built website for it.
 - **Cost book:** each call with model, company, tokens, cost and time, and not one word of its content.
 - **Why paid models:** the owner chose cheap, good paid models instead of free ones, because free models change often and many keep data.
+
+## ADR-031: Eye care product and design system
+- **Decision:** ZubeClaim AI specializes in eye care insurance. The upgrade is a change between Phase 08 and Phase 09, in five slices with separate approvals: UX-01 design, UX-02 account requests, EC-01a benefits, EC-01b benefits before care, EC-01c authorization.
+- **UX-01 changes only the website.** No API address, rule, table or permission changed.
+- **Create account** explains the invitation process. It has no form, because we cannot receive a request yet.
+- **System status** moved from the home page to the sign-in page, and says only whether the service is available.
+- **Final steps** ask in our own dialog, built on the browser's `dialog` element, instead of the browser's plain question box.
+- **Filters in the claims list** work on the newest 200 claims that the API sends, and say so.
+- **No new packages.** The font is one file with its licence. Icons are our own.
+- **Alternatives:** a component library (more code to trust and update); a separate marketing site (a second system to secure).
+- **Rollback:** revert the UX-01 commits. No data is affected.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

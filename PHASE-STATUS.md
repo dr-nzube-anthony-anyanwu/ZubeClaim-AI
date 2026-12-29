@@ -13,6 +13,15 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 08 Agentic orchestration and analytics | ACCEPTED | [Verification report](evidence/phase-08/verification-report.md), [learning notes](evidence/phase-08/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
+## Eye care upgrade (between Phase 08 and Phase 09)
+| Slice | Status | Evidence | Owner approval |
+|---|---|---|---|
+| UX-01 Design of the website and all signed-in pages | IN_PROGRESS | — | Building approved 29 December 2026 |
+| UX-02 Requesting an account | NOT_STARTED | — | — |
+| EC-01a Eye care benefits and limits | NOT_STARTED | — | — |
+| EC-01b Benefits before care | NOT_STARTED | — | — |
+| EC-01c Digital authorization | NOT_STARTED | — | — |
+
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
 ## Phase 00 summary

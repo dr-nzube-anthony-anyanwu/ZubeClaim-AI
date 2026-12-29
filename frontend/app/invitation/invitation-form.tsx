@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Field, Form } from "../../components/form";
 import { ApiError, get, send, type Me } from "../../lib/api-client";
 import { homeFor } from "../../lib/navigation";
+
+const noChange = () => () => {};
 
 export function InvitationForm() {
   const router = useRouter();
   const [signInFirst, setSignInFirst] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
+  const hasSecret = useSyncExternalStore(noChange, () => window.location.hash.length > 1, () => true);
   useEffect(() => {
     get<Me>("/me").then(setMe, () => setMe(null)); // signed out is normal here
   }, []);
@@ -20,6 +23,10 @@ export function InvitationForm() {
       <p>This email already has an account. <Link href="/sign-in">Sign in</Link> as that person,
         then open the invitation link again.</p>
     );
+  }
+
+  if (!hasSecret) {
+    return <p>This page opens from the link in your invitation. Please open the complete link, including everything after the # sign. No link? See <Link href="/create-account">Create account</Link>.</p>;
   }
 
   return (

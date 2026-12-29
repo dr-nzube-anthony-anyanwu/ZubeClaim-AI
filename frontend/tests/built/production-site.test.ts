@@ -80,7 +80,7 @@ function nonceFrom(answer: Answer): string {
   return nonce;
 }
 
-for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/payments", 200], ["/home", 200], ["/my", 200], ["/my/claims/00000000-0000-7000-8000-000000000000", 200], ["/audit", 200], ["/platform", 200], ["/questions", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/missing-page", 404]] as const) {
+for (const [path, status] of [["/", 200], ["/sign-in", 200], ["/invitation", 200], ["/account", 200], ["/coverage", 200], ["/reset", 200], ["/claims", 200], ["/payments", 200], ["/home", 200], ["/my", 200], ["/my/claims/00000000-0000-7000-8000-000000000000", 200], ["/audit", 200], ["/platform", 200], ["/questions", 200], ["/claims/00000000-0000-7000-8000-000000000000", 200], ["/create-account", 200], ["/solutions/clinics", 200], ["/solutions/insurers", 200], ["/solutions/members", 200], ["/solutions/constructor", 404], ["/security", 200], ["/privacy", 200], ["/terms", 200], ["/accessibility", 200], ["/missing-page", 404]] as const) {
   test(`${path} has the security headers and marks every script with the nonce`, async () => {
     const answer = await visit(path);
     const nonce = nonceFrom(answer);
@@ -101,11 +101,12 @@ test("each page load gets a different nonce", async () => {
   assert.equal(new Set(nonces).size, 3);
 });
 
-test("the home page reports the real API state", async () => {
+test("the sign-in page reports the real API state, and the home page keeps it to itself", async () => {
   apiIsHealthy = false;
-  assert.match((await visit("/")).text, /API or database is unavailable/);
+  assert.match((await visit("/sign-in")).text, /Service not available/);
+  assert.ok(!/API (and|or) database|Service (not )?available/.test((await visit("/")).text), "the home page shows system status");
   apiIsHealthy = true;
-  assert.match((await visit("/")).text, /API and database are ready/);
+  assert.match((await visit("/sign-in")).text, /Service available/);
 });
 
 test("API requests are passed on, but forged origin information is replaced", async () => {

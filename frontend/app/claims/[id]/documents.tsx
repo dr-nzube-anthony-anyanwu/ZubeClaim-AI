@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Icon } from "../../../components/icons";
+import { Pill } from "../../../components/pill";
 import { send, type Claim, type ClaimDocument } from "../../../lib/api-client";
 
 const scanText: Record<ClaimDocument["scan"], string> = {
@@ -31,12 +33,14 @@ export function Documents({ claim, canAdd, onChange }: { claim: Claim; canAdd: b
   return (
     <div className="panel">
       <h2>Documents</h2>
-      {claim.documents.length === 0 && <p>None.</p>}
-      <ul>{claim.documents.map((d) => (
+      {claim.documents.length === 0 && <p className="nothing"><Icon name="claims" />No documents on this claim.</p>}
+      <ul className="files">{claim.documents.map((d) => (
         <li key={d.id}>
-          {d.scan === "Clean" ? <a href={`/api/v1${path}/${d.id}/content`} download>{d.fileName}</a> : d.fileName}
-          {" "}({Math.max(1, Math.round(d.size / 1024))} KB, {scanText[d.scan]}){" "}
-          {canAdd && d.scan === "Waiting" && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("POST", `${path}/${d.id}/scan`))}>Scan now</button>}{" "}
+          <Icon name={d.scan === "Clean" ? "claims" : "lock"} />
+          <span className="file-name">{d.scan === "Clean" ? <a href={`/api/v1${path}/${d.id}/content`} download>{d.fileName}</a> : d.fileName}</span>
+          <span className="small-note">{Math.max(1, Math.round(d.size / 1024))} KB</span>
+          <Pill tone={d.scan === "Clean" ? "good" : d.scan === "Infected" ? "danger" : "warning"}>{scanText[d.scan]}</Pill>
+          {canAdd && d.scan === "Waiting" && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("POST", `${path}/${d.id}/scan`))}>Scan now</button>}
           {canAdd && d.canRemove && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("DELETE", `${path}/${d.id}`))}>Remove<span className="sr-only"> {d.fileName}</span></button>}
         </li>))}</ul>
       {canAdd && (

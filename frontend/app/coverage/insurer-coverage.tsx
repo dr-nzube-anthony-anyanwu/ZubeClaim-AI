@@ -1,6 +1,9 @@
 "use client";
 
 import { Field, Form } from "../../components/form";
+import { Pill } from "../../components/pill";
+import { confirmFirst } from "../../components/confirm";
+import { Tabs } from "../../components/tabs";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { send, type Contract, type Enrollment, type InsuredMember, type Partner, type Plan, type PlanVersion } from "../../lib/api-client";
@@ -9,8 +12,8 @@ import { naira } from "../../lib/coverage-text";
 export function InsurerCoverage({ canChange }: { canChange: boolean }) {
   const plans = useList<Plan>("/plans");
   return (
-    <>
-      <div className="panel">
+    <Tabs label="Plans and members" tabs={[
+      { label: "Plans", content: <div className="panel">
         <h2>Plans</h2>
         <State {...plans} />
         {plans.items?.map((plan) => <PlanCard key={plan.id} plan={plan} canChange={canChange} onChange={plans.load} />)}
@@ -21,10 +24,10 @@ export function InsurerCoverage({ canChange }: { canChange: boolean }) {
             </Form>
           </details>
         )}
-      </div>
-      <Contracts canChange={canChange} />
-      <Members canChange={canChange} plans={plans.items ?? []} />
-    </>
+      </div> },
+      { label: "Clinics", content: <Contracts canChange={canChange} /> },
+      { label: "Members", content: <Members canChange={canChange} plans={plans.items ?? []} /> },
+    ]} />
   );
 }
 
@@ -51,8 +54,8 @@ function Version({ version, canChange, onChange }: { version: PlanVersion; canCh
   const path = `/plan-versions/${version.id}`;
   return (
     <div className="version">
-      <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, {version.status.toLowerCase()},
-        yearly limit {naira(version.annualLimit)}</p>
+      <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, yearly limit {naira(version.annualLimit)}{" "}
+        <Pill tone={version.status === "Published" ? "good" : "neutral"}>{version.status}</Pill></p>
       {version.services.length > 0 && (
         <Table label="Services in this plan">
           <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
@@ -85,7 +88,7 @@ function Version({ version, canChange, onChange }: { version: PlanVersion; canCh
             </Form>
           </details>
           <Form button="Publish" onSend={async () => {
-            if (!window.confirm("Publish this version? It can never be changed afterwards.")) return;
+            if (!await confirmFirst("Publish this version? It can never be changed afterwards.", "Yes, publish")) return;
             await send("POST", `${path}/publish`);
             onChange();
           }}>
@@ -103,8 +106,8 @@ function Contracts({ canChange }: { canChange: boolean }) {
     <div className="panel">
       <h2>Clinics and hospitals</h2>
       <State {...contracts} />
-      <ul>{contracts.items?.map((c) => (
-        <li key={c.id}>{c.partnerName}, {c.startsOn} to {c.endsOn ?? "further notice"}
+      <ul className="files">{contracts.items?.map((c) => (
+        <li key={c.id}><span className="file-name">{c.partnerName}</span>{c.startsOn} to {c.endsOn ?? "further notice"}
           {canChange && <EndOn name={c.partnerName} path={`/contracts/${c.id}`} onChange={contracts.load} />}</li>))}</ul>
       {canChange && <AddContract onChange={contracts.load} />}
     </div>
@@ -147,8 +150,8 @@ function Members({ canChange, plans }: { canChange: boolean; plans: Plan[] }) {
     <div className="panel">
       <h2>Members</h2>
       <State {...members} />
-      <ul>{members.items?.map((m) => (
-        <li key={m.id}>{m.memberNumber}, {m.displayName}: {enrollments.items?.filter((e) => e.memberId === m.id)
+      <ul className="files">{members.items?.map((m) => (
+        <li key={m.id}><span className="file-name">{m.memberNumber}, {m.displayName}</span>{enrollments.items?.filter((e) => e.memberId === m.id)
           .map((e) => `${e.planName} version ${e.versionNumber}, ${e.startsOn} to ${e.endsOn}`).join("; ") || "not enrolled"}
           {canChange && enrollments.items?.filter((e) => e.memberId === m.id).map((e) => (
             <EndOn key={e.id} name={`${m.memberNumber} on ${e.planName}`} path={`/enrollments/${e.id}`} onChange={enrollments.load} />))}</li>))}</ul>

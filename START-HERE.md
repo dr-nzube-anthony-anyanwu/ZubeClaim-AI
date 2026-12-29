@@ -69,7 +69,7 @@ scripts/ai-service.sh start
 ### Step 6: Open the website
 In your browser, open **https://localhost:3071**. The `s` in `https` matters.
 
-✅ **You should see** the start page with **System: API and database are ready**.
+✅ **You should see** the ZubeClaim AI home page. Select **Sign in** at the top. The sign-in page should say **Service available**.
 
 🎉 ZubeClaim AI is running.
 
@@ -104,14 +104,14 @@ These addresses are not real. No email is ever sent.
    - Type the 6-digit code from the app and select **Turn on**.
 5. **Save the recovery codes** in a password manager. They are shown only once. Then select **I have saved them**.
 
-✅ **You should see** a menu at the top of the page.
+✅ **You should see** a dark menu on the left. On a phone, open it with the button at the top right.
 
 **Write down each person's email and password in your password manager.** You will have several people.
 
 **Next time,** open https://localhost:3071, select **Sign in**, and type email, password and the code from the app.
 
 ### Changing from one person to another
-The browser can be only one person at a time. Go to **Account**, select **Sign out**, then sign in as the next person. Always sign out before you open another person's invitation link.
+The browser can be only one person at a time. Select **Sign out** at the bottom of the menu, then sign in as the next person. Always sign out before you open another person's invitation link.
 
 **Tip:** give each person a separate browser profile, and you can keep several people signed in side by side.
 
@@ -167,7 +167,7 @@ Sign in as `reviewer-one@health-plan.example`.
    - **Document and claim** compares the bill with the claim, if you added one.
    - **Prepare summary** describes the claim in a few sentences.
 4. If a hint says **Needs your answer**, choose an answer, type a short note and select **Save answer**.
-5. Under **Decide**, leave the amount as it is, choose **Meets the plan**, select **Record decision**, then **OK**.
+5. Under **Decide**, leave the amount as it is, choose **Meets the plan**, select **Record decision**, then **Yes, record it**.
 
    ✅ **You should see** "Decision 1: Approved". The insurer pays NGN 13,500.00 and the member pays NGN 1,500.00.
 6. Sign out.
@@ -176,7 +176,7 @@ Sign in as `reviewer-one@health-plan.example`.
 One officer alone can never pay. That is a safety rule.
 
 1. Sign in as `officer-one@health-plan.example`. Select **Payments**, then **Prepare payment** for this claim. Sign out.
-2. Sign in as `officer-two@health-plan.example`. Select **Payments**, then **Authorize**, then **OK**.
+2. Sign in as `officer-two@health-plan.example`. Select **Payments**, then **Authorize**, then **Yes, authorize**.
 
    ✅ **You should see** "Paid" with a reference that starts with `SIMULATED-`, and the ledger says "balanced".
 3. Sign out.
@@ -205,8 +205,8 @@ What you see in the menu depends on who you are:
 |---|---|---|
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
 | **Check coverage** | Is this patient insured for this service? | Clinic |
-| **Claims** | All claims you may see | Clinic and insurer staff |
-| **Plans and members** | Plans, prices, clinics, members | Insurer: administrator, reviewer, auditor |
+| **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
+| **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |
 | **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
 | **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
@@ -265,7 +265,7 @@ Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together t
 | `Command 'run' not found` | The first word, `dotnet`, is missing | Copy the whole line again |
 | `cannot connect to the Docker daemon` | Docker Desktop is not running | Open it, wait, try again |
 | `address already in use` | It is already running in another terminal | Use that one, or press Ctrl+C there first |
-| The page says **API or database is unavailable** | The API or database is not running | Do steps 2 and 3 of Part 2, then reload the page |
+| The sign-in page says **Service not available** | The API or database is not running | Do steps 2 and 3 of Part 2, then reload the page |
 | The browser says the connection is **not private** | Windows does not trust the local certificate yet | Run `scripts/setup-local-https.sh` and follow what it prints. The printed command belongs in **Windows PowerShell** |
 | The page does not open at all | The website is not running, or you typed `http` | Check step 4, and use `https://localhost:3071` |
 | **This invitation has expired, was already used, or is incomplete** | Tickets last 3 days and work once | Run `scripts/setup-local-db.sh`, then `scripts/invitation.sh` with the email again. If that person already has an account, just sign in |

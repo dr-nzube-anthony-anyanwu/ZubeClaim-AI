@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { get } from "../lib/api-client";
+import { Loading } from "./app-frame";
+import { Icon } from "./icons";
 
 export function useList<T>(path: string) {
   const [items, setItems] = useState<T[] | null>(null);
@@ -16,6 +18,6 @@ export function useList<T>(path: string) {
 export function State({ items, problem, empty = "Nothing here yet." }:
   { items: unknown[] | null; problem: string | null; empty?: string }) {
   if (problem) return <p role="alert" className="problem">{problem}</p>;
-  if (!items) return <p role="status">Loading</p>;
-  return items.length === 0 ? <p>{empty}</p> : null;
+  if (!items) return <Loading />;
+  return items.length === 0 ? <p className="nothing"><Icon name="check" />{empty}</p> : null;
 }

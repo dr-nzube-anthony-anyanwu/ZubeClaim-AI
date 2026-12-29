@@ -1,4 +1,4 @@
-import type { DashboardKey, OrganizationType } from "./api-client";
+import type { DashboardKey, OrganizationType, Role } from "./api-client";
 
 export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   Drafts: { label: "Drafts to finish", href: "/claims" },
@@ -49,3 +49,8 @@ export function actionText(action: string): string {
 }
 
 export const typeText: Record<OrganizationType, string> = { Platform: "Platform", Provider: "Clinic or hospital", Insurer: "Insurer" };
+
+export const roleText: Record<Role, string> = {
+  PlatformOperator: "Platform operator", ProviderAdmin: "Clinic administrator", ProviderClerk: "Clinic staff", InsurerAdmin: "Insurer administrator",
+  ClaimsReviewer: "Claims reviewer", SettlementOfficer: "Settlement officer", Auditor: "Auditor",
+};

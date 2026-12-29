@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
-import { PageFrame } from "../../components/page-frame";
+import { AuthFrame } from "../../components/page-frame";
 import { InvitationForm } from "./invitation-form";
+
+export const metadata: Metadata = { title: "Accept your invitation" };
 
 export default async function InvitationPage() {
   await connection();
-  return <PageFrame title="Accept your invitation"><InvitationForm /></PageFrame>;
+  return <AuthFrame title="Accept your invitation"><InvitationForm /></AuthFrame>;
 }

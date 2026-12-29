@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
+import { confirmFirst } from "../../components/confirm";
+import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
 import { Area, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
 import { get, send, type Ledger, type Payable, type Reconciliation, type Settlement } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
+import { settlementTone } from "../../lib/status-tone";
 import { differenceText, settlementText } from "../../lib/payment-text";
 
 export function Payments() {
@@ -39,11 +42,12 @@ function Books({ isOfficer }: { isOfficer: boolean }) {
       {ledger && (
         <div className="panel">
           <h2>Ledger</h2>
-          <p>Claims cost {naira(ledger.claimsCost)}, simulated bank {naira(ledger.simulatedBank)}. Together {naira(ledger.total)}: {ledger.total === "0.00" ? "balanced" : "NOT BALANCED"}.</p>
+          <dl className="sum"><div><dt>Claims cost</dt><dd>{naira(ledger.claimsCost)}</dd></div><div><dt>Simulated bank</dt><dd>{naira(ledger.simulatedBank)}</dd></div><div><dt>Payments shown</dt><dd>{settlements.items?.length ?? 0}</dd></div></dl>
+          <p>Together {naira(ledger.total)}: {ledger.total === "0.00" ? "balanced" : "NOT BALANCED"}.</p>
           {ledger.entries.length > 0 && (
             <Table label="Ledger">
               <thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">Amount</th></tr></thead>
-              <tbody>{ledger.entries.map((e) => <tr key={e.settlementId + e.account}><td>{new Date(e.at).toLocaleString()}</td><td>{e.account === "ClaimsCost" ? "Claims cost" : "Simulated bank"}</td><td>{naira(e.amount)}</td></tr>)}</tbody>
+              <tbody>{ledger.entries.map((e) => <tr key={e.settlementId + e.account}><td>{new Date(e.at).toLocaleString()}</td><td>{e.account === "ClaimsCost" ? "Claims cost" : "Simulated bank"}</td><td className="amount">{naira(e.amount)}</td></tr>)}</tbody>
             </Table>
           )}
         </div>
@@ -72,13 +76,13 @@ function Item({ settlement: s, isOfficer, isReversed, onChange }: { settlement: 
   const open = s.state === "Prepared" || s.state === "Failed";
   return (
     <section className="card">
-      <h3>{s.kind === "Reversal" ? "Take back" : "Pay"} {naira(s.amount)}, {s.clinic}</h3>
+      <div className="card-head"><h3>{s.kind === "Reversal" ? "Take back" : "Pay"} {naira(s.amount)}, {s.clinic}</h3><Pill tone={settlementTone[s.state]}>{s.kind === "Reversal" ? "Reversal" : "Payment"}</Pill></div>
       <p>Member {s.memberNumber}. {s.kind === "Reversal" && s.state === "Paid" ? "Taken back" : settlementText[s.state]}{s.reference && `, reference ${s.reference}`}</p>
       {s.reason && <p>Reason: {s.reason}</p>}
       {isOfficer && open && (s.preparedByMe
         ? <p>You prepared this, so another officer must authorize it.</p>
         : <Form button={s.state === "Failed" ? "Try again" : "Authorize"} onSend={async () => {
-          if (window.confirm(`Authorize ${naira(s.amount)}? This is simulated money.`)) await step("authorize")();
+          if (await confirmFirst(`Authorize ${naira(s.amount)}? This is simulated money.`, "Yes, authorize")) await step("authorize")();
         }}><span /></Form>)}
       {isOfficer && open && <Form button="Cancel" onSend={step("cancel")}><span /></Form>}
       {isOfficer && s.state === "Sending" && <Form button="Ask what happened" onSend={async () => {

@@ -1,6 +1,6 @@
 // One fictional claim, followed by everybody who touches it, in the real website with the real API and database.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { newEmail, Person } from "./people";
 
 test.describe.configure({ mode: "serial" });
@@ -12,6 +12,7 @@ const number = `SYN-${run}`;
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 let operator: Person, admin: Person, clinicAdmin: Person, clerk: Person, firstReviewer: Person, secondReviewer: Person;
 let preparer: Person, authorizer: Person, member: Person, stranger: Person;
+let visitor: Person;
 let claimPath = "";
 let secondPath = "";
 
@@ -134,13 +135,13 @@ test("the insurer asks, the clinic answers, and a reviewer approves part of it",
   await firstReviewer.page.getByLabel(/Allow for CONSULT/).fill("10000.00");
   await firstReviewer.page.getByLabel("Main reason").selectOption("PriceAbovePlan");
   await firstReviewer.page.getByLabel("Explanation for the clinic and the member").fill("Only part of the price is allowed.");
-  await firstReviewer.press("Record decision");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
   await firstReviewer.sees("Decision 1: Partly approved");
 });
 
 test("the clinic accepts, the member still appeals, and someone else decides", async () => {
   await clerk.page.reload();
-  await clerk.press("Accept");
+  await clerk.pressAndAgree("Accept", "The member still can", "Yes, accept");
   await expect(clerk.page.getByRole("button", { name: "Appeal" })).toHaveCount(0);
 
   await member.page.reload();
@@ -159,11 +160,11 @@ test("the clinic accepts, the member still appeals, and someone else decides", a
   await secondReviewer.page.getByLabel(/Allow for CONSULT/).fill("15000.00");
   await secondReviewer.page.getByLabel("Main reason").selectOption("PriceAbovePlan");
   await secondReviewer.page.getByLabel("Explanation for the clinic and the member").fill("The full price of the plan is allowed.");
-  await secondReviewer.press("Record decision");
+  await secondReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
   await secondReviewer.sees("Decision 2: Partly approved");
 
   await clerk.page.reload();
-  await clerk.press("Accept");
+  await clerk.pressAndAgree("Accept", "The member still can", "Yes, accept");
   await expect(clerk.page.getByRole("button", { name: "Accept" })).toHaveCount(0);
 });
 
@@ -174,7 +175,7 @@ test("two officers pay, and the member sees it", async () => {
   await expect(preparer.page.getByRole("button", { name: "Authorize" })).toHaveCount(0);
   await authorizer.page.getByRole("link", { name: "Home" }).click();
   await authorizer.page.getByRole("link", { name: /Payments to authorize 1/ }).click();
-  await authorizer.press("Authorize");
+  await authorizer.pressAndAgree("Authorize", "NGN 13,500.00? This is simulated money.", "Yes, authorize");
   await authorizer.sees(/reference SIMULATED-/);
   await authorizer.sees(/Together NGN 0.00: balanced/);
 
@@ -215,12 +216,12 @@ test("the activity record shows who acted, without private details", async () =>
 
 test("suspending an organization works at once", async () => {
   await operator.page.goto("/platform");
-  await operator.press(`Suspend ${clinic}`);
+  await operator.pressAndAgree(`Suspend ${clinic}`, "All its staff lose access at once", "Yes, continue");
   await operator.sees(`${clinic} is suspended.`);
   await clerk.page.goto("/claims");
   await clerk.sees("This page is not for your role.");
   expect(await clerk.status("/claims")).toBe(403);
-  await operator.press(`Restore ${clinic}`);
+  await operator.pressAndAgree(`Restore ${clinic}`, clinic, "Yes, continue");
   await operator.sees(`${clinic} has access again.`);
   await clerk.page.reload();
   await clerk.page.getByRole("link", { name: number }).first().waitFor();
@@ -305,36 +306,147 @@ test("questions about totals are answered, and unclear ones are not guessed", as
   await clerk.sees("This page is not for your role.");
 });
 
-test("every page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
-  test.setTimeout(240_000);
-  const visitor = await (await browser.newContext()).newPage();
+/** Layout at five widths, and an accessibility check at the smallest and the largest. */
+async function inspect(page: Page, path: string, name = path): Promise<string[]> {
+  const findings: string[] = [];
+  await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
+  for (const width of [390, 768, 1280, 360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (extra > 0) findings.push(`${name} at ${width}: ${extra} pixels too wide`);
+    if (width !== 360 && width !== 1440) continue; // the same content; checking the smallest and largest is enough
+    // Only when asked: pictures for a design review. All people and claims in them are made up.
+    if (process.env.ZUBECLAIM_PICTURES) await page.screenshot({ fullPage: true, timeout: 60_000, path: `${process.env.ZUBECLAIM_PICTURES}/${name.replace(/[0-9a-f-]{36}/, "one").replace(/[^a-z0-9]+/gi, "_")}-${width}.png` });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    findings.push(...violations.map((v) => `${name} at ${width}: ${v.id}, ${v.nodes[0].target.join(" ")}`));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  return findings;
+}
+
+test("every signed-in page is readable, labelled and fits phone, tablet and computer", async () => {
+  test.setTimeout(300_000);
   const id = claimPath.split("/").at(-1);
-  const visits: [typeof visitor, string[]][] = [
-    [visitor, ["/", "/sign-in", "/invitation", "/reset", "/account", "/missing-page"]],
-    [clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
-    [secondReviewer.page, ["/home", "/coverage", claimPath]],
-    [firstReviewer.page, [secondPath]],
-    [admin.page, ["/coverage", "/payments", "/questions", "/audit", "/account"]],
-    [authorizer.page, ["/payments"]],
-    [member.page, ["/my", `/my/claims/${id}`, "/account"]],
-    [operator.page, ["/platform"]],
+  const visits: [string, Page, string[]][] = [
+    ["clinic", clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
+    ["reviewer", secondReviewer.page, ["/home", "/coverage", claimPath]],
+    ["first reviewer", firstReviewer.page, [secondPath]],
+    ["insurer", admin.page, ["/coverage", "/payments", "/questions", "/audit", "/account"]],
+    ["officer", authorizer.page, ["/payments"]],
+    ["member", member.page, ["/my", `/my/claims/${id}`, "/account"]],
+    ["operator", operator.page, ["/platform"]],
   ];
   const findings: string[] = [];
-  for (const [page, paths] of visits) {
+  for (const [who, page, paths] of visits) {
     for (const path of paths) {
       await page.goto(path);
-      await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
-      for (const width of [360, 768, 1440]) {
-        await page.setViewportSize({ width, height: 900 });
-        const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        if (extra > 0) findings.push(`${path} at ${width}: ${extra} pixels too wide`);
-        if (width === 768) continue; // the same content; checking the smallest and largest is enough
-        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-        findings.push(...violations.map((v) => `${path} at ${width}: ${v.id}, ${v.nodes[0].target.join(" ")}`));
-      }
+      findings.push(...await inspect(page, path, `${who} ${path}`));
     }
   }
+  await admin.page.goto("/coverage");
+  for (const tab of ["Clinics", "Members"]) { // parts that are hidden at first
+    await admin.page.getByRole("tab", { name: tab }).click();
+    findings.push(...await inspect(admin.page, "/coverage", `insurer ${tab}`));
+  }
   expect(findings).toEqual([]);
+});
+
+const publicPages = ["/", "/create-account", "/sign-in", "/solutions/clinics", "/solutions/insurers", "/solutions/members", "/security", "/privacy", "/terms", "/accessibility", "/invitation", "/reset", "/account", "/missing-page"];
+
+test("every public page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { page } = visitor = await Person.visit(browser);
+  const findings: string[] = [];
+  for (const path of publicPages) {
+    await page.goto(path);
+    findings.push(...await inspect(page, path));
+  }
+  expect(findings).toEqual([]);
+});
+
+test("every public link leads somewhere, and pictures and fonts come from us", async () => {
+  const { page } = visitor;
+  const outside: string[] = [];
+  page.on("request", (request) => { if (new URL(request.url()).origin !== new URL(page.url()).origin && page.url() !== "about:blank") outside.push(request.url()); });
+  const links = new Set<string>();
+  for (const path of publicPages) {
+    await page.goto(path);
+    for (const link of await page.locator("a[href]").evaluateAll((all) => all.map((a) => a.getAttribute("href")!))) links.add(link);
+  }
+  for (const link of links) {
+    expect(link, "only our own pages").toMatch(/^[/#]/);
+    const [path, part] = (link.startsWith("#") ? `/${link}` : link).split("#");
+    expect((await page.goto(path || "/"))!.status(), link).toBe(200);
+    if (part) await expect(page.locator(`#${part}`), link).toHaveCount(1);
+  }
+  await page.goto("/");
+  await expect.poll(() => page.getByRole("img", { name: /slit lamp/ }).evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.status === "loaded" && f.family.includes("jakarta")); })).toBe(true);
+  expect(outside).toEqual([]);
+});
+
+test("the home page promises nothing that is not there", async () => {
+  const { page } = visitor;
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Eye care benefits" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Prior authorization" })).toBeFocused();
+  await expect(page.getByRole("tabpanel", { name: "Prior authorization" })).toContainText("designed but not built yet");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("tabpanel", { name: "Settlements and tracking" })).toBeVisible();
+  await expect(page.getByRole("tabpanel")).toHaveCount(1);
+  await page.goto("/create-account");
+  await expect(page.locator("form, input")).toHaveCount(0); // nothing that looks like a request we cannot receive
+  await page.getByText("Insured member", { exact: true }).click();
+  await visitor.sees("A member number and birth date alone never open an account.");
+});
+
+test("menus work on a phone, with keyboard and Escape", async () => {
+  const phone = { width: 390, height: 844 };
+  const { page } = visitor;
+  await page.setViewportSize(phone);
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Menu" });
+  await button.click();
+  await expect(page.getByRole("navigation", { name: "Small screen" }).getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("navigation", { name: "Small screen" })).toHaveCount(0);
+  await expect(button).toBeFocused();
+
+  await clerk.page.setViewportSize(phone);
+  await clerk.page.goto("/home");
+  await clerk.page.getByRole("button", { name: "Menu" }).click();
+  await expect(clerk.page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+  await clerk.page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Claims" }).click();
+  await expect(clerk.page).toHaveURL(/\/claims$/);
+  await expect(clerk.page.getByRole("dialog", { name: "Menu" })).toBeHidden();
+  await clerk.page.setViewportSize({ width: 1280, height: 720 });
+});
+
+test("a final step can be left without anything happening", async () => {
+  const { page } = operator;
+  await page.goto("/platform");
+  await operator.press(`Suspend ${clinic}`);
+  await expect(page.getByRole("button", { name: "Go back" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await operator.press(`Suspend ${clinic}`);
+  await operator.press("Go back");
+  await expect(page.getByRole("button", { name: `Suspend ${clinic}` })).toBeVisible();
+  expect(await clerk.status("/claims")).toBe(200);
+});
+
+test("claims can be found, and signing out ends the session", async () => {
+  const { page } = clerk;
+  await page.goto("/claims");
+  await expect(page.getByText("2 of 2 claims")).toBeVisible();
+  await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
+  await expect(page.getByText("1 of 2 claims")).toBeVisible();
+  await page.getByLabel("Find a member number or partner").fill("nobody");
+  await clerk.sees("No claim fits.");
+  await clerk.press("Sign out");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  expect(await clerk.status("/claims")).toBe(401);
 });
 
 test("the keyboard alone is enough", async ({ browser }) => {
@@ -343,10 +455,12 @@ test("the keyboard alone is enough", async ({ browser }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeInViewport();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeFocused();
-  expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe("none");
+  const signIn = page.getByRole("banner").getByRole("link", { name: "Sign in" });
+  for (let i = 0; i < 12 && !await signIn.evaluate((link) => link === document.activeElement); i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe("none"); // every stop is visible
+  }
+  await expect(signIn).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email").focus();
@@ -358,5 +472,5 @@ test("the keyboard alone is enough", async ({ browser }) => {
 });
 
 test("nobody's browser reported an error", () => {
-  expect(everyone().flatMap((person) => person.problems)).toEqual([]);
+  expect([...everyone(), visitor].flatMap((person) => person.problems)).toEqual([]);
 });

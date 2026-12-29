@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
+import { confirmFirst } from "../../components/confirm";
 import { Table } from "../../components/table";
 import { Field, Form } from "../../components/form";
 import { get, send, type Platform } from "../../lib/api-client";
@@ -21,7 +22,7 @@ function Desk() {
   if (platform === "failed") return <p role="alert">The service is not available right now. Please try again.</p>;
 
   async function act(question: string, path: string, body: object, done: string) {
-    if (!window.confirm(question)) return;
+    if (!await confirmFirst(question, "Yes, continue")) return;
     setMessage(null);
     try {
       await send("POST", path, body);

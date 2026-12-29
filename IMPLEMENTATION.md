@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after Phase 08. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 29 December 2026, after UX-01 of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -28,6 +28,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Topic | State |
 |---|---|
 | Phases 00 to 08 | Accepted by the owner |
+| Eye care upgrade, UX-01 design | Built, waits for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| UX-02, EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests at the end of Phase 08 | 470 passed, 0 failed, 0 skipped, in two clean builds |
@@ -97,7 +99,8 @@ A live model needs three things: the owner's switch, the key file, and money lef
 backend/src/       ZubeClaim.Domain, .Application, .Infrastructure, .Api
 backend/tests/     all backend tests, one folder per topic; helpers in Support/
 backend/tools/     ZubeClaim.DevTools: tables, demo data, language model limits and measurement
-frontend/app/      pages; components/ shared parts; lib/ API client, texts, menus; tests/
+frontend/app/      pages and three style files; components/ shared parts, site/ for the public website;
+                   lib/ API client, texts, menus, filters; public/ pictures; tests/
 ai-services/       zubeclaim_ai/ the reader; training/ made-up data and evaluation;
                    models/ learned numbers and results; contract/ cases that C# and Python both check
 infrastructure/    containers: database, scanner, reader and its door
@@ -120,6 +123,9 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Roles and policies | `Domain/Organizations/Roles.cs`, `Api/Security/AuthorizationSetup.cs` |
 | Member pages' data | `Infrastructure/Portals/MemberPortal.cs` and the `my_` database functions |
 | Menus per role | `frontend/lib/navigation.ts` |
+| Colours, type and shared styles | `frontend/app/globals.css`; rules in docs/17 |
+| Links of the public website | `frontend/lib/site-links.ts` |
+| Every API address with its access rule | `backend/tests/ZubeClaim.Tests/Security/access-rules.txt` |
 
 Paths starting with a layer name are below `backend/src/ZubeClaim.`.
 
@@ -151,8 +157,9 @@ Migrations usually come in pairs: one creates the tables, the next adds rules, r
 ### Add an API feature
 1. Rules in Domain, use cases and data shapes in Application, database and outside access in Infrastructure.
 2. In Api, add a class that implements `IEndpointModule`, register it in `Program.cs`, and give each address a policy. Without one it needs only a signed-in user, which is rarely enough.
-3. Write the refusal tests first: not signed in, wrong role, wrong organization.
-4. Never log request bodies, addresses, headers or exception messages.
+3. Write its rule into `access-rules.txt`; `AccessRuleListTests` fails until you do.
+4. Write the refusal tests first: not signed in, wrong role, wrong organization.
+5. Never log request bodies, addresses, headers or exception messages.
 
 ### Add a table
 1. Add a migration, turn on row-level security, and grant only the rights needed.
@@ -169,7 +176,7 @@ Add it to a `my_` function in a new migration. Never give members access to a ta
 Change the C# and the Python rule and raise the version. Then run `scripts/ai-service.sh evaluate` and both test suites. Write the bar for success into Git before running an evaluation.
 
 ### Add a page
-Use `Table`, `List` and the form parts from `frontend/components`. Add the page to `navigation.ts` and to the screen-size and accessibility test. The website must not contain business rules.
+Use `Table`, `Pill`, `Tabs` and the form parts from `frontend/components`, and `confirmFirst` before a final step. Add the page to `navigation.ts` or `site-links.ts`, and to the screen-size and accessibility test. The website must not contain business rules. Do not use the `style` attribute or Next.js's image part: the security policy refuses inline styles.
 
 ### Change what a language model receives or writes
 Raise the prompt version in `SummaryPrompt.cs`. Run `scripts/assistants.sh show` to read exactly what would be sent. Any live call needs the owner's approval for that one run.
@@ -250,6 +257,11 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 - **Result of two live tests, 35 claims:** no invented facts were found by reading, but the texts told reviewers nothing new. Recommendation: leave it off for daily use and switch it on for demonstrations.
 - **Not finished:** the corrected check and length limit, and the small model for questions, have not been measured live.
 
+### UX-01: eye care design
+- **Why:** the owner repositioned the product from general healthcare to eye care insurance, from experience in an eye clinic.
+- **Decisions (ADR-031):** only the website changed; no new packages; no form that cannot be answered; planned features carry a label.
+- **Proof that nothing broke:** the existing browser journey still runs from coverage check to payment in the new design.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -282,6 +294,10 @@ Read the part that matches your task before changing anything there.
 | Pages were too wide on phones | Our class name `table` clashed too | Use the `Table` component, which scrolls in its own box |
 | A warning about page differences in development | The ColorZilla browser extension changed the page | The body ignores attributes added by extensions |
 | A browser test failed in the clean build | Styles were committed without repeating the browser tests | Run the browser tests after every visual change |
+| Labels saying "Planned" were stretched across the page | My class name `planned` was used for a list and for the label | One name for one thing. Only looking at pictures showed it; all tests had passed |
+| `outline` for a button style | Also a reserved Tailwind word | Renamed to `bordered` |
+| The new sign-out button would have looked successful even when it failed | It always went to the sign-in page | It says "You are still signed in" when the request fails |
+| The first home page text said AI helps to "read faster and miss less" | Nobody ever measured that | Reworded. Claims on the website need evidence, too |
 
 ### Tests and tools
 | What went wrong | Cause | Fix and lesson |

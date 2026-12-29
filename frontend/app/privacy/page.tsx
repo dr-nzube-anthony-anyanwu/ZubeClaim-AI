@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { PageIntro, SiteFrame } from "../../components/site/site-frame";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+export default async function PrivacyPage() {
+  await connection();
+  return (
+    <SiteFrame>
+      <PageIntro eyebrow="Privacy" title="Privacy in this demonstration">A plain description of what this demonstration does. It is not a legal privacy policy for a public service.</PageIntro>
+      <div className="wide prose">
+        <h2>Please do not enter real details</h2>
+        <p>All people, clinics, insurers and claims here are fictional. Never enter the details of a real patient.</p>
+        <h2>What is stored</h2>
+        <ul><li>The name, email and password you choose for a fictional account. The password is stored only in a protected form that cannot be read back.</li><li>Fictional insurance, claim and payment records.</li><li>A record of who did what and when, without medical details.</li></ul>
+        <h2>What is not done</h2>
+        <ul><li>No advertising, tracking or analytics.</li><li>No content from other websites is loaded.</li><li>No data is sold or shared.</li></ul>
+        <h2>Cookies</h2>
+        <p>Two necessary cookies keep you signed in and protect your changes. There are no others.</p>
+        <h2>Before real use</h2>
+        <p>Real patients could use this only after legal, privacy and security reviews, including Nigerian data protection law.</p>
+      </div>
+    </SiteFrame>
+  );
+}

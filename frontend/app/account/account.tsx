@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { Only } from "../../components/app-frame";
 import { Field, Form } from "../../components/form";
+import { Pill } from "../../components/pill";
 import { send, type Me } from "../../lib/api-client";
 import { mustFinishSetup } from "../../lib/navigation";
+import { roleText } from "../../lib/portal-text";
 import { MemberAccounts, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
@@ -26,7 +28,7 @@ function Details({ me, load }: { me: Me; load: () => void }) {
       <div className="panel">
         <h2>{me.displayName}</h2>
         <p>{me.email}</p>
-        <p>{current ? `${current.organizationName}, ${words(current.role)}` : me.isMember ? "Insured member" : "You do not belong to an organization."}</p>
+        <p>{current ? `${current.organizationName}, ${roleText[current.role]}` : me.isMember ? "Insured member" : "You do not belong to an organization."}</p>
         {me.memberships.length > 1 && (
           <label className="field"><span>Working in</span>
             <select value={me.organization?.id ?? ""} onChange={async (event) => {
@@ -37,7 +39,7 @@ function Details({ me, load }: { me: Me; load: () => void }) {
             </select>
           </label>
         )}
-        <p>Two-step sign-in: <strong>{me.twoStepsEnabled ? "on" : "off"}</strong></p>
+        <p>Two-step sign-in: <Pill tone={me.twoStepsEnabled ? "good" : "warning"}>{me.twoStepsEnabled ? "On" : "Off"}</Pill></p>
         <button type="button" onClick={() => signOut("/auth/sign-out")}>Sign out</button>{" "}
         <button type="button" className="quiet" onClick={() => signOut("/auth/sign-out-everywhere")}>Sign out on all devices</button>
       </div>
@@ -60,8 +62,4 @@ function Details({ me, load }: { me: Me; load: () => void }) {
       </div>
     </>
   );
-}
-
-export function words(role: string) {
-  return role.replace(/(?<=[a-z])([A-Z])/g, " $1").toLowerCase();
 }

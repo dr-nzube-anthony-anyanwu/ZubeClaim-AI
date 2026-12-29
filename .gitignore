@@ -37,3 +37,5 @@ starter-kit/
 *.sarif
 /artifacts/
 next-env.d.ts
+# The eye care design package: large originals and drafts. What the website uses is in frontend/public and docs/17.
+design-upgrade/
