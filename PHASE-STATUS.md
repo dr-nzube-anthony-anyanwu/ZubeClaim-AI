@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 implementation is authorized and in progress. Phase 08 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -9,7 +9,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
 | 05 Simulated settlement and reconciliation | ACCEPTED | [Verification report](evidence/phase-05/verification-report.md), [learning notes](evidence/phase-05/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | ACCEPTED | [Verification report](evidence/phase-06/verification-report.md), [learning notes](evidence/phase-06/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
+| 07 Document intelligence and fraud-risk ML | IN_PROGRESS | — | Plan and implementation approved by the owner, 29 December 2026 |
 | 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
@@ -89,3 +89,6 @@ Next: the owner authorizes Phase 06 planning.
 Still open: the two items above, TR-35 (second-approval amount), TR-02 (leaked-password checks), and response times (NFR-04) not measured.
 
 Next: the owner authorizes Phase 07 planning.
+
+## Phase 07 log
+- 29 December 2026: owner approved the plan and authorized implementation, with these decisions: only the insurer's reviewers and auditors see hints; they are called "Worth a closer look", never "fraud"; a strong hint needs a short note and "useful" or "not useful" before deciding; the learned score is shown only if it beats the clear rules on unseen pretend claims; printed English documents up to 50 pages; 30 demo claims in a separate fictional insurer; new free tools with locked versions and checked licences.
