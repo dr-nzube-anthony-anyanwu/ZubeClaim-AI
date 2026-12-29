@@ -20,6 +20,8 @@ sudo apt-get install -y dotnet-sdk-10.0
 dotnet --info
 ```
 
+If another tool, such as dotnetup, installed a second .NET, nothing needs to change: `global.json` tells every .NET 10 command where this project's version is.
+
 ## 3. Node.js 24 LTS (last line needs administrator)
 `sha256sum` must print `OK`; otherwise nothing is installed.
 ```bash
