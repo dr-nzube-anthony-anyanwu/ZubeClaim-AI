@@ -1,0 +1,1652 @@
+{
+ "rules": "hints-1",
+ "limit": "250000",
+ "cases": [
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 09",
+    "day": "2025-01-01",
+    "expected": "24570.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "27300.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 0.975,
+    "shareOfApprovalLimit": 0.09828,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 11",
+    "day": "2025-01-01",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11050.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.0045454545454546,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-01-02",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11900.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.0818181818181818,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 07",
+    "day": "2025-01-02",
+    "expected": "16200.00",
+    "items": [
+     {
+      "code": "REFRACT",
+      "quantity": 2,
+      "unitPrice": "13000.00",
+      "planPrice": "9000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.4444444444444444,
+    "shareOfApprovalLimit": 0.0648,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 2
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 10",
+    "day": "2025-01-02",
+    "expected": "11250.00",
+    "items": [
+     {
+      "code": "LABTEST",
+      "quantity": 1,
+      "unitPrice": "13450.00",
+      "planPrice": "12500"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.076,
+    "shareOfApprovalLimit": 0.045,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 05",
+    "day": "2025-01-03",
+    "expected": "38700.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "21900.00",
+      "planPrice": "15000"
+     },
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "41200.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.4714285714285715,
+    "shareOfApprovalLimit": 0.1548,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 2,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 09",
+    "day": "2025-01-05",
+    "expected": "230760.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "256400.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 0.9496296296296296,
+    "shareOfApprovalLimit": 0.92304,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 09",
+    "day": "2025-01-12",
+    "expected": "8505.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "9450.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 09",
+     "day": "2025-01-12",
+     "expected": "8505.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "9450.00",
+       "planPrice": "11000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.8590909090909091,
+    "shareOfApprovalLimit": 0.03402,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-01-28",
+    "expected": "25200.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "28000.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 02",
+     "day": "2025-01-27",
+     "expected": "25200.00",
+     "items": [
+      {
+       "code": "XRAY",
+       "quantity": 1,
+       "unitPrice": "28000.00",
+       "planPrice": "28000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.1008,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-01-29",
+    "expected": "25200.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "28000.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 02",
+     "day": "2025-01-27",
+     "expected": "25200.00",
+     "items": [
+      {
+       "code": "XRAY",
+       "quantity": 1,
+       "unitPrice": "28000.00",
+       "planPrice": "28000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 02",
+     "day": "2025-01-28",
+     "expected": "25200.00",
+     "items": [
+      {
+       "code": "XRAY",
+       "quantity": 1,
+       "unitPrice": "28000.00",
+       "planPrice": "28000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.1008,
+    "sameServiceLast30Days": 2,
+    "memberClaimsLast30Days": 2,
+    "clinicMemberClaimsLast7Days": 2,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 07",
+    "day": "2025-01-30",
+    "expected": "25200.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "60900.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 2.175,
+    "shareOfApprovalLimit": 0.1008,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 03",
+    "day": "2025-02-02",
+    "expected": "11205.00",
+    "items": [
+     {
+      "code": "LABTEST",
+      "quantity": 1,
+      "unitPrice": "12450.00",
+      "planPrice": "12500"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 11",
+     "day": "2025-02-02",
+     "expected": "20745.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11550.00",
+       "planPrice": "11000"
+      },
+      {
+       "code": "LABTEST",
+       "quantity": 1,
+       "unitPrice": "12050.00",
+       "planPrice": "12500"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 0.996,
+    "shareOfApprovalLimit": 0.04482,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 04",
+    "day": "2025-02-02",
+    "expected": "56700.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "39400.00",
+      "planPrice": "28000"
+     },
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "95500.00",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 11",
+     "day": "2025-01-18",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "REFRACT",
+       "quantity": 1,
+       "unitPrice": "9950.00",
+       "planPrice": "9000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 2.7285714285714286,
+    "shareOfApprovalLimit": 0.2268,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 2,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 08",
+    "day": "2025-02-05",
+    "expected": "31500.00",
+    "items": [
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "45165.50",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2025-01-21",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "12250.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 08",
+     "day": "2025-02-05",
+     "expected": "31500.00",
+     "items": [
+      {
+       "code": "DENTAL",
+       "quantity": 1,
+       "unitPrice": "43850.00",
+       "planPrice": "35000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.2904428571428572,
+    "shareOfApprovalLimit": 0.126,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 2,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 06",
+    "day": "2025-02-06",
+    "expected": "13500.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "40000.00",
+      "planPrice": "15000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 2.6666666666666665,
+    "shareOfApprovalLimit": 0.054,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 07",
+    "day": "2025-02-07",
+    "expected": "243000.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "372100.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.3781481481481481,
+    "shareOfApprovalLimit": 0.972,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-02-15",
+    "expected": "13500.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "21750.00",
+      "planPrice": "15000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-14",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.45,
+    "shareOfApprovalLimit": 0.054,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 03",
+    "day": "2025-02-15",
+    "expected": "126000.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 5,
+      "unitPrice": "43601.50",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 03",
+     "day": "2025-02-13",
+     "expected": "126000.00",
+     "items": [
+      {
+       "code": "XRAY",
+       "quantity": 5,
+       "unitPrice": "44950.00",
+       "planPrice": "28000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.5571964285714286,
+    "shareOfApprovalLimit": 0.504,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 2,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 5
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-02-16",
+    "expected": "13500.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "21750.00",
+      "planPrice": "15000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-14",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-15",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.45,
+    "shareOfApprovalLimit": 0.054,
+    "sameServiceLast30Days": 2,
+    "memberClaimsLast30Days": 2,
+    "clinicMemberClaimsLast7Days": 2,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-02-17",
+    "expected": "13500.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "21750.00",
+      "planPrice": "15000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-14",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-15",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-02-16",
+     "expected": "13500.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "21750.00",
+       "planPrice": "15000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SimilarBill": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.45,
+    "shareOfApprovalLimit": 0.054,
+    "sameServiceLast30Days": 3,
+    "memberClaimsLast30Days": 3,
+    "clinicMemberClaimsLast7Days": 3,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-02-23",
+    "expected": "243000.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "400300.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.4825925925925927,
+    "shareOfApprovalLimit": 0.972,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 11",
+    "day": "2025-02-25",
+    "expected": "243000.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "299950.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.1109259259259259,
+    "shareOfApprovalLimit": 0.972,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 06",
+    "day": "2025-03-07",
+    "expected": "267750.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "23450.00",
+      "planPrice": "15000"
+     },
+     {
+      "code": "LABTEST",
+      "quantity": 1,
+      "unitPrice": "18350.00",
+      "planPrice": "12500"
+     },
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "373050.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2025-02-12",
+     "expected": "21600.00",
+     "items": [
+      {
+       "code": "REFRACT",
+       "quantity": 1,
+       "unitPrice": "9950.00",
+       "planPrice": "9000"
+      },
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "16850.00",
+       "planPrice": "15000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 06",
+     "day": "2025-03-07",
+     "expected": "267750.00",
+     "items": [
+      {
+       "code": "CONSULT",
+       "quantity": 1,
+       "unitPrice": "23450.00",
+       "planPrice": "15000"
+      },
+      {
+       "code": "LABTEST",
+       "quantity": 1,
+       "unitPrice": "18350.00",
+       "planPrice": "12500"
+      },
+      {
+       "code": "CATARACT",
+       "quantity": 1,
+       "unitPrice": "373050.00",
+       "planPrice": "270000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.5633333333333332,
+    "shareOfApprovalLimit": 1.071,
+    "sameServiceLast30Days": 2,
+    "memberClaimsLast30Days": 2,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 3,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 11",
+    "day": "2025-03-17",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11640.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 11",
+     "day": "2025-03-17",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "12000.00",
+       "planPrice": "11000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.0581818181818181,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 11",
+    "day": "2025-03-29",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "REFRACT",
+      "quantity": 1,
+      "unitPrice": "9064.00",
+      "planPrice": "9000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 11",
+     "day": "2025-03-29",
+     "expected": "7920.00",
+     "items": [
+      {
+       "code": "REFRACT",
+       "quantity": 1,
+       "unitPrice": "8800.00",
+       "planPrice": "9000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.007111111111111,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 03",
+    "day": "2025-04-08",
+    "expected": "31500.00",
+    "items": [
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "54200.00",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 03",
+     "day": "2025-04-08",
+     "expected": "31500.00",
+     "items": [
+      {
+       "code": "DENTAL",
+       "quantity": 1,
+       "unitPrice": "54200.00",
+       "planPrice": "35000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.5485714285714285,
+    "shareOfApprovalLimit": 0.126,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-04-11",
+    "expected": "31500.00",
+    "items": [
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "134150.00",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 3.8328571428571427,
+    "shareOfApprovalLimit": 0.126,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-05-01",
+    "expected": "243000.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "292850.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.0846296296296296,
+    "shareOfApprovalLimit": 0.972,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 08",
+    "day": "2025-05-08",
+    "expected": "243000.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "321550.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "JustBelowSecondApproval": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.190925925925926,
+    "shareOfApprovalLimit": 0.972,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 09",
+    "day": "2025-05-17",
+    "expected": "31500.00",
+    "items": [
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "88950.00",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 2.5414285714285714,
+    "shareOfApprovalLimit": 0.126,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 06",
+    "day": "2025-06-29",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "REFRACT",
+      "quantity": 1,
+      "unitPrice": "24400.00",
+      "planPrice": "9000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Strong"
+   },
+   "features": {
+    "priceRatio": 2.7111111111111112,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-07-03",
+    "expected": "153000.00",
+    "items": [
+     {
+      "code": "ADMISSION",
+      "quantity": 2,
+      "unitPrice": "85000.00",
+      "planPrice": "85000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 02",
+     "day": "2025-07-03",
+     "expected": "261000.00",
+     "items": [
+      {
+       "code": "MINORSURG",
+       "quantity": 2,
+       "unitPrice": "145000.00",
+       "planPrice": "145000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.612,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 2
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 02",
+    "day": "2025-09-29",
+    "expected": "236583.00",
+    "items": [
+     {
+      "code": "CATARACT",
+      "quantity": 1,
+      "unitPrice": "262870.00",
+      "planPrice": "270000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 02",
+     "day": "2025-09-29",
+     "expected": "243000.00",
+     "items": [
+      {
+       "code": "CATARACT",
+       "quantity": 1,
+       "unitPrice": "271000.00",
+       "planPrice": "270000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong",
+    "JustBelowSecondApproval": "Notice",
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9735925925925926,
+    "shareOfApprovalLimit": 0.946332,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 10",
+    "day": "2025-10-03",
+    "expected": "41130.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "10700.00",
+      "planPrice": "11000"
+     },
+     {
+      "code": "DENTAL",
+      "quantity": 1,
+      "unitPrice": "40850.00",
+      "planPrice": "35000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 10",
+     "day": "2025-10-02",
+     "expected": "517500.00",
+     "items": [
+      {
+       "code": "DENTAL",
+       "quantity": 1,
+       "unitPrice": "36850.00",
+       "planPrice": "35000"
+      },
+      {
+       "code": "CATARACT",
+       "quantity": 2,
+       "unitPrice": "307650.00",
+       "planPrice": "270000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.167142857142857,
+    "shareOfApprovalLimit": 0.16452,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 1,
+    "sameDaySameService": 0,
+    "lines": 2,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 12",
+    "day": "2025-10-17",
+    "expected": "165600.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "43456.00",
+      "planPrice": "28000"
+     },
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "15083.50",
+      "planPrice": "11000"
+     },
+     {
+      "code": "MINORSURG",
+      "quantity": 1,
+      "unitPrice": "227659.00",
+      "planPrice": "145000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 12",
+     "day": "2025-10-17",
+     "expected": "165600.00",
+     "items": [
+      {
+       "code": "XRAY",
+       "quantity": 1,
+       "unitPrice": "44800.00",
+       "planPrice": "28000"
+      },
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "15550.00",
+       "planPrice": "11000"
+      },
+      {
+       "code": "MINORSURG",
+       "quantity": 1,
+       "unitPrice": "234700.00",
+       "planPrice": "145000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong",
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.5700620689655171,
+    "shareOfApprovalLimit": 0.6624,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 3,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 10",
+    "day": "2025-10-24",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "REFRACT",
+      "quantity": 1,
+      "unitPrice": "16250.00",
+      "planPrice": "9000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.8055555555555556,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 10",
+    "day": "2025-12-01",
+    "expected": "55800.00",
+    "items": [
+     {
+      "code": "SCAN",
+      "quantity": 1,
+      "unitPrice": "65100.00",
+      "planPrice": "62000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 10",
+     "day": "2025-11-28",
+     "expected": "261000.00",
+     "items": [
+      {
+       "code": "MINORSURG",
+       "quantity": 2,
+       "unitPrice": "152250.00",
+       "planPrice": "145000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 10",
+     "day": "2025-11-30",
+     "expected": "261000.00",
+     "items": [
+      {
+       "code": "MINORSURG",
+       "quantity": 2,
+       "unitPrice": "152250.00",
+       "planPrice": "145000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.05,
+    "shareOfApprovalLimit": 0.2232,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 2,
+    "clinicMemberClaimsLast7Days": 2,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 10",
+    "day": "2025-12-13",
+    "expected": "111600.00",
+    "items": [
+     {
+      "code": "SCAN",
+      "quantity": 2,
+      "unitPrice": "65100.00",
+      "planPrice": "62000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 10",
+     "day": "2025-12-13",
+     "expected": "153000.00",
+     "items": [
+      {
+       "code": "ADMISSION",
+       "quantity": 2,
+       "unitPrice": "89250.00",
+       "planPrice": "85000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SplitBill": "Strong"
+   },
+   "features": {
+    "priceRatio": 1.05,
+    "shareOfApprovalLimit": 0.4464,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 2
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 09",
+    "day": "2026-03-19",
+    "expected": "13500.00",
+    "items": [
+     {
+      "code": "CONSULT",
+      "quantity": 1,
+      "unitPrice": "29450.00",
+      "planPrice": "15000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.9633333333333334,
+    "shareOfApprovalLimit": 0.054,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 07",
+    "day": "2026-05-19",
+    "expected": "25200.00",
+    "items": [
+     {
+      "code": "XRAY",
+      "quantity": 1,
+      "unitPrice": "55150.00",
+      "planPrice": "28000"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "PriceFarAbovePlan": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.9696428571428573,
+    "shareOfApprovalLimit": 0.1008,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  }
+ ]
+}

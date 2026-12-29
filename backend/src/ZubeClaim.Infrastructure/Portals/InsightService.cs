@@ -22,7 +22,8 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, active.Id, cancellationToken),
             StaffRole.ClaimsReviewer => ReviewerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.SettlementOfficer => OfficerAsync(database, actor.UserId, active.Id, cancellationToken),
-            StaffRole.InsurerAdmin or StaffRole.Auditor => InsurerAsync(database, active.Id, cancellationToken),
+            StaffRole.InsurerAdmin => InsurerAsync(database, active.Id, cancellationToken),
+            StaffRole.Auditor => AuditorAsync(database, active.Id, cancellationToken),
             _ => throw new DomainRuleException("This role has its own page."),
         }, cancellationToken);
 
@@ -132,6 +133,28 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
                 .Where(e => e.InsurerId == insurer && e.StartsOn <= today && e.EndsOn >= today).Select(e => e.MemberId).Distinct().CountAsync(cancellationToken)),
             new(DashboardKey.OpenClaims, false, await database.Claims.CountAsync(c => c.InsurerId == insurer && !finished.Contains(c.State), cancellationToken)),
             await PaidAsync(database.Settlements.Where(s => s.InsurerId == insurer), cancellationToken),
+        ];
+    }
+
+    /// <summary>Adds how often hints helped, and how many decisions of the last 90 days just avoided a second approval (TR-30).</summary>
+    private async Task<IReadOnlyList<DashboardTile>> AuditorAsync(ZubeClaimDbContext database, Guid insurer, CancellationToken cancellationToken)
+    {
+        var limit = await database.Database.SqlQuery<decimal>($"SELECT app.second_approval_above({insurer}) AS \"Value\"").SingleAsync(cancellationToken);
+        var (low, since) = (limit * 0.9m, clock.GetUtcNow().AddDays(-90));
+        var answers = await (from a in database.HintReviews
+                             join h in database.ClaimHints on a.HintId equals h.Id
+                             where h.InsurerId == insurer
+                             select a.IsUseful).ToListAsync(cancellationToken);
+        var close = await (from d in database.ClaimDecisions
+                           join c in database.Claims on d.ClaimId equals c.Id
+                           where c.InsurerId == insurer && d.DecidedAt > since && d.InsurerPays >= low && d.InsurerPays <= limit
+                           select d.Id).CountAsync(cancellationToken);
+        return
+        [
+            .. await InsurerAsync(database, insurer, cancellationToken),
+            new(DashboardKey.HintsUseful, false, answers.Count(useful => useful)),
+            new(DashboardKey.HintsNotUseful, false, answers.Count(useful => !useful)),
+            new(DashboardKey.DecisionsJustBelowLimit, false, close),
         ];
     }
 

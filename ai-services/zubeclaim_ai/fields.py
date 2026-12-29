@@ -7,13 +7,14 @@ from decimal import Decimal, InvalidOperation
 
 READER_VERSION = "reader-1"
 LONGEST_QUOTE = 200
+LEAST_CONFIDENCE = 0.6  # a doubtful word is reported as unclear, because a wrong value is worse than none
 
 
 @dataclass(frozen=True)
 class Line:
     page: int
     text: str
-    confidence: float  # 1.0 for text stored in the file, otherwise what the OCR program reports
+    confidence: float  # 1.0 for text stored in the file, otherwise that of the least certain word in the line
 
 
 LABELS = {
@@ -75,7 +76,7 @@ def find_fields(lines: list[Line]) -> list[dict]:
             value = READ[name](match.group(1)) if match else None
             if value is not None:
                 found.setdefault(value, line)
-        if len(found) == 1:
+        if len(found) == 1 and next(iter(found.values())).confidence >= LEAST_CONFIDENCE:
             value, line = next(iter(found.items()))
             result.append(_found(name, value, line))
         else:
@@ -89,7 +90,7 @@ def find_items(lines: list[Line]) -> list[dict]:
     items = []
     for line in lines:
         match = ITEM.match(line.text)
-        if match and len(items) < 50:
+        if match and line.confidence >= LEAST_CONFIDENCE and len(items) < 50:
             items.append({"code": match.group(1), "description": match.group(2)[:200], "quantity": int(match.group(3)),
                           "amount": _amount(match.group(5)), "page": line.page, "quote": line.text[:LONGEST_QUOTE],
                           "confidence": round(line.confidence, 2)})

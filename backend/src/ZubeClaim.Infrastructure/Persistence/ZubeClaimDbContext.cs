@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Domain.Audit;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Infrastructure.Identity;
@@ -51,6 +52,12 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
     public DbSet<InsurerSettings> InsurerSettings => Set<InsurerSettings>();
+    public DbSet<ClaimCheck> ClaimChecks => Set<ClaimCheck>();
+    public DbSet<ClaimHint> ClaimHints => Set<ClaimHint>();
+    public DbSet<HintReview> HintReviews => Set<HintReview>();
+    public DbSet<DocumentReading> DocumentReadings => Set<DocumentReading>();
+    public DbSet<ReadingValue> ReadingValues => Set<ReadingValue>();
+    public DbSet<ReadingCorrection> ReadingCorrections => Set<ReadingCorrection>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -148,6 +155,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         ConfigureCoverage(builder);
         ConfigureClaims(builder);
         ConfigureSettlements(builder);
+        ConfigureIntelligence(builder);
 
         foreach (var property in builder.Model.GetEntityTypes().SelectMany(entity => entity.GetProperties()))
         {
@@ -309,6 +317,64 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             notice.Property(n => n.Id).ValueGeneratedNever();
             notice.HasIndex(n => new { n.OrganizationId, n.CreatedAt });
             notice.HasOne<Claim>().WithMany().HasForeignKey(n => n.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureIntelligence(ModelBuilder builder)
+    {
+        builder.Entity<ClaimCheck>(check =>
+        {
+            check.ToTable("claim_checks", AppSchema);
+            check.Property(c => c.Id).ValueGeneratedNever();
+            check.HasIndex(c => new { c.ClaimId, c.Revision }).IsUnique();
+            check.HasIndex(c => c.NotBefore).HasFilter("state IN ('Waiting', 'Running')");
+            check.HasOne<Claim>().WithMany().HasForeignKey(c => c.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimHint>(hint =>
+        {
+            hint.ToTable("claim_hints", AppSchema);
+            hint.Property(h => h.Id).ValueGeneratedNever();
+            hint.Property(h => h.Detail).HasMaxLength(200);
+            hint.Property(h => h.RuleVersion).HasMaxLength(40);
+            hint.HasIndex(h => new { h.ClaimId, h.Revision, h.Kind }).IsUnique();
+            hint.HasIndex(h => new { h.InsurerId, h.CreatedAt });
+            hint.HasOne<Claim>().WithMany().HasForeignKey(h => h.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<HintReview>(review =>
+        {
+            review.ToTable("hint_reviews", AppSchema);
+            review.HasKey(r => r.HintId);
+            review.Property(r => r.HintId).ValueGeneratedNever();
+            review.Property(r => r.Note).HasMaxLength(1000);
+            review.HasOne<ClaimHint>().WithMany().HasForeignKey(r => r.HintId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<DocumentReading>(reading =>
+        {
+            reading.ToTable("document_readings", AppSchema);
+            reading.HasKey(r => r.DocumentId);
+            reading.Property(r => r.DocumentId).ValueGeneratedNever();
+            reading.Property(r => r.ReaderVersion).HasMaxLength(40);
+            reading.HasIndex(r => r.ClaimId);
+            // A clinic may remove a document while it answers a question; its reading goes with it.
+            reading.HasOne<ClaimDocument>().WithMany().HasForeignKey(r => r.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ReadingValue>(value =>
+        {
+            value.ToTable("reading_values", AppSchema);
+            value.Property(v => v.Id).ValueGeneratedNever();
+            value.Property(v => v.Value).HasMaxLength(200);
+            value.Property(v => v.Code).HasMaxLength(30);
+            value.Property(v => v.Quote).HasMaxLength(200);
+            value.HasIndex(v => new { v.DocumentId, v.Position }).IsUnique();
+            value.HasOne<DocumentReading>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ReadingCorrection>(correction =>
+        {
+            correction.ToTable("reading_corrections", AppSchema);
+            correction.Property(c => c.Id).ValueGeneratedNever();
+            correction.Property(c => c.Value).HasMaxLength(200);
+            correction.HasIndex(c => new { c.ValueId, c.At });
+            correction.HasOne<ReadingValue>().WithMany().HasForeignKey(c => c.ValueId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 

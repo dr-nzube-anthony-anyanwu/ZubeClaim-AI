@@ -9,7 +9,9 @@ using Microsoft.Extensions.Logging;
 using ZubeClaim.Api.Endpoints;
 using ZubeClaim.Application.Abstractions;
 using ZubeClaim.Application.Claims;
+using ZubeClaim.Application.Intelligence;
 using ZubeClaim.Application.Settlements;
+using ZubeClaim.Infrastructure.Intelligence;
 using ZubeClaim.Infrastructure.Settlements;
 
 namespace ZubeClaim.Tests.Support;
@@ -33,6 +35,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
     public StubScanner Scanner { get; } = new();
+    public StubReader Reader { get; } = new();
     public PaymentSwitch Payments { get; } = new();
     public CapturedLogs Logs { get; } = new();
 
@@ -46,6 +49,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimits:UploadsPerMinute", "100000");
         builder.UseSetting("Documents:Directory", DocumentsDirectory);
+        builder.UseSetting("ConnectionStrings:Worker", RealDatabase ? TestSettings.WorkerDatabase : string.Empty);
         builder.UseSetting("Invitations:OutboxDirectory", OutboxDirectory);
         builder.UseSetting("Kestrel:Endpoints:LocalHttp:Url", "http://127.0.0.1:0");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
@@ -57,6 +61,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 services.PostConfigure<PasswordHasherOptions>(options => options.IterationCount = 1000);
             }
 
+            // Tests start the background work themselves, one claim at a time, because they share one database.
+            services.Remove(services.Single(s => s.ImplementationType == typeof(ClaimCheckWorker)));
+            services.RemoveAll<IDocumentReader>();
+            services.AddSingleton<IDocumentReader>(Reader);
             services.RemoveAll<IPaymentService>();
             services.AddScoped<SimulatedPaymentService>();
             services.AddScoped<IPaymentService>(provider => new UnreliablePayments(provider.GetRequiredService<SimulatedPaymentService>(), Payments));

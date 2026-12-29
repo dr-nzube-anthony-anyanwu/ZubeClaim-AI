@@ -9,12 +9,14 @@ using Npgsql;
 using ZubeClaim.Application.Abstractions;
 using ZubeClaim.Application.Claims;
 using ZubeClaim.Application.Coverage;
+using ZubeClaim.Application.Intelligence;
 using ZubeClaim.Application.Organizations;
 using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Settlements;
 using ZubeClaim.Infrastructure.Claims;
 using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Identity;
+using ZubeClaim.Infrastructure.Intelligence;
 using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
 using ZubeClaim.Infrastructure.Portals;
@@ -46,8 +48,33 @@ public static class DependencyInjection
         services.AddScoped<IMemberPortal, MemberPortal>();
         services.AddScoped<IInsightService, InsightService>();
         services.AddScoped<IPlatformService, PlatformService>();
+        services.AddScoped<IHintService, HintService>();
+        services.AddSingleton<IValidateOptions<IntelligenceOptions>, IntelligenceOptionsValidator>();
+        services.AddOptions<IntelligenceOptions>().BindConfiguration("Intelligence").ValidateOnStart();
+        services.AddHttpClient<IDocumentReader, HttpDocumentReader>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(130); // the service itself stops after 120
+            http.MaxResponseContentBufferSize = 1024 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
+        services.AddSingleton(_ => new WorkerDatabase(configuration.GetConnectionString(WorkerDatabase.ConnectionStringName) is { Length: > 0 } connection
+            ? WorkerSource(connection)
+            : null));
+        services.AddSingleton<ClaimChecker>();
+        services.AddHostedService<ClaimCheckWorker>();
         services.AddScoped<IPaymentService, SimulatedPaymentService>(); // pretend money only (ADR-006)
         return services;
+    }
+
+    private static NpgsqlDataSource WorkerSource(string connection)
+    {
+        var builder = new NpgsqlDataSourceBuilder(connection);
+        builder.ConnectionStringBuilder.Timeout = 3;
+        builder.ConnectionStringBuilder.CommandTimeout = 10;
+        builder.ConnectionStringBuilder.MaxPoolSize = 3;
+        builder.ConnectionStringBuilder.IncludeErrorDetail = false;
+        builder.ConnectionStringBuilder.LogParameters = false;
+        builder.ConnectionStringBuilder.PersistSecurityInfo = false;
+        return builder.Build();
     }
 
     private static void AddDatabase(IServiceCollection services)

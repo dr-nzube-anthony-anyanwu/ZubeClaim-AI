@@ -1,0 +1,87 @@
+{
+  "warning": "Made-up claims only. These numbers do not show how well this works on real claims.",
+  "generator": "claims-2",
+  "seed": 42,
+  "dataFingerprint": "b4e87881fcb8cc283dc4422fd44910b6f23afb8058e34395ff371a043aab6419",
+  "rules": "hints-1",
+  "claims": {
+    "learn": 3000,
+    "choose": 1000,
+    "unseen": 1000,
+    "unusualInUnseen": 87
+  },
+  "unusualByPatternInUnseen": {
+    "price": 8,
+    "repeated": 42,
+    "split": 11,
+    "visits": 26
+  },
+  "unseen": {
+    "rules": {
+      "averagePrecision": 0.42,
+      "precision": 0.714,
+      "recall": 0.402,
+      "falseAlarmRate": 0.015,
+      "flagged": 49,
+      "recallByPattern": {
+        "price": 0.88,
+        "repeated": 0.57,
+        "split": 0.27,
+        "visits": 0.04
+      }
+    },
+    "strongRulesOnly": {
+      "averagePrecision": 0.37,
+      "precision": 0.966,
+      "recall": 0.322,
+      "falseAlarmRate": 0.001,
+      "flagged": 29,
+      "recallByPattern": {
+        "price": 0.88,
+        "repeated": 0.43,
+        "split": 0.27,
+        "visits": 0.0
+      }
+    },
+    "learned": {
+      "averagePrecision": 0.668,
+      "precision": 0.656,
+      "recall": 0.678,
+      "falseAlarmRate": 0.034,
+      "flagged": 90,
+      "recallByPattern": {
+        "price": 0.5,
+        "repeated": 0.86,
+        "split": 0.55,
+        "visits": 0.5
+      }
+    },
+    "isolationForest": {
+      "averagePrecision": 0.252
+    }
+  },
+  "learnedMinusRules": {
+    "measure": "average precision, 95% interval, resampling members",
+    "unseen": [
+      0.124,
+      0.364
+    ],
+    "secondWorld": [
+      0.031,
+      0.173
+    ]
+  },
+  "secondWorld": {
+    "claims": 5000,
+    "unusual": 353,
+    "averagePrecision": {
+      "rules": 0.422,
+      "learned": 0.527
+    },
+    "strongRules": {
+      "precision": 0.955,
+      "recall": 0.416
+    }
+  },
+  "showLearnedScore": true
+}

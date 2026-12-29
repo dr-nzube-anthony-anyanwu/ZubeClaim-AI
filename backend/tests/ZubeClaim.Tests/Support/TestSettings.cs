@@ -11,6 +11,7 @@ public static class TestSettings
         .Build();
 
     public static string AppDatabase => Database("ZubeClaim");
+    public static string WorkerDatabase => Database("Worker");
     public static string MigrationDatabase => Database("Migrations");
     public static string CertificatePath => Require("KeyProtection:CertificatePath");
     public static string CertificatePassword => Require("KeyProtection:CertificatePassword");

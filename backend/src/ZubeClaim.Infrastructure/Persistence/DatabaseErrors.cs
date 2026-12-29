@@ -14,6 +14,9 @@ public static class DatabaseErrors
     /// <summary>Raised when a claim step is not allowed or submitted content would be changed.</summary>
     public const string ClaimIsLocked = "ZC003";
 
+    /// <summary>Raised when a strong hint still waits for a reviewer's answer.</summary>
+    public const string HintNotAnswered = "ZC005";
+
     public static bool IsOverLimit(Exception exception) =>
         (exception as DbUpdateException)?.InnerException is PostgresException { SqlState: OverLimit };
 
@@ -21,7 +24,7 @@ public static class DatabaseErrors
     public static bool IsConflict(Exception exception) =>
         ((exception as DbUpdateException)?.InnerException ?? exception) is PostgresException
         {
-            SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation or PublishedIsFinal or ClaimIsLocked
+            SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation or PublishedIsFinal or ClaimIsLocked or HintNotAnswered
         };
 
     /// <summary>True when the database was unreachable or too busy, so the same request may work a moment later.</summary>

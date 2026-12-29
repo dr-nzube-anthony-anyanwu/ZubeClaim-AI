@@ -56,7 +56,53 @@ services:
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
 
+  # Reads documents. It has no way out: no internet, no database, no other container except the door below.
+  ai:
+    container_name: zubeclaim-ai-service
+    profiles: [ai]
+    image: zubeclaim-ai-service:local
+    build:
+      context: ../ai-services
+      target: service
+    user: "${ZUBECLAIM_UID:-65534}" # the key file is readable only by its owner
+    secrets: [ai_service_key]
+    networks: [zubeclaim_ai_net]
+    dns: ["127.0.0.1"] # looks up no names outside
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8072/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: "no"
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777,noexec,nosuid,nodev"]
+    mem_limit: 2g
+    pids_limit: 100
+    cpus: 2
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
+  # The only way in. Docker cannot open a port on a network without internet, so this small program passes
+  # connections from this computer to the reader, and never the other way round.
+  ai-door:
+    container_name: zubeclaim-ai-door
+    profiles: [ai]
+    image: zubeclaim-ai-service:local
+    command: ["python", "-m", "zubeclaim_ai.door"]
+    depends_on: { ai: { condition: service_healthy } }
+    ports:
+      - "127.0.0.1:${ZUBECLAIM_AI_PORT:?Use scripts/ai-service.sh}:8072" # this computer only
+    networks: [zubeclaim_ai_net, zubeclaim_ai_door_net]
+    restart: "no"
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 20
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+
 secrets:
+  ai_service_key:
+    file: "${ZUBECLAIM_SECRETS_DIR:?Run scripts/setup-local-db.sh}/ai-service.key"
   postgres_admin_password:
     file: "${ZUBECLAIM_SECRETS_DIR:?Run scripts/setup-local-db.sh}/postgres-admin.password"
 
@@ -72,3 +118,8 @@ networks:
   # Separate, so the scanner cannot reach the database.
   zubeclaim_scanner_net:
     name: zubeclaim_scanner_net
+  zubeclaim_ai_net:
+    name: zubeclaim_ai_net
+    internal: true # no internet
+  zubeclaim_ai_door_net:
+    name: zubeclaim_ai_door_net

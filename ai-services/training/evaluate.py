@@ -106,7 +106,8 @@ def main(folder: Path = MODELS) -> dict:
     artifact = json.dumps({"version": "claims-model-1", "kind": "logistic regression", "features": FEATURES, "generator": GENERATOR_VERSION,
                            "seed": SEED, "strength": chosen, "mean": [round(v, 6) for v in scaler.mean_.tolist()],
                            "scale": [round(v, 6) for v in scaler.scale_.tolist()], "weights": [round(v, 6) for v in model.coef_[0].tolist()],
-                           "intercept": round(float(model.intercept_[0]), 6)}, indent=2) + "\n"
+                           "intercept": round(float(model.intercept_[0]), 6),
+                           "standsOutFrom": round(float(1 / (1 + np.exp(-cut))), 4)}, indent=2) + "\n"
     folder.mkdir(exist_ok=True)
     (folder / "claims-model.json").write_text(artifact)
     (folder / "claims-model.sha256").write_text(hashlib.sha256(artifact.encode()).hexdigest() + "  claims-model.json\n")

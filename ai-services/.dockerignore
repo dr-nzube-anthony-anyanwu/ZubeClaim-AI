@@ -1,0 +1,9 @@
+**
+!requirements*.txt
+!pyproject.toml
+!zubeclaim_ai/**
+!training/**
+!tests/**
+!contract/**
+!models/**
+**/__pycache__

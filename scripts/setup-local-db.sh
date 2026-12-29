@@ -14,11 +14,15 @@ secrets=$ZUBECLAIM_SECRETS_DIR
 mkdir -p "$secrets"
 chmod 700 "$secrets"
 
-for name in postgres-admin postgres-app postgres-migrator key-protection; do
+for name in postgres-admin postgres-app postgres-migrator postgres-worker key-protection; do
   file="$secrets/$name.password"
   [ -s "$file" ] || openssl rand -hex 24 | tr -d '\n' > "$file"
   chmod 600 "$file"
 done
+
+# Shared by the API and the document reading service (ADR-028).
+[ -s "$secrets/ai-service.key" ] || openssl rand -hex 32 | tr -d '\n' > "$secrets/ai-service.key"
+chmod 600 "$secrets/ai-service.key"
 
 # Encrypts the keys that protect sign-in cookies (ADR-017).
 if [ ! -s "$secrets/key-protection.pfx" ]; then
@@ -39,6 +43,7 @@ docker compose -f infrastructure/compose.yaml up --detach --wait postgres
 
 app_password=$(<"$secrets/postgres-app.password")
 migrator_password=$(<"$secrets/postgres-migrator.password")
+worker_password=$(<"$secrets/postgres-worker.password")
 
 # The SQL goes through standard input, so passwords never appear in the process list.
 docker exec -i --user postgres zubeclaim-postgres \
@@ -50,9 +55,12 @@ ALTER ROLE zubeclaim_app WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLIC
   CONNECTION LIMIT 60 PASSWORD '$app_password';
 ALTER ROLE zubeclaim_migrator WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT
   CONNECTION LIMIT 10 PASSWORD '$migrator_password';
+SELECT 'CREATE ROLE zubeclaim_worker' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'zubeclaim_worker') \gexec
+ALTER ROLE zubeclaim_worker WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT
+  CONNECTION LIMIT 20 PASSWORD '$worker_password';
 SELECT 'CREATE DATABASE zubeclaim_test' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'zubeclaim_test') \gexec
 REVOKE ALL ON DATABASE postgres, template1, zubeclaim, zubeclaim_test FROM PUBLIC;
-GRANT CONNECT ON DATABASE zubeclaim, zubeclaim_test TO zubeclaim_app;
+GRANT CONNECT ON DATABASE zubeclaim, zubeclaim_test TO zubeclaim_app, zubeclaim_worker;
 GRANT CONNECT, CREATE ON DATABASE zubeclaim, zubeclaim_test TO zubeclaim_migrator; -- may create schemas, and owns only those
 \connect zubeclaim
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
@@ -74,12 +82,13 @@ ZUBECLAIM_MIGRATIONS_CONNECTION=$(connection zubeclaim zubeclaim_migrator "$migr
 
 common=$(printf '"KeyProtection:CertificatePath":"%s","KeyProtection:CertificatePassword":"%s"' \
   "$secrets/key-protection.pfx" "$(<"$secrets/key-protection.password")")
-printf '{"ConnectionStrings:ZubeClaim":"%s","Invitations:OutboxDirectory":"%s","Documents:Directory":"%s",%s}' \
-  "$(connection zubeclaim zubeclaim_app "$app_password")" "$secrets/outbox" "$secrets/documents" "$common" |
+printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Worker":"%s","Intelligence:Key":"%s","Invitations:OutboxDirectory":"%s","Documents:Directory":"%s",%s}' \
+  "$(connection zubeclaim zubeclaim_app "$app_password")" "$(connection zubeclaim zubeclaim_worker "$worker_password")" \
+  "$(<"$secrets/ai-service.key")" "$secrets/outbox" "$secrets/documents" "$common" |
   dotnet user-secrets set --id ZubeClaim-AI-Local-Development >/dev/null
 # Only the tests also get the migration account, and only for the test database.
-printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Migrations":"%s",%s}' \
-  "$(connection zubeclaim_test zubeclaim_app "$app_password")" \
+printf '{"ConnectionStrings:ZubeClaim":"%s","ConnectionStrings:Worker":"%s","ConnectionStrings:Migrations":"%s",%s}' \
+  "$(connection zubeclaim_test zubeclaim_app "$app_password")" "$(connection zubeclaim_test zubeclaim_worker "$worker_password")" \
   "$(connection zubeclaim_test zubeclaim_migrator "$migrator_password")" "$common" |
   dotnet user-secrets set --id ZubeClaim-AI-Local-Tests >/dev/null
 

@@ -62,6 +62,7 @@ builder.Services.AddSingleton<IEndpointModule, CoverageEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ClaimEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, SettlementEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, PortalEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, HintEndpoints>();
 
 await using var app = builder.Build();
 

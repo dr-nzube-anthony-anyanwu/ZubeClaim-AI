@@ -5,6 +5,7 @@ using ZubeClaim.Application.Security;
 using ZubeClaim.Domain;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Infrastructure.Persistence;
@@ -248,6 +249,12 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 .OrderByDescending(r => r.Number).FirstAsync(cancellationToken);
             var lines = await database.ClaimLines.AsNoTracking().Where(l => l.RevisionId == revision.Id)
                 .OrderBy(l => l.Position).ToListAsync(cancellationToken);
+            if (await database.ClaimHints.AnyAsync(h => h.ClaimId == claimId && h.Revision == revision.Number && h.Strength == HintStrength.Strong
+                && !database.HintReviews.Any(a => a.HintId == h.Id), cancellationToken))
+            {
+                throw new DomainRuleException("Something here is worth a closer look. Answer the marked hints first, then decide.");
+            }
+
             var allowances = await AllowancesAsync(database, claim, lines, cancellationToken);
             var round = await database.ClaimDecisions.CountAsync(d => d.ClaimId == claimId, cancellationToken) + 1;
             var limit = await database.Database.SqlQuery<decimal>($"SELECT app.second_approval_above({claim.InsurerId}) AS \"Value\"").SingleAsync(cancellationToken);

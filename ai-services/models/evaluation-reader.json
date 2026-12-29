@@ -1,0 +1,94 @@
+{
+  "warning": "Made-up printed bills only. Real documents are more varied and will be read less well.",
+  "reader": "reader-1",
+  "documents": "documents-1",
+  "seed": 7,
+  "results": {
+    "clean": {
+      "fields": 480,
+      "right": 480,
+      "quoted": 449,
+      "quoteHoldsValue": 449,
+      "bills": 120,
+      "allItemsRight": 120,
+      "rightShare": 1.0
+    },
+    "clean, layout A": {
+      "fields": 160,
+      "right": 160,
+      "quoted": 150,
+      "quoteHoldsValue": 150,
+      "bills": 40,
+      "allItemsRight": 40,
+      "rightShare": 1.0
+    },
+    "clean, layout B": {
+      "fields": 160,
+      "right": 160,
+      "quoted": 150,
+      "quoteHoldsValue": 150,
+      "bills": 40,
+      "allItemsRight": 40,
+      "rightShare": 1.0
+    },
+    "clean, layout C": {
+      "fields": 160,
+      "right": 160,
+      "quoted": 149,
+      "quoteHoldsValue": 149,
+      "bills": 40,
+      "allItemsRight": 40,
+      "rightShare": 1.0
+    },
+    "scanned": {
+      "fields": 240,
+      "right": 229,
+      "quoted": 211,
+      "quoteHoldsValue": 211,
+      "bills": 60,
+      "allItemsRight": 57,
+      "missed": 11,
+      "rightShare": 0.954
+    },
+    "scanned, layout A": {
+      "fields": 80,
+      "right": 75,
+      "quoted": 69,
+      "quoteHoldsValue": 69,
+      "bills": 20,
+      "allItemsRight": 18,
+      "missed": 5,
+      "rightShare": 0.938
+    },
+    "scanned, layout B": {
+      "fields": 80,
+      "right": 78,
+      "quoted": 71,
+      "quoteHoldsValue": 71,
+      "bills": 20,
+      "allItemsRight": 20,
+      "missed": 2,
+      "rightShare": 0.975
+    },
+    "scanned, layout C": {
+      "fields": 80,
+      "right": 76,
+      "quoted": 71,
+      "quoteHoldsValue": 71,
+      "bills": 20,
+      "allItemsRight": 19,
+      "missed": 4,
+      "rightShare": 0.95
+    }
+  },
+  "secondsPerPage": {
+    "clean": {
+      "middle": 0.0,
+      "slowest20th": 0.0
+    },
+    "scanned": {
+      "middle": 1.07,
+      "slowest20th": 4.25
+    }
+  }
+}

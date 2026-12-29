@@ -4,6 +4,7 @@ so a hostile file can at most end its own process."""
 import csv
 import io
 import json
+import logging
 import resource
 import subprocess
 import sys
@@ -32,8 +33,11 @@ def _clean(text: str) -> str:
 
 
 def _read_image(image, page: int) -> list[Line]:
+    from PIL import ImageFilter, ImageOps
+
     picture = io.BytesIO()
-    image.convert("L").save(picture, "PNG")
+    grey = ImageOps.autocontrast(image.convert("L").filter(ImageFilter.MedianFilter(3)), cutoff=1)  # removes the dust of a scan
+    grey.save(picture, "PNG")
     answer = subprocess.run(  # noqa: S603 (fixed program and arguments; the picture goes through standard input)
         ["/usr/bin/tesseract", "stdin", "stdout", "-l", "eng", "--psm", "6", "tsv"],
         input=picture.getvalue(), capture_output=True, timeout=60, check=False)
@@ -43,7 +47,7 @@ def _read_image(image, page: int) -> list[Line]:
     for row in csv.DictReader(io.StringIO(answer.stdout.decode("utf-8", "replace")), delimiter="\t", quoting=csv.QUOTE_NONE):
         if row.get("text") and row["text"].strip() and float(row["conf"]) >= 0:
             lines.setdefault((row["block_num"], row["par_num"], row["line_num"]), []).append((row["text"], float(row["conf"])))
-    return [Line(page, _clean(" ".join(w for w, _ in words)), sum(c for _, c in words) / len(words) / 100)
+    return [Line(page, _clean(" ".join(w for w, _ in words)), min(c for _, c in words) / 100)
             for words in lines.values()]
 
 
@@ -113,6 +117,7 @@ def refusal(reason: str) -> dict:
 
 def main() -> None:
     set_limits()
+    logging.disable(logging.CRITICAL)  # library messages can repeat text from the file
     content = sys.stdin.buffer.read()
     try:
         answer = read(content)

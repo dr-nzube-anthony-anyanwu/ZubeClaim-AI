@@ -21,10 +21,12 @@ class Model:
         self.version: str = model["version"]
         self._parts = list(zip(FEATURES, model["mean"], model["scale"], model["weights"], strict=True))
         self._start: float = model["intercept"]
+        self._cut: float = model["standsOutFrom"]
 
     def score(self, features: dict[str, float]) -> dict:
         shares = {name: (features[name] - mean) / scale * weight for name, mean, scale, weight in self._parts}
         total = self._start + sum(shares.values())
-        return {"modelVersion": self.version, "score": round(1 / (1 + math.exp(-max(-30.0, min(30.0, total)))), 4),
+        score = round(1 / (1 + math.exp(-max(-30.0, min(30.0, total)))), 4)
+        return {"modelVersion": self.version, "score": score, "standsOut": score >= self._cut,
                 "contributions": [{"feature": n, "share": round(s, 4)} for n, s in sorted(shares.items(), key=lambda x: -abs(x[1]))],
                 "warnings": ["Trained on made-up claims only.", "A score is not a probability and not a decision."]}

@@ -1,0 +1,53 @@
+{
+  "version": "claims-model-1",
+  "kind": "logistic regression",
+  "features": [
+    "priceRatio",
+    "shareOfApprovalLimit",
+    "sameServiceLast30Days",
+    "memberClaimsLast30Days",
+    "clinicMemberClaimsLast7Days",
+    "daysSinceSameService",
+    "sameDaySameService",
+    "lines",
+    "largestQuantity"
+  ],
+  "generator": "claims-2",
+  "seed": 42,
+  "strength": 10.0,
+  "mean": [
+    1.22131,
+    0.176078,
+    0.253333,
+    0.550667,
+    0.163667,
+    77.569667,
+    0.021333,
+    1.282,
+    1.175667
+  ],
+  "scale": [
+    0.332438,
+    0.285937,
+    0.792352,
+    1.080787,
+    0.568225,
+    29.88192,
+    0.144493,
+    0.533363,
+    0.633094
+  ],
+  "weights": [
+    0.921597,
+    0.646093,
+    -3.505059,
+    0.906046,
+    1.236354,
+    -2.325485,
+    0.223434,
+    -0.542239,
+    -0.088437
+  ],
+  "intercept": -1.474435,
+  "standsOutFrom": 0.8639
+}

@@ -48,6 +48,9 @@ public enum DashboardKey
     Members,
     EnrolledToday,
     OpenClaims,
+    HintsUseful,
+    HintsNotUseful,
+    DecisionsJustBelowLimit,
     Paid,
 }
 
