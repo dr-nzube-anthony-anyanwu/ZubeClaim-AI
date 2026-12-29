@@ -9,7 +9,8 @@ const run = Date.now();
 const insurer = `ZC-Fictional Insurer ${run}`;
 const clinic = `ZC-Fictional Clinic ${run}`;
 const number = `SYN-${run}`;
-const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+// The day in Lagos, as the system counts it. In UTC it is still yesterday there during the first hour of a day.
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
 let operator: Person, admin: Person, clinicAdmin: Person, clerk: Person, firstReviewer: Person, secondReviewer: Person;
 let preparer: Person, authorizer: Person, member: Person, stranger: Person;
 let visitor: Person;

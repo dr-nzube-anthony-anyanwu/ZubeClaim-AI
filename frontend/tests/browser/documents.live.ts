@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 import { join } from "node:path";
 import { newEmail, Person } from "./people";
 
-const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+// The day in Lagos, as the system counts it. In UTC it is still yesterday there during the first hour of a day.
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
 
 test("documents are scanned, read and compared, and orders inside them do nothing", async ({ browser }) => {
   test.setTimeout(200_000);

@@ -20,7 +20,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | UX-02 Requesting an account | ACCEPTED | [Verification report](evidence/ux-02/verification-report.md), [learning notes](evidence/ux-02/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | EC-01a Eye care benefits and limits | ACCEPTED | [Verification report](evidence/ec-01a/verification-report.md), [learning notes](evidence/ec-01a/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | EC-01b Benefits before care | ACCEPTED | [Verification report](evidence/ec-01b/verification-report.md), [learning notes](evidence/ec-01b/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| EC-01c Digital authorization | NOT_STARTED | — | — |
+| EC-01c Digital authorization | IN_PROGRESS | [Learning notes](evidence/ec-01c/learning-notes.md) | — |
 
 - 29 December 2026: the owner approved the eye care direction and authorized building UX-01 only, with these decisions: five slices with a stop after each; one free font stored in the project.
 - 29 December 2026: UX-01 complete. 489 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all ten security scans passed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
@@ -37,8 +37,10 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 29 December 2026: owner approved the EC-01b plan, including two database migrations after a tested backup, with these decisions: clinics may see price limits and exact remaining amounts of a confirmed patient; not when a benefit is free again; two-step sign-in for this page; patients see which clinics asked, for 12 months, without staff names; the simple check stays.
 - 29 December 2026: EC-01b complete. 555 tests passed, 0 failed, 0 skipped, in two clean builds. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 29 December 2026: **EC-01b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: what is left tells a clinic that earlier care was paid, and the software cannot know whether the patient is in the clinic. The owner also authorized pushing it.
+- 29 December 2026: CI passed for EC-01b on commit `17da6eb`.
+- 29 December 2026: owner approved the EC-01c plan, including two database migrations after a tested backup, with decisions E1 to E9: the existing claims reviewers decide; the same reviewer may decide the later claim; approvals last 30 days, adjustable from 7 to 90; the second-approval limit of claims applies; late requests up to 14 days after treatment, never automatic; an unused hold ends 14 days after the last day; after a refusal another reviewer decides; no attached files; without a needed authorization the plan allows nothing.
 
-Next: the owner authorizes EC-01c planning. Phase 09 stays closed.
+Next: finish the checks of EC-01c. Phase 09 stays closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
