@@ -55,7 +55,7 @@ public sealed class BenefitOverviewTests
         var answer = await OverviewAsync(clinic, desk);
 
         Assert.Equal(["checkId", "currency", "outcome", "planName", "reason", "services", "validUntil", "yearlyLeft", "yearlyLimit"], Names(answer));
-        Assert.Equal(["benefit", "category", "code", "description", "exclusions", "isPartlyUsed", "memberFixed", "memberPercent", "memberShare", "outcome", "priceLimit", "reason"], Names(Service(answer, "FRAME")));
+        Assert.Equal(["benefit", "category", "code", "description", "exclusions", "isPartlyUsed", "memberFixed", "memberPercent", "memberShare", "needsAuthorization", "outcome", "priceLimit", "reason"], Names(Service(answer, "FRAME")));
         Assert.Equal(["amountLeft", "name", "unitsLeft"], Names(Service(answer, "FRAME").GetProperty("benefit")));
         foreach (var hidden in new[] { Today.AddDays(-40), Today.AddDays(-40).AddMonths(24) })
         {

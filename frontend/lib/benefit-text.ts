@@ -23,9 +23,9 @@ export function benefitRule(b: Pick<PlanBenefit, "amountLimit" | "times" | "ever
   return parts ? parts[0].toUpperCase() + parts.slice(1) : "No limit of its own";
 }
 
-export function leftText(room: BenefitRoom): string {
+export function leftText(room: BenefitRoom, before = "claim"): string {
   const left = [room.unitsLeft === null ? "" : pieces(room.unitsLeft), room.amountLeft === null ? "" : `${naira(room.amountLeft)} of the insurer's part`].filter(Boolean).join(" and ");
-  return left ? `${room.name}: ${left} left before this claim` : `${room.name}: no limit of its own`;
+  return left ? `${room.name}: ${left} left before this ${before}` : `${room.name}: no limit of its own`;
 }
 
 /** What the plan says about one service, in the overview for a clinic. Only a clear yes is green. */

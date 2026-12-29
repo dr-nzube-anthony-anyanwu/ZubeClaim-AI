@@ -29,7 +29,7 @@ public sealed class BenefitLimitTests
 
         var answer = await desk.Insurer.AnswerAsync(service: "FRAME");
         Assert.Equal(("NotCovered", "BenefitUsedUp"), (Text(answer, "outcome"), Text(answer, "reason")));
-        Assert.Equal(["checkId", "currency", "isPartlyUsed", "memberShare", "outcome", "planName", "reason", "validUntil"],
+        Assert.Equal(["checkId", "currency", "isPartlyUsed", "memberShare", "needsAuthorization", "outcome", "planName", "reason", "validUntil"],
             answer.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)); // not when, not where, not how much
         var second = await UnderReviewAsync(desk, Today.AddDays(-30), ("FRAME", 1, "50000.00"));
         Assert.Equal(("BenefitUsedUp", "0.00"), (Text(await LineAsync(desk.Reviewer, second), "finding"), Text(await LineAsync(desk.Reviewer, second), "most")));

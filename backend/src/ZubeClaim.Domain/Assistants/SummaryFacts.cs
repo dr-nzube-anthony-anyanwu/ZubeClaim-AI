@@ -184,6 +184,7 @@ public static class FactAssistants
         CoverageReason.WaitingPeriod => "the waiting period was not over",
         CoverageReason.BenefitUsedUp => "the benefit is used up",
         CoverageReason.YearlyLimitUsedUp => "the yearly limit is used up",
+        CoverageReason.AuthorizationMissing => "it needs an authorization and has none that fits",
         CoverageReason.NoContractOnDate => "the clinic had no contract that day",
         CoverageReason.PlanNotEffective => "the plan was not in force",
         _ => "the person was not enrolled that day",

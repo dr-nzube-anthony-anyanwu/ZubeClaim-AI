@@ -14,6 +14,7 @@ import { naira } from "../../../lib/coverage-text";
 import { needsAnswer } from "../../../lib/hint-text";
 import { newestOnly } from "../../../lib/newest-only";
 import { claimTone } from "../../../lib/status-tone";
+import { ClaimAuthorization } from "./claim-authorization";
 import { Documents } from "./documents";
 import { DecisionForm } from "./decision-form";
 import { Hints } from "./hints";
@@ -78,6 +79,7 @@ export function ClaimDetail({ id }: { id: string }) {
       {actions.includes("edit")
         ? <ContentEditor key={claim.version} claim={claim} revision={current} onSaved={load} />
         : claim.revisions.map((r) => <Revision key={r.number} claim={claim} number={r.number} />).reverse()}
+      <ClaimAuthorization claim={claim} canChange={actions.includes("edit")} canOpen={role !== "SettlementOfficer"} onChange={load} />
       <Documents claim={claim} canAdd={actions.includes("edit")} onChange={load} />
       {seesHints && <Summary claimId={claim.id} canAsk={role === "ClaimsReviewer"} />}
       {found && <Hints claimId={claim.id} found={found} canAnswer={actions.includes("decide")} onChange={loadHints} />}

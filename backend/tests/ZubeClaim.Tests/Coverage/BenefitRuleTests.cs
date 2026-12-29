@@ -139,7 +139,7 @@ public sealed class BenefitRuleTests
     private static ClaimLine Line(string code, int quantity, decimal price) => ClaimLine.Create(Guid.NewGuid(), 1, code.PadRight(2, 'X'), "Service", quantity, price, Now);
 
     private static IReadOnlyList<LineAllowance> Allow(ClaimLine[] lines, params ServiceFacts[] services) =>
-        LineAllowance.WorkAll([.. lines.Zip(services, (l, s) => (l, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), s)))], Date);
+        LineAllowance.WorkAll([.. lines.Zip(services, (l, s) => ((IPricedLine)l, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), s)))], Date);
 
     private static ClaimDecision Decide(IReadOnlyList<LineAllowance> lines, params decimal[] chosen) =>
         ClaimDecision.Make(Guid.NewGuid(), Guid.NewGuid(), 1, lines, lines.Zip(chosen).ToDictionary(p => p.First.Line.Id, p => p.Second),

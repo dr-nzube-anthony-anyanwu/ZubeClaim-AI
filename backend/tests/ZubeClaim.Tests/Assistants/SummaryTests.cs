@@ -41,6 +41,25 @@ public sealed class SummaryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Summary_counts_a_service_only_with_its_authorization()
+    {
+        await using var factory = new ApiFactory { RealDatabase = true };
+        using var desk = await AuthorizationDesk.OpenAsync(factory);
+        var without = await AuthorizationDesk.ClaimAsync(desk, null, ("LENS", 1, "20000.00"));
+        await AuthorizationDesk.SendAsync(desk, without);
+        var text = Text((await SummarizeAsync(factory, desk.Reviewer, without)).GetProperty("summary"));
+        Assert.Contains("needs an authorization and has none that fits", text, StringComparison.Ordinal);
+        Assert.Contains("NGN 0.00", text, StringComparison.Ordinal);
+
+        var with = await AuthorizationDesk.ClaimAsync(desk, null, ("LENS", 1, "20000.00"));
+        Assert.Equal(HttpStatusCode.NoContent, await AuthorizationDesk.UseAsync(desk.Clerk, with, await AuthorizationDesk.ApprovedAsync(desk)));
+        await AuthorizationDesk.SendAsync(desk, with);
+        text = Text((await SummarizeAsync(factory, desk.Reviewer, with)).GetProperty("summary"));
+        Assert.DoesNotContain("authorization", text, StringComparison.Ordinal);
+        Assert.Contains("NGN 18,000.00", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Good_answer_is_shown_with_its_sources_and_what_it_forgot()
     {
         await using var factory = new ApiFactory { RealDatabase = true };

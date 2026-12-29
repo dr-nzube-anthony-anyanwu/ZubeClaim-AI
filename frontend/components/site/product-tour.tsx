@@ -26,9 +26,10 @@ export function ProductTour() {
           </Sample>
         </Panel>) },
       { label: "Prior authorization", content: (
-        <Panel title="Planned: approval without the phone call" points={["The clinic will send the request with its services and estimate", "A person at the insurer will approve, reduce, refuse or ask", "An approval will carry a reference, an amount and an expiry date"]}>
-          <Sample title="Authorization request" icon="phone">
-            <p className="sample-note"><Pill tone="planned">Planned</Pill> This part is designed but not built yet. Today, clinics can check coverage and send claims.</p>
+        <Panel title="Approval without the phone call" points={["The clinic sends the request with its services and prices", "A person at the insurer approves, reduces, refuses or asks", "An approval carries a code, an amount and an expiry date, and sets the benefit aside"]}>
+          <Sample title="Authorization request" icon="approval">
+            <dl className="rows"><div><dt>Progressive lens</dt><dd>2 pieces</dd></div><div><dt>Answer</dt><dd><Pill tone="good">Approved</Pill></dd></div><div><dt>Code</dt><dd>DEMO-AUTH-EXAMPLE</dd></div></dl>
+            <p className="sample-note">Not a payment. The claim is still decided by a person.</p>
           </Sample>
         </Panel>) },
       { label: "Claims and documents", content: (

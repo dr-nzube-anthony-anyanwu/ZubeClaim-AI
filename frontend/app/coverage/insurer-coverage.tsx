@@ -77,7 +77,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
           <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Benefit</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.services.map((s) => (
             <tr key={s.id}>
-              <td>{s.code}, {s.description}<p className="small-note">{categoryText[s.category]}</p></td><td className="amount">{naira(s.price)}</td>
+              <td>{s.code}, {s.description}<p className="small-note">{categoryText[s.category]}{s.needsAuthorization && ". Needs authorization before treatment"}</p></td><td className="amount">{naira(s.price)}</td>
               <td>{s.isCovered ? shareText(s.memberPercent, s.memberFixed) : "Not covered"}</td>
               <td>{version.benefits.find((b) => b.id === s.benefitId)?.name ?? "None"}</td><td>{s.waitingDays} days</td>
               {draft && <td><RemoveButton name={s.code} path={`${path}/services/${s.id}`} onChange={onChange} /></td>}
@@ -109,7 +109,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               <Field label="Most the insurer pays in this plan period, in naira (optional)" name="amountLimit" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="For example 50000.00" />
               <Field label="How many pieces (optional)" name="times" type="number" required={false} min={1} max={100} />
               <Field label="In how many months (optional)" name="everyMonths" type="number" required={false} min={1} max={60} hint="Fill in both, or neither." />
-              <Field label="What is not included (optional)" name="exclusions" required={false} maxLength={200} hint="Clinics are not shown this yet; members are." />
+              <Field label="What is not included (optional)" name="exclusions" required={false} maxLength={200} hint="Clinics and members see this." />
             </Form>
           </details>
           <details><summary>Add a service</summary>
@@ -117,7 +117,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               await send("POST", `${path}/services`, {
                 code: v.code, description: v.description, isCovered: v.isCovered === "yes", price: v.price,
                 memberPercent: v.memberFixed ? 0 : Number(v.memberPercent), waitingDays: Number(v.waitingDays),
-                memberFixed: v.memberFixed || null, category: v.category, benefitId: v.benefitId || null,
+                memberFixed: v.memberFixed || null, category: v.category, benefitId: v.benefitId || null, needsAuthorization: v.needsAuthorization === "yes",
               });
               onChange();
               return "Service added.";
@@ -130,6 +130,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               <Field label="Member pays, in percent" name="memberPercent" type="number" min={0} max={100} step="0.01" defaultValue="10" />
               <Field label="Or a fixed amount in naira (optional)" name="memberFixed" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="Paid once per service line. If you fill this in, the percentage is not used." />
               <label className="field"><span>Benefit</span><select name="benefitId"><option value="">None, only the yearly limit</option>{version.benefits.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+              <label className="field"><span>Must a clinic ask before treatment?</span><select name="needsAuthorization"><option value="no">No</option><option value="yes">Yes, it needs an authorization</option></select></label>
               <Field label="Waiting period in days" name="waitingDays" type="number" min={0} max={730} defaultValue="0" />
             </Form>
           </details>

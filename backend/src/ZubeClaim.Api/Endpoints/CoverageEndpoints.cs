@@ -24,7 +24,8 @@ public sealed record PlanServiceRequest(
     [property: Range(0, 730)] int WaitingDays,
     [property: RegularExpression(Money.Pattern)] string? MemberFixed = null,
     ServiceCategory Category = ServiceCategory.Other,
-    Guid? BenefitId = null);
+    Guid? BenefitId = null,
+    bool NeedsAuthorization = false);
 public sealed record PlanBenefitRequest(
     [property: Required, StringLength(30)] string Code,
     [property: Required, StringLength(80)] string Name,
@@ -53,9 +54,9 @@ public sealed record PlanVersionResponse(Guid Id, int Number, PlanVersionStatus 
 public sealed record PlanBenefitResponse(Guid Id, string Code, string Name, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record PlanServiceResponse(
     Guid Id, string Code, string Description, bool IsCovered, string Price, decimal MemberPercent, int WaitingDays,
-    string? MemberFixed, ServiceCategory Category, Guid? BenefitId);
+    string? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
 public sealed record EligibilityResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
-    string? MemberShare, string Currency, DateTimeOffset ValidUntil, bool IsPartlyUsed);
+    string? MemberShare, string Currency, DateTimeOffset ValidUntil, bool IsPartlyUsed, bool NeedsAuthorization);
 
 public static class Money
 {
@@ -70,7 +71,7 @@ public sealed record OverviewRequest(
     [property: Required, StringLength(30)] string MemberNumber,
     DateOnly DateOfBirth, DateOnly ServiceDate);
 public sealed record OverviewServiceResponse(string Code, string Description, ServiceCategory Category, CoverageOutcome Outcome, CoverageReason Reason,
-    bool IsPartlyUsed, string? MemberShare, string? PriceLimit, decimal MemberPercent, string? MemberFixed, BenefitRoomResponse? Benefit, string? Exclusions);
+    bool IsPartlyUsed, string? MemberShare, string? PriceLimit, decimal MemberPercent, string? MemberFixed, BenefitRoomResponse? Benefit, string? Exclusions, bool NeedsAuthorization);
 public sealed record OverviewResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, string? YearlyLimit, string? YearlyLeft,
     string Currency, DateTimeOffset ValidUntil, IReadOnlyList<OverviewServiceResponse> Services);
 
@@ -92,7 +93,7 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         manage.MapPost("/plan-versions/{id:guid}/services", async (Guid id, PlanServiceRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Created(await service.AddServiceAsync(actors.Current!, id, new NewPlanService(request.Code, request.Description,
                 request.IsCovered, Money.Read(request.Price), request.MemberPercent, request.WaitingDays,
-                request.MemberFixed is { } share ? Money.Read(share) : null, request.Category, request.BenefitId), cancel)));
+                request.MemberFixed is { } share ? Money.Read(share) : null, request.Category, request.BenefitId, request.NeedsAuthorization), cancel)));
         manage.MapPost("/plan-versions/{id:guid}/benefits", async (Guid id, PlanBenefitRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Created(await service.AddBenefitAsync(actors.Current!, id, new NewPlanBenefit(request.Code, request.Name,
                 request.AmountLimit is { } limit ? Money.Read(limit) : null, request.Times, request.EveryMonths, request.Exclusions), cancel)));
@@ -144,7 +145,7 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
                     s.Code, s.Description, s.Category, s.Decision.Outcome, s.Decision.Reason, s.Decision.IsPartlyUsed, Text(s.Decision.MemberShare),
                     // What the plan does not cover needs no price.
                     s.Decision.Reason is CoverageReason.ServiceNotCovered ? null : Money.Write(s.PriceLimit), s.MemberPercent, Text(s.MemberFixed),
-                    s.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, Text(room.AmountLeft)) : null, s.Exclusions))])),
+                    s.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, Text(room.AmountLeft)) : null, s.Exclusions, s.NeedsAuthorization))])),
             { Status: EligibilityStatus.NoContract } => TypedResults.NotFound(),
             _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
         };
@@ -161,7 +162,7 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         {
             EligibilityStatus.Answered => TypedResults.Ok(new EligibilityResponse(result.Answer!.CheckId, result.Answer.Outcome,
                 result.Answer.Reason, result.Answer.PlanName,
-                result.Answer.MemberShare is { } share ? Money.Write(share) : null, Naira.Currency, result.Answer.ValidUntil, result.Answer.IsPartlyUsed)),
+                result.Answer.MemberShare is { } share ? Money.Write(share) : null, Naira.Currency, result.Answer.ValidUntil, result.Answer.IsPartlyUsed, result.Answer.NeedsAuthorization)),
             EligibilityStatus.NoContract => TypedResults.NotFound(),
             _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
         };
@@ -171,7 +172,7 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         [.. plan.Versions.Select(v => new PlanVersionResponse(v.Id, v.Number, v.Status, v.StartsOn, v.EndsOn, Money.Write(v.AnnualLimit),
             [.. v.Services.Select(s => new PlanServiceResponse(
                 s.Id, s.Code, s.Description, s.IsCovered, Money.Write(s.Price), s.MemberPercent, s.WaitingDays,
-                s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.BenefitId))],
+                s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.BenefitId, s.NeedsAuthorization))],
             [.. v.Benefits.Select(b => new PlanBenefitResponse(b.Id, b.Code, b.Name, b.AmountLimit is { } limit ? Money.Write(limit) : null, b.Times, b.EveryMonths, b.Exclusions))]))]);
 
     private static Results<Created<CreatedResponse>, NotFound> Created(Guid? id) =>

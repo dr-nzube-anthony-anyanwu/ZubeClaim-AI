@@ -80,7 +80,7 @@ public sealed class ClaimRuleTests
     }
 
     private static LineAllowance Allow(ClaimLine line, ServiceFacts? service) =>
-        LineAllowance.WorkAll([(line, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), service))], Date).Single();
+        LineAllowance.WorkAll([((IPricedLine)line, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), service))], Date).Single();
 
     private static (ClaimDecision Decision, IReadOnlyList<ClaimDecisionLine> Lines) Decide(
         IReadOnlyList<LineAllowance> allowances, decimal[] chosen, DecisionReason reason, string? note) =>

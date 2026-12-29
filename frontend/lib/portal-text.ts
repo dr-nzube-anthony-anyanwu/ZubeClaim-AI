@@ -5,6 +5,11 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   Drafts: { label: "Drafts to finish", href: "/claims" },
   QuestionsForUs: { label: "Questions to answer", href: "/claims" },
   DecisionsToAccept: { label: "Partly approved, to accept or appeal", href: "/claims" },
+  AuthorizationQuestions: { label: "Authorizations: questions to answer", href: "/authorizations" },
+  AuthorizationsToUse: { label: "Approved authorizations to use", href: "/authorizations" },
+  MyAuthorizationReviews: { label: "Your open authorization reviews", href: "/authorizations" },
+  NewAuthorizations: { label: "New authorization requests", href: "/authorizations" },
+  AuthorizationSecondApprovals: { label: "Authorizations: second approvals", href: "/authorizations" },
   WithInsurer: { label: "With the insurer", href: "/claims" },
   Refused: { label: "Not approved", href: "/claims" },
   AwaitingPayment: { label: "Approved, not paid yet", href: "/claims" },
@@ -26,7 +31,7 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
 
 /** Areas of the activity record, as the API names them. */
 export const areas = {
-  claim: "Claims", document: "Documents", settlement: "Payments", settings: "Settings", staff: "Staff",
+  claim: "Claims", authorization: "Authorizations", document: "Documents", settlement: "Payments", settings: "Settings", staff: "Staff",
   invitation: "Invitations", member: "Member accounts", organization: "Organizations",
 } as const;
 
@@ -36,6 +41,11 @@ const special: Record<string, string> = {
   "claim.hint_answered": "Hint answered",
   "document.reading_corrected": "Value read from a document corrected",
   "claim.appealed_by_member": "Claim appealed by the member",
+  "settings.authorization_days_changed": "Validity of authorizations changed",
+  "claim.authorization_used": "Authorization linked to a claim",
+  "claim.authorization_removed": "Authorization removed from a claim",
+  "authorization.information_requested": "Authorization: question sent to the clinic",
+  "authorization.returned": "Authorization sent back by the second reviewer",
   "settings.second_approval_changed": "Second-approval amount changed",
   "staff.sign_in_reset_started": "Sign-in reset started",
   "organization.request_refused": "Request for access refused",

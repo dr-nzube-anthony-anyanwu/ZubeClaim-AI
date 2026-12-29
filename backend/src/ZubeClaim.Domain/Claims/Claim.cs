@@ -1,3 +1,5 @@
+using ZubeClaim.Domain.Authorizations;
+
 namespace ZubeClaim.Domain.Claims;
 
 /// <summary>
@@ -24,6 +26,8 @@ public sealed class Claim
     public int Version { get; private set; }
     /// <summary>When the clinic agreed to a partly approved amount. After that it cannot appeal; the member still can.</summary>
     public DateTimeOffset? AcceptedAt { get; private set; }
+    /// <summary>What the insurer agreed to before treatment. One authorization belongs to one claim.</summary>
+    public Guid? AuthorizationId { get; private set; }
     public Guid CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -64,6 +68,18 @@ public sealed class Claim
     }
 
     public void Touch() => Version++;
+
+    public void Use(TreatmentAuthorization? authorization)
+    {
+        RequireOpenContent();
+        if (authorization is not null && !authorization.Fits(this))
+        {
+            throw new DomainRuleException("This authorization does not fit: it must be approved, for the same patient and plan, and valid on the day of treatment.");
+        }
+
+        AuthorizationId = authorization?.Id;
+        Version++;
+    }
 
     /// <summary>Moves the claim and returns the previous state for the history.</summary>
     public ClaimState MoveTo(ClaimState next, ClaimParty by)

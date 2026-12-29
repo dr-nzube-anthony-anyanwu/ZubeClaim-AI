@@ -31,7 +31,7 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                 [.. versions.Where(v => v.PlanId == plan.Id).Select(v => new PlanVersionView(
                     v.Id, v.Number, v.Status, v.StartsOn, v.EndsOn, v.AnnualLimit,
                     [.. services[v.Id].Select(s => new PlanServiceView(
-                        s.Id, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays, s.MemberFixed, s.Category, s.BenefitId))],
+                        s.Id, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays, s.MemberFixed, s.Category, s.BenefitId, s.NeedsAuthorization))],
                     [.. benefits[v.Id].Select(b => new PlanBenefitView(b.Id, b.Code, b.Name, b.AmountLimit, b.Times, b.EveryMonths, b.Exclusions))]))]))];
         }, cancellationToken);
 
@@ -74,7 +74,7 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                     ?? throw new DomainRuleException("This benefit does not belong to this plan version.")
                 : null;
             var added = PlanService.Create(version, service.Code, service.Description, service.IsCovered, service.Price, service.MemberPercent,
-                service.WaitingDays, clock.GetUtcNow(), service.MemberFixed, service.Category, benefit);
+                service.WaitingDays, clock.GetUtcNow(), service.MemberFixed, service.Category, benefit, service.NeedsAuthorization);
             database.PlanServices.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             return added.Id;
@@ -153,7 +153,7 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
             database.PlanBenefits.AddRange(benefits.Values);
             await database.SaveChangesAsync(cancellationToken);
             database.PlanServices.AddRange(services.Select(s => PlanService.Create(version, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent,
-                s.WaitingDays, now, s.MemberFixed, s.Category, s.BenefitId is { } old ? benefits[old] : null)));
+                s.WaitingDays, now, s.MemberFixed, s.Category, s.BenefitId is { } old ? benefits[old] : null, s.NeedsAuthorization)));
             await database.SaveChangesAsync(cancellationToken);
             return true;
         }, done => done ? versionId : null, cancellationToken);

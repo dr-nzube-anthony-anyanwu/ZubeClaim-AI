@@ -23,6 +23,9 @@ public enum CoverageReason
     /// <summary>The money or the number of pieces is used up. When and where is not said.</summary>
     BenefitUsedUp,
     YearlyLimitUsedUp,
+
+    /// <summary>Only on a claim: the service needs an authorization and none that fits is linked.</summary>
+    AuthorizationMissing,
 }
 
 /// <summary>
@@ -32,7 +35,11 @@ public enum CoverageReason
 public sealed record CoverageFacts(
     DatePeriod? Contract, EnrollmentFacts? Enrollment, ServiceFacts? Service, decimal? YearlyLeft = null);
 public sealed record EnrollmentFacts(DatePeriod Period, DateOnly FirstEnrolledOn, DatePeriod PlanPeriod);
-public sealed record ServiceFacts(bool IsCovered, decimal Price, MemberShare Share, int WaitingDays, BenefitRoom? Benefit = null);
+public sealed record ServiceFacts(bool IsCovered, decimal Price, MemberShare Share, int WaitingDays, BenefitRoom? Benefit = null,
+    AuthorizedService? Authorized = null, bool AuthorizationMissing = false);
+
+/// <summary>What the insurer agreed to before treatment, for one service. A claim never gets more than this.</summary>
+public sealed record AuthorizedService(Guid LineId, int Units, decimal UnitCap, decimal Amount);
 
 /// <summary>What is left of a benefit on the date of service, before this claim. Null means "no such limit".</summary>
 public sealed record BenefitRoom(Guid Id, string Name, int? UnitsLeft, decimal? AmountLeft)
@@ -52,7 +59,7 @@ public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Re
 /// </summary>
 public static class CoverageEvaluator
 {
-    public const string RuleVersion = "2026.3";
+    public const string RuleVersion = "2026.4";
 
     /// <summary>Whether the person has a plan at this clinic on this date at all. The services are looked at one by one.</summary>
     public static CoverageDecision EvaluatePlan(CoverageFacts facts, DateOnly serviceDate) =>
@@ -79,6 +86,11 @@ public static class CoverageEvaluator
         if (serviceDate < facts.Enrollment!.FirstEnrolledOn.AddDays(service.WaitingDays))
         {
             return No(CoverageReason.WaitingPeriod);
+        }
+
+        if (service.AuthorizationMissing)
+        {
+            return No(CoverageReason.AuthorizationMissing);
         }
 
         var (member, insurer) = Naira.Split(service.Price, service.Share);

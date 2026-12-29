@@ -18,9 +18,10 @@ public enum DecisionReason
 /// What the plan allows for one line. Zero when the rules do not give a clear yes. Most is the limit for this line alone;
 /// Suggested also leaves room for the lines before it that share the same benefit.
 /// </summary>
-public sealed record LineAllowance(ClaimLine Line, CoverageReason Finding, decimal Most, MemberShare Share, decimal Suggested, BenefitRoom? Benefit, decimal UnitCap)
+public sealed record LineAllowance(IPricedLine Line, CoverageReason Finding, decimal Most, MemberShare Share, decimal Suggested, BenefitRoom? Benefit, decimal UnitCap,
+    AuthorizedService? Authorized = null)
 {
-    public static IReadOnlyList<LineAllowance> WorkAll(IReadOnlyList<(ClaimLine Line, CoverageFacts Facts)> lines, DateOnly serviceDate)
+    public static IReadOnlyList<LineAllowance> WorkAll(IReadOnlyList<(IPricedLine Line, CoverageFacts Facts)> lines, DateOnly serviceDate)
     {
         var result = new List<LineAllowance>();
         foreach (var (line, facts) in lines)
@@ -32,13 +33,18 @@ public sealed record LineAllowance(ClaimLine Line, CoverageReason Finding, decim
                 continue;
             }
 
-            var cap = Math.Min(line.UnitPrice, service.Price);
+            var authorized = service.Authorized;
+            var cap = Math.Min(Math.Min(line.UnitPrice, service.Price), authorized?.UnitCap ?? decimal.MaxValue);
             var room = service.Benefit;
             var before = room is null ? [] : result.Where(r => r.Benefit?.Id == room.Id).ToList();
             var units = before.Sum(b => b.Units(b.Suggested));
             var paid = before.Sum(b => Naira.Split(b.Suggested, b.Share).Insurer);
-            result.Add(new LineAllowance(line, finding.Reason, Limit(line, cap, service.Share, room?.UnitsLeft, room?.AmountLeft), service.Share,
-                Limit(line, cap, service.Share, room?.UnitsLeft - units, room?.AmountLeft - paid), room, cap));
+            var same = authorized is null ? [] : result.Where(r => r.Authorized?.LineId == authorized.LineId).ToList();
+            var agreedUnits = authorized?.Units - same.Sum(b => b.Units(b.Suggested));
+            var agreedAmount = authorized?.Amount - same.Sum(b => b.Suggested);
+            result.Add(new LineAllowance(line, finding.Reason,
+                Limit(line, cap, service.Share, Fewest(room?.UnitsLeft, authorized?.Units), room?.AmountLeft, authorized?.Amount), service.Share,
+                Limit(line, cap, service.Share, Fewest(room?.UnitsLeft - units, agreedUnits), room?.AmountLeft - paid, agreedAmount), room, cap, authorized));
         }
 
         return result;
@@ -47,9 +53,32 @@ public sealed record LineAllowance(ClaimLine Line, CoverageReason Finding, decim
     /// <summary>How many pieces an amount stands for. Part of a piece uses up a whole one.</summary>
     public int Units(decimal allowed) => UnitCap == 0 ? 0 : (int)decimal.Ceiling(allowed / UnitCap);
 
-    private static decimal Limit(ClaimLine line, decimal cap, MemberShare share, int? unitsLeft, decimal? amountLeft)
+    /// <summary>The lines must also fit together, not only one by one.</summary>
+    public static void RequireRoomForAll(IReadOnlyList<LineAllowance> allowances, IReadOnlyDictionary<Guid, decimal> chosen)
     {
-        var most = cap * Math.Min(line.Quantity, Math.Max(unitsLeft ?? line.Quantity, 0));
+        foreach (var shared in allowances.Where(a => a.Benefit is not null).GroupBy(a => a.Benefit!))
+        {
+            if (shared.Sum(a => a.Units(chosen[a.Line.Id])) > shared.Key.UnitsLeft
+                || shared.Sum(a => Naira.Split(chosen[a.Line.Id], a.Share).Insurer) > shared.Key.AmountLeft)
+            {
+                throw new DomainRuleException($"Together this is more than what is left of the benefit \"{shared.Key.Name}\".");
+            }
+        }
+
+        foreach (var agreed in allowances.Where(a => a.Authorized is not null).GroupBy(a => a.Authorized!))
+        {
+            if (agreed.Sum(a => a.Units(chosen[a.Line.Id])) > agreed.Key.Units || agreed.Sum(a => chosen[a.Line.Id]) > agreed.Key.Amount)
+            {
+                throw new DomainRuleException($"{agreed.First().Line.ServiceCode}: together this is more than what was authorized.");
+            }
+        }
+    }
+
+    private static int? Fewest(int? one, int? other) => one is null ? other : other is null ? one : Math.Min(one.Value, other.Value);
+
+    private static decimal Limit(IPricedLine line, decimal cap, MemberShare share, int? unitsLeft, decimal? amountLeft, decimal? agreed)
+    {
+        var most = Math.Min(cap * Math.Min(line.Quantity, Math.Max(unitsLeft ?? line.Quantity, 0)), Math.Max(agreed ?? decimal.MaxValue, 0));
         return amountLeft is { } left ? Naira.MostWithin(most, left, share) : most;
     }
 }
@@ -89,16 +118,7 @@ public sealed class ClaimDecision
 
         var id = Guid.CreateVersion7(now);
         var lines = allowances.Select(a => ClaimDecisionLine.Create(id, a, chosen[a.Line.Id], now)).ToList();
-        foreach (var shared in allowances.Where(a => a.Benefit is not null).GroupBy(a => a.Benefit!))
-        {
-            // Each line alone may fit; together they must fit as well.
-            if (shared.Sum(a => a.Units(chosen[a.Line.Id])) > shared.Key.UnitsLeft
-                || shared.Sum(a => Naira.Split(chosen[a.Line.Id], a.Share).Insurer) > shared.Key.AmountLeft)
-            {
-                throw new DomainRuleException($"Together this is more than what is left of the benefit \"{shared.Key.Name}\".");
-            }
-        }
-
+        LineAllowance.RequireRoomForAll(allowances, chosen);
         var submitted = allowances.Sum(a => a.Line.Amount);
         var allowed = lines.Sum(l => l.Allowed);
         var outcome = allowed == 0 ? ClaimState.Denied : allowed == submitted ? ClaimState.Approved : ClaimState.PartiallyApproved;

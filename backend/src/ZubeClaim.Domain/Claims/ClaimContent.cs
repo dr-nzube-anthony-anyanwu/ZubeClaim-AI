@@ -1,3 +1,4 @@
+using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Coverage;
 
 namespace ZubeClaim.Domain.Claims;
@@ -42,7 +43,17 @@ public sealed class ClaimRevision
     }
 }
 
-public sealed class ClaimLine
+/// <summary>A service with pieces and a price, on a claim or on a request for authorization.</summary>
+public interface IPricedLine
+{
+    Guid Id { get; }
+    string ServiceCode { get; }
+    int Quantity { get; }
+    decimal UnitPrice { get; }
+    decimal Amount { get; }
+}
+
+public sealed class ClaimLine : IPricedLine
 {
     public const int Most = 50;
 
@@ -131,15 +142,17 @@ public sealed class ClaimEvent
     };
 }
 
-/// <summary>Tells an organization that a claim needs attention. It holds no patient or medical detail.</summary>
+/// <summary>Tells an organization that a claim or an authorization needs attention. It holds no patient or medical detail.</summary>
 public sealed class Notice
 {
     private Notice() { }
 
     public Guid Id { get; private set; }
     public Guid OrganizationId { get; private set; }
-    public Guid ClaimId { get; private set; }
-    public ClaimState State { get; private set; }
+    public Guid? ClaimId { get; private set; }
+    public ClaimState? State { get; private set; }
+    public Guid? AuthorizationId { get; private set; }
+    public AuthorizationState? AuthorizationState { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? ReadAt { get; private set; }
 
@@ -149,6 +162,15 @@ public sealed class Notice
         OrganizationId = organizationId,
         ClaimId = claim.Id,
         State = claim.State,
+        CreatedAt = now,
+    };
+
+    public static Notice Create(Guid organizationId, TreatmentAuthorization authorization, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        OrganizationId = organizationId,
+        AuthorizationId = authorization.Id,
+        AuthorizationState = authorization.State,
         CreatedAt = now,
     };
 

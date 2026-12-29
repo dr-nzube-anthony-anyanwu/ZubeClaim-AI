@@ -40,6 +40,7 @@ export const findingText: Record<Eligibility["reason"], string> = {
   WaitingPeriod: "Waiting period",
   BenefitUsedUp: "Benefit used up",
   YearlyLimitUsedUp: "Yearly limit used up",
+  AuthorizationMissing: "Authorization missing",
 };
 
 export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release" | "accept" | "confirm";

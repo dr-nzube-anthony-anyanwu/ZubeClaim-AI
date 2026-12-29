@@ -106,11 +106,15 @@ public sealed class PlanService
     public ServiceCategory Category { get; private set; }
     public Guid? BenefitId { get; private set; }
 
+    /// <summary>The insurer must agree before treatment. Without an authorization a claim for it is worth nothing.</summary>
+    public bool NeedsAuthorization { get; private set; }
+
     public MemberShare Share => new(MemberPercent, MemberFixed);
 
     public static PlanService Create(PlanVersion version, string code, string description, bool isCovered,
         decimal price, decimal memberPercent, int waitingDays, DateTimeOffset now,
-        decimal? memberFixed = null, ServiceCategory category = ServiceCategory.Other, PlanBenefit? benefit = null)
+        decimal? memberFixed = null, ServiceCategory category = ServiceCategory.Other, PlanBenefit? benefit = null,
+        bool needsAuthorization = false)
     {
         version.RequireDraft();
         if (memberFixed is not null && memberPercent != 0)
@@ -126,6 +130,11 @@ public sealed class PlanService
         if (benefit is not null && !isCovered)
         {
             throw new DomainRuleException("A service that is not covered cannot use a benefit.");
+        }
+
+        if (needsAuthorization && !isCovered)
+        {
+            throw new DomainRuleException("A service that is not covered cannot need an authorization.");
         }
 
         if (memberPercent is < 0 or > 100 || decimal.Round(memberPercent, 2) != memberPercent)
@@ -152,6 +161,7 @@ public sealed class PlanService
             MemberFixed = memberFixed is { } amount ? Naira.Require(amount, "member's share") : null,
             Category = category,
             BenefitId = benefit?.Id,
+            NeedsAuthorization = needsAuthorization,
         };
     }
 }

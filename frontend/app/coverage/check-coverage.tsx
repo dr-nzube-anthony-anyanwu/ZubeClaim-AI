@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, Form } from "../../components/form";
@@ -49,6 +50,7 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
             <h3>{text.title}</h3>
             <p>{text.detail}</p>
             {answer.planName && <p>Plan: {answer.planName}</p>}
+            {answer.needsAuthorization && <AskFirst checkId={answer.checkId} />}
             {answer.reason !== "NotConfirmed" && <StartClaim checkId={answer.checkId} />}
             <p>Valid until {new Date(answer.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
@@ -56,12 +58,20 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
         {overview && (
           <div className={overview.outcome === "Covered" ? "overview" : `answer ${overview.outcome === "NotCovered" ? "no" : "unsure"}`}>
             <BenefitOverview overview={overview} />
+            {overview.services.some((s) => s.needsAuthorization && s.outcome === "Covered") && <AskFirst checkId={overview.checkId} />}
             {overview.reason !== "NotConfirmed" && <StartClaim checkId={overview.checkId} />}
             <p>Valid until {new Date(overview.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function AskFirst({ checkId }: { checkId: string }) {
+  return (
+    <div className="ask-first"><p><strong>Needs authorization.</strong> The insurer wants to agree before this treatment. Without that, a claim for it pays nothing. Urgent care never waits: you can also ask afterwards.</p>
+      <Link href={`/authorizations/new/${checkId}`} className="button">Ask for authorization</Link></div>
   );
 }
 

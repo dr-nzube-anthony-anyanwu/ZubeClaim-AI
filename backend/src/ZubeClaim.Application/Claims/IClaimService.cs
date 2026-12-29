@@ -1,4 +1,5 @@
 using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 
@@ -15,11 +16,16 @@ public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionRe
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
 public sealed record ClaimPaymentView(bool IsReversal, decimal Amount, string Reference, DateTimeOffset CompletedAt);
 public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, bool ByMember, DateTimeOffset At);
+/// <summary>The linked authorization, and the services on the claim that need one but have none that fits.</summary>
+public sealed record ClaimAuthorizationView(Guid? Id, string? Code, DateOnly? ValidUntil, IReadOnlyList<string> Missing);
+public sealed record UsableAuthorization(Guid Id, string Code, DateOnly TreatmentDate, DateOnly ValidUntil);
 public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State, int Version, bool IsMine,
     decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
-    IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments);
+    IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments,
+    ClaimAuthorizationView Authorization);
 public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice);
-public sealed record NoticeView(Guid Id, Guid ClaimId, ClaimState State, DateTimeOffset CreatedAt, bool IsRead);
+/// <summary>About a claim or about an authorization, never both.</summary>
+public sealed record NoticeView(Guid Id, Guid? ClaimId, ClaimState? State, Guid? AuthorizationId, AuthorizationState? AuthorizationState, DateTimeOffset CreatedAt, bool IsRead);
 public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);
 
 /// <summary>
@@ -33,6 +39,10 @@ public interface IClaimService
 
     Task<Guid?> CreateAsync(Actor actor, Guid eligibilityCheckId, Guid creationKey, CancellationToken cancellationToken);
     Task<bool> SetContentAsync(Actor actor, Guid claimId, int version, string? note, IReadOnlyList<NewClaimLine> lines, CancellationToken cancellationToken);
+    /// <summary>Approved authorizations that fit this claim and that no other claim uses.</summary>
+    Task<IReadOnlyList<UsableAuthorization>?> ListAuthorizationsAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
+    /// <summary>Links an authorization, or removes the link when none is given.</summary>
+    Task<bool> UseAuthorizationAsync(Actor actor, Guid claimId, int version, Guid? authorizationId, CancellationToken cancellationToken);
     Task<bool> SubmitAsync(Actor actor, Guid claimId, int revision, CancellationToken cancellationToken);
     Task<bool> CancelAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
     Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);

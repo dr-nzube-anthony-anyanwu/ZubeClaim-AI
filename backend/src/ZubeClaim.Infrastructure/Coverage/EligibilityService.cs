@@ -30,7 +30,8 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
         return await AskAsync(actor, new OverviewQuestion(question.InsurerId, question.MemberNumber, question.DateOfBirth, question.ServiceDate), code,
             status => new EligibilityResult(status),
             (_, check, row, decision) => Task.FromResult(new EligibilityResult(EligibilityStatus.Answered, new EligibilityAnswer(
-                check.Id, decision.Outcome, decision.Reason, row?.PlanName, decision.MemberShare, check.ExpiresAt, decision.IsPartlyUsed))),
+                check.Id, decision.Outcome, decision.Reason, row?.PlanName, decision.MemberShare, check.ExpiresAt, decision.IsPartlyUsed,
+                decision.Outcome is CoverageOutcome.Covered && row?.NeedsAuthorization is true))),
             cancellationToken);
     }
 
@@ -42,7 +43,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
             var services = !covered ? [] : await database.Database.SqlQuery<ServiceRow>($"""
                 SELECT code AS "Code", description AS "Description", category AS "Category", is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent",
                   member_fixed AS "MemberFixed", waiting_days AS "WaitingDays", benefit_id AS "BenefitId", benefit AS "Benefit", exclusions AS "Exclusions",
-                  units_left AS "UnitsLeft", amount_left AS "AmountLeft"
+                  units_left AS "UnitsLeft", amount_left AS "AmountLeft", needs_authorization AS "NeedsAuthorization"
                 FROM app.overview_services({check.Id})
                 """).ToListAsync(cancellationToken);
             var facts = row?.ToFacts();
@@ -95,7 +96,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
                   plan_name AS "PlanName", plan_starts_on AS "PlanStartsOn", plan_ends_on AS "PlanEndsOn",
                   is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays",
                   member_fixed AS "MemberFixed", benefit_id AS "BenefitId", units_left AS "UnitsLeft", amount_left AS "AmountLeft",
-                  yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft"
+                  yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft", needs_authorization AS "NeedsAuthorization"
                 FROM app.coverage_facts({question.InsurerId}, {number}, {question.DateOfBirth}, {question.ServiceDate}, {code})
                 """).SingleOrDefaultAsync(cancellationToken);
             var decision = row is null
@@ -123,7 +124,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
         DateOnly? ContractStartsOn, DateOnly? ContractEndsOn, Guid? EnrollmentId, DateOnly? EnrolledFrom, DateOnly? EnrolledTo,
         DateOnly? FirstEnrolledOn, string? PlanName, DateOnly? PlanStartsOn, DateOnly? PlanEndsOn,
         bool? IsCovered, decimal? Price, decimal? MemberPercent, int? WaitingDays, decimal? MemberFixed, Guid? BenefitId, int? UnitsLeft, decimal? AmountLeft,
-        decimal? YearlyLimit, decimal? YearlyLeft)
+        decimal? YearlyLimit, decimal? YearlyLeft, bool? NeedsAuthorization)
     {
         public CoverageFacts ToFacts() => new(
             ContractStartsOn is { } contract ? new DatePeriod(contract, ContractEndsOn) : null,
@@ -136,7 +137,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
     }
 
     private sealed record ServiceRow(string Code, string Description, string Category, bool IsCovered, decimal Price, decimal MemberPercent, decimal? MemberFixed,
-        int WaitingDays, Guid? BenefitId, string? Benefit, string? Exclusions, int? UnitsLeft, decimal? AmountLeft)
+        int WaitingDays, Guid? BenefitId, string? Benefit, string? Exclusions, int? UnitsLeft, decimal? AmountLeft, bool NeedsAuthorization)
     {
         /// <summary>The same rules as for a single question, with the facts of this service.</summary>
         public OverviewService Answer(CoverageFacts person, DateOnly date)
@@ -144,7 +145,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
             var room = BenefitId is { } id ? new BenefitRoom(id, Benefit!, UnitsLeft, AmountLeft) : null;
             var facts = person with { Service = new ServiceFacts(IsCovered, Price, new MemberShare(MemberPercent, MemberFixed), WaitingDays, room) };
             return new OverviewService(Code, Description, Enum.Parse<ServiceCategory>(Category), CoverageEvaluator.Evaluate(facts, date),
-                Price, MemberPercent, MemberFixed, room, Exclusions);
+                Price, MemberPercent, MemberFixed, room, Exclusions, NeedsAuthorization);
         }
     }
 }

@@ -7,7 +7,7 @@ import { Pill } from "../../components/pill";
 import { send, type Me } from "../../lib/api-client";
 import { mustFinishSetup } from "../../lib/navigation";
 import { roleText } from "../../lib/portal-text";
-import { MemberAccounts, SecondApproval, StaffPanel } from "./panels";
+import { AuthorizationDays, MemberAccounts, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
 export function Account() {
@@ -47,7 +47,7 @@ function Details({ me, load }: { me: Me; load: () => void }) {
       {me.organization && !me.mustSetUpTwoSteps && (
         <div key={me.organization.id}>
           {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} />}
-          {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><SecondApproval /></>}
+          {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><SecondApproval /><AuthorizationDays /></>}
         </div>
       )}
       <div className="panel">

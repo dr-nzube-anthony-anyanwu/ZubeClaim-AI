@@ -35,6 +35,7 @@
 | 032 | Follows the plan approved 29 December 2026 | Visitors may request access; only a person approves | First place where strangers can store data; the software cannot prove who they are |
 | 033 | Follows the plan approved 29 December 2026 | Eye care benefits: limits, how often, fixed shares; the database records each use | More rules to explain; past claims are not counted |
 | 034 | Follows the plan approved 29 December 2026 | Benefits before care: a clinic sees all benefits of one confirmed person | Clinics learn more than before, including price limits; every look is recorded and visible to the patient |
+| 035 | Follows the plan approved 29 December 2026 | Authorization before treatment, decided by people, with the benefit set aside | Clinics need not phone; a hold can block a benefit for some weeks. Without a fitting authorization such a service is not paid |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -327,6 +328,23 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Alternatives:** "enough or not enough" instead of amounts (clinics would still phone); the patient shows the page on a phone (not everybody has one).
 - **Limits of the decision:** the software cannot know whether the patient is present. Remaining amounts tell that earlier care was paid. Real patient data needs a legal review of this page.
 - **Rollback:** switch the page off. The database goes forward only.
+
+## ADR-035: Authorization before treatment
+- **Decision:** a plan version can say that a service needs the insurer's agreement before treatment. A clinic asks on screen, from a coverage check it has just made. The insurer's claims reviewers answer: approve, approve part, refuse or ask. A person always decides, and AI has no part in it.
+- **Steps:** Requested, UnderReview, NeedsInformation, AwaitingSecondApproval, Approved, PartiallyApproved, Refused, Cancelled. "Used" and "no longer set aside" follow from the claim and the date, so nothing has to change a state at midnight.
+- **An approval is not a payment.** The claim is still decided by a person, with cover checked again. It never gets more than the plan allows, and never more than was agreed: pieces, price for one, and amount.
+- **Without a fitting authorization the plan allows nothing** for such a service (rule version 2026.4). Clinic and insurer see which service is missing one, before the claim is sent.
+- **The code is a name, not a key.** `DEMO-AUTH-` and ten random characters. The claim must have the same clinic, person, enrollment and a date inside the validity. One authorization belongs to one claim; a unique index keeps that.
+- **The benefit is set aside.** The database writes the hold together with the decision and counts it for benefits and the yearly limit. The decision on the claim takes its place, so nothing counts twice. The functions look at the date themselves; the hourly clean-up only tidies.
+- **Dates:** valid from the day of the request, because care must never wait, for 30 days after the answer. The insurer can choose 7 to 90. The planned day always counts, and the end of the person's enrollment is the latest day. The hold ends 14 days after that. A claim sent in time keeps the hold until it is decided.
+- **Urgent care:** the clinic may ask up to 14 days after treatment, with a reason. Such an approval counts only for that day. It is never automatic.
+- **People:** the same reviewer may decide the request and later the claim; payment stays with two other officers. Large amounts need two reviewers, by the same setting as claims. After a refusal, another reviewer decides about the same service for the same person for 90 days.
+- **What the clinic does not learn:** that a second reviewer is being asked, and what the plan would have allowed. Cancelling works in that state too, because a refusal would tell.
+- **The insured person** sees clinic, services, answer, explanation, code and dates. Not the clinic's reason and no staff names.
+- **Published plans stay final.** Only new plan versions can ask for authorizations.
+- **Alternatives:** using claims with a flag (two different decisions in one record); trusting the code alone (a copied code would work); setting nothing aside (two approvals could promise the same last frame).
+- **Limits:** no attached files yet; an insurer cannot withdraw an approval; no connection to a real HMO. Real validity periods and rules for urgent care need an insurer and a lawyer.
+- **Rollback:** publish plans without such services. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

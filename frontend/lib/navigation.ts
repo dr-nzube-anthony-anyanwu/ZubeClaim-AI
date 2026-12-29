@@ -1,9 +1,10 @@
 import type { Me, Role } from "./api-client";
 
-export interface Page { href: string; label: string; icon: "home" | "claims" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" }
+export interface Page { href: string; label: string; icon: "home" | "claims" | "approval" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" }
 
 const home: Page = { href: "/home", label: "Home", icon: "home" };
 const claims: Page = { href: "/claims", label: "Claims", icon: "claims" };
+const authorizations: Page = { href: "/authorizations", label: "Authorizations", icon: "approval" };
 const plans: Page = { href: "/coverage", label: "Plans and members", icon: "coverage" };
 const payments: Page = { href: "/payments", label: "Payments", icon: "payments" };
 const activity: Page = { href: "/audit", label: "Activity", icon: "activity" };
@@ -12,12 +13,12 @@ const check: Page = { href: "/coverage", label: "Check coverage", icon: "coverag
 
 const pages: Record<Role, Page[]> = {
   PlatformOperator: [{ href: "/platform", label: "Platform", icon: "platform" }, activity],
-  ProviderAdmin: [home, check, claims, questions, activity],
-  ProviderClerk: [home, check, claims],
-  InsurerAdmin: [home, claims, plans, payments, questions, activity],
-  ClaimsReviewer: [home, claims, plans],
+  ProviderAdmin: [home, check, authorizations, claims, questions, activity],
+  ProviderClerk: [home, check, authorizations, claims],
+  InsurerAdmin: [home, authorizations, claims, plans, payments, questions, activity],
+  ClaimsReviewer: [home, authorizations, claims, plans],
   SettlementOfficer: [home, payments, claims],
-  Auditor: [home, claims, plans, payments, questions, activity],
+  Auditor: [home, authorizations, claims, plans, payments, questions, activity],
 };
 
 /** True when this person must finish two-step sign-in before anything else opens. */

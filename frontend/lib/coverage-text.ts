@@ -11,6 +11,7 @@ const reasons: Record<Eligibility["reason"], string> = {
   WaitingPeriod: "The waiting period for this service has not ended.",
   BenefitUsedUp: "The member has already used up this benefit of the plan.",
   YearlyLimitUsedUp: "Nothing is left of the member's yearly limit.",
+  AuthorizationMissing: "The plan asks for an authorization first.",
 };
 
 /** Formats without converting to a number, so no kobo can be lost. */

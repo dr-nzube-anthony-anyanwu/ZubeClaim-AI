@@ -33,6 +33,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Organizations and people | organizations, staff_memberships, invitations, access_requests, sign_in_resets, insured_members, member_invitations |
 | `app` | Coverage | plans, plan_versions, plan_benefits, plan_services, provider_contracts, enrollments, eligibility_checks |
 | `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, benefit_uses, notices |
+| `app` | Authorizations | authorizations, authorization_lines, authorization_decisions, authorization_decision_lines, authorization_confirmations, authorization_events, authorization_holds (written only by triggers) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
 | `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |
@@ -42,5 +43,6 @@ The table at the top is the original plan. These are the real tables:
 
 - Every table in `app` except `migrations` has row-level security. `access_requests` has no policy and no grant at all: the API reaches it only through functions (ADR-032). The `identity` tables do not, because an account can belong to several organizations (TR-18).
 - `eligibility_checks` without a service code are questions for all benefits (ADR-034).
+- `notices` are about a claim or about an authorization, never both. `active_holds` is the one place that says which holds count (ADR-035).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** encrypted backups and a restore test. They belong to Phase 10.

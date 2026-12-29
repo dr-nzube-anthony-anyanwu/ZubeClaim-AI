@@ -429,6 +429,127 @@ test("frames are covered once: used up, refused, appealed and free again", async
   expect(patient.problems).toEqual([]);
 });
 
+test("treatment is authorized on screen, used by one claim, paid, and followed by the patient", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const person = `${number}-AUTH`;
+  const plan = await admin.send("/plans", { name: "ZC-Fictional Ask First" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "400000.00" });
+  const benefit = await admin.send(`/plan-versions/${version.id}/benefits`, { code: "LENSES", name: "Lenses", times: 2, everyMonths: 24 });
+  await admin.page.goto("/coverage");
+  const card = admin.page.locator("section.card").filter({ has: admin.page.getByRole("heading", { name: "ZC-Fictional Ask First" }) });
+  await card.getByText("Add a service").click();
+  await card.getByLabel("Code", { exact: false }).last().fill("PROG");
+  await card.getByLabel("Description").fill("Progressive lens");
+  await card.getByLabel("Price in naira").fill("40000.00");
+  await card.getByRole("combobox", { name: /^Benefit/ }).selectOption(benefit.id);
+  await card.getByLabel("Must a clinic ask before treatment?").selectOption("yes");
+  await card.getByRole("button", { name: "Add service" }).click();
+  await expect(card.getByRole("cell", { name: /PROG, Progressive lens.*Needs authorization before treatment/ })).toBeVisible();
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Lenses", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  const patientEmail = newEmail("lenses");
+  await admin.send(`/insured-members/${memberId}/account`, { email: patientEmail });
+  const patient = await Person.join(browser, patientEmail, "Fictional Lenses");
+
+  const check = async () => {
+    await clerk.page.goto("/coverage");
+    await clerk.page.getByLabel("Member number").fill(person);
+    await clerk.page.getByLabel("Date of birth").fill("1985-05-17");
+    await clerk.page.getByLabel("Date of service").fill(day(0));
+    await clerk.page.getByLabel("Service code").fill("PROG");
+    await clerk.press("Check");
+  };
+  await check();
+  await clerk.sees("Needs authorization.");
+  expect(await inspect(clerk.page, "/coverage", "clinic check that needs authorization")).toEqual([]);
+  await clerk.page.getByRole("link", { name: "Ask for authorization" }).click();
+  await clerk.sees("Urgent care never waits for this");
+  await clerk.page.getByLabel("How many pieces").fill("2");
+  await expect(clerk.page.getByLabel("Your price for one, in naira")).toHaveValue("40000.00");
+  expect(await inspect(clerk.page, "/authorizations/new", "clinic new request")).toEqual([]);
+  await clerk.page.getByLabel("Why does the patient need this?").fill("Reading and distance glasses in one.");
+  await clerk.press("Send to the insurer");
+  await expect(clerk.page).toHaveURL(/\/authorizations\/[0-9a-f-]{36}$/);
+  const path = new URL(clerk.page.url()).pathname;
+  await clerk.sees("Waiting for a reviewer");
+  await patient.page.goto("/my");
+  await patient.sees("Urgent care does not have to wait for this.");
+
+  await firstReviewer.page.goto("/home");
+  await firstReviewer.page.getByRole("link", { name: /New authorization requests 1/ }).click();
+  await firstReviewer.page.getByRole("link", { name: person }).click();
+  await firstReviewer.press("Take this request");
+  await firstReviewer.page.getByLabel("What do you need?").fill("Is this for both eyes?");
+  await firstReviewer.press("Send question");
+  await firstReviewer.sees("The insurer has a question");
+  await clerk.page.goto("/home");
+  await clerk.page.getByRole("link", { name: /Authorizations: questions to answer 1/ }).click();
+  await clerk.page.getByRole("button", { name: `${person}: The insurer has a question` }).click();
+  await clerk.sees("Is this for both eyes?");
+  await clerk.page.getByLabel("Your answer").fill("Only for one eye.");
+  await clerk.press("Send answer");
+  await clerk.sees("Waiting for a reviewer");
+
+  await firstReviewer.page.reload();
+  await firstReviewer.press("Take this request");
+  await firstReviewer.sees("Lenses: 2 pieces left before this request");
+  await expect(firstReviewer.page.getByLabel(/Allow for Progressive lens/)).toHaveValue("80000.00");
+  expect(await inspect(firstReviewer.page, path, "reviewer decides a request")).toEqual([]);
+  await firstReviewer.page.getByLabel(/Allow for Progressive lens/).fill("40000.00");
+  await firstReviewer.page.getByLabel("Explanation for the clinic and the patient").fill("One lens is enough.");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Partly approved");
+
+  await clerk.page.reload();
+  await clerk.sees(/Code DEMO-AUTH-[A-Z0-9]{10}/);
+  await clerk.sees("This is not a payment.");
+  expect(await inspect(clerk.page, path, "clinic approved request")).toEqual([]);
+  await patient.page.reload();
+  await patient.sees("1 of 2 approved. You pay NGN 4,000.00");
+  await patient.sees("Set aside for approved treatment: NGN 36,000.00.");
+  await expect(patient.page.getByText(/Fictional Reviewer|Reading and distance/)).toHaveCount(0);
+  expect(await inspect(patient.page, "/my", "member with an authorization")).toEqual([]);
+
+  await check();
+  await clerk.press("Start a claim");
+  await expect(clerk.page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  const claim = new URL(clerk.page.url()).pathname;
+  await clerk.page.getByLabel("Code").fill("PROG");
+  await clerk.page.getByLabel("Description").fill("Progressive lens");
+  await clerk.page.getByLabel(/Price/).fill("40000.00");
+  await clerk.press("Save");
+  await clerk.sees("PROG: the plan asks for an authorization, and none that fits is linked.");
+  expect(await inspect(clerk.page, claim, "claim without its authorization")).toEqual([]);
+  await clerk.press("Use for this claim");
+  await expect(clerk.page.getByText("Something is missing")).toHaveCount(0);
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+  await clerk.page.goto(path);
+  await clerk.sees("Used by a claim");
+  await expect(clerk.page.getByRole("button", { name: "Cancel this request" })).toHaveCount(0);
+
+  await firstReviewer.page.goto(claim);
+  await firstReviewer.press("Take this claim");
+  await expect(firstReviewer.page.getByLabel(/Allow for PROG/)).toHaveValue("40000.00");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Approved");
+  await preparer.page.goto("/payments");
+  await preparer.press("Prepare payment");
+  await preparer.sees("You prepared this, so another officer must authorize it.");
+  await authorizer.page.goto("/payments");
+  await authorizer.pressAndAgree("Authorize", "NGN 36,000.00? This is simulated money.", "Yes, authorize");
+  await patient.page.reload();
+  await patient.sees("Clinic paid (simulated)");
+  await patient.sees("The clinic has sent its claim.");
+  await expect(patient.page.getByText("Set aside for approved treatment")).toHaveCount(0); // now it counts as used, once
+  await patient.sees("used NGN 36,000.00.");
+  expect(await stranger.status(`/authorizations/${path.split("/").at(-1)}`)).toBe(403);
+  await authorizer.page.goto("/authorizations");
+  await authorizer.sees("This page is not for your role.");
+  expect(patient.problems).toEqual([]);
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -451,8 +572,8 @@ test("every signed-in page is readable, labelled and fits phone, tablet and comp
   test.setTimeout(300_000);
   const id = claimPath.split("/").at(-1);
   const visits: [string, Page, string[]][] = [
-    ["clinic", clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
-    ["reviewer", secondReviewer.page, ["/home", "/coverage", claimPath]],
+    ["clinic", clerk.page, ["/home", "/coverage", "/authorizations", "/claims", claimPath, "/account"]],
+    ["reviewer", secondReviewer.page, ["/home", "/coverage", "/authorizations", claimPath]],
     ["first reviewer", firstReviewer.page, [secondPath]],
     ["insurer", admin.page, ["/coverage", "/payments", "/questions", "/audit", "/account"]],
     ["officer", authorizer.page, ["/payments"]],
@@ -517,7 +638,8 @@ test("the home page promises nothing that is not there", async () => {
   await page.getByRole("tab", { name: "Eye care benefits" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Prior authorization" })).toBeFocused();
-  await expect(page.getByRole("tabpanel", { name: "Prior authorization" })).toContainText("designed but not built yet");
+  await expect(page.getByRole("tabpanel", { name: "Prior authorization" })).toContainText("Not a payment. The claim is still decided by a person.");
+  await expect(page.getByText("Planned", { exact: true })).toHaveCount(0);
   await page.keyboard.press("End");
   await expect(page.getByRole("tabpanel", { name: "Settlements and tracking" })).toBeVisible();
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
@@ -625,9 +747,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("3 of 3 claims")).toBeVisible();
+  await expect(page.getByText("4 of 4 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("1 of 3 claims")).toBeVisible();
+  await expect(page.getByText("2 of 4 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

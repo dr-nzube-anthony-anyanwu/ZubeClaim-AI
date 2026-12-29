@@ -84,32 +84,4 @@ public sealed class AccessRequestService(ActorTransaction transactions, Organiza
 }
 
 /// <summary>Removes the personal details of old requests once an hour, whether or not anybody opens the page.</summary>
-public sealed class AccessRequestCleaner(WorkerDatabase database) : BackgroundService
-{
-    public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
-    {
-        await using var command = database.Source!.CreateCommand("SELECT app.clean_access_requests()");
-        return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (database.Source is not null && !stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await RunOnceAsync(stoppingToken);
-            }
-            catch (Exception ex) when (ex is NpgsqlException or TimeoutException or InvalidOperationException)
-            {
-                // The database is away. The API reports that itself; the next hour tries again.
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-
-            await Task.Delay(TimeSpan.FromHours(1), stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        }
-    }
-}
+public sealed class AccessRequestCleaner(WorkerDatabase database) : HourlyCleaner(database, "SELECT app.clean_access_requests()");

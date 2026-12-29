@@ -38,6 +38,8 @@ Benefits (EC-01a): `POST /plan-versions/{id}/benefits`, `DELETE /plan-versions/{
 
 Benefits before care (EC-01b): `POST /eligibility/benefits` for clinic staff with two-step sign-in, `GET /my/cover-checks` for the insured person, and `benefits` inside `GET /my/coverage`. A coverage answer may now also say `YearlyLimitUsedUp`.
 
+Authorizations (EC-01c): `GET /authorizations`, `GET /authorizations/{id}`, `GET /authorizations/services/{checkId}`, `POST /authorizations` with an `Idempotency-Key`, and the steps `answer`, `cancel`, `take`, `ask`, `decisions`, `confirm` and `release`. For a claim: `GET /claims/{id}/authorizations` and `POST /claims/{id}/authorization`. For the insurer: `GET` and `POST /insurer-settings/authorization-days`. For the insured person: `GET /my/authorizations`. Changes need the version the person has seen; an older one gets 409.
+
 The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

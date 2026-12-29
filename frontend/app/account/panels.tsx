@@ -95,6 +95,21 @@ export function MemberAccounts() {
   );
 }
 
+export function AuthorizationDays() {
+  const [days, setDays] = useState<number | null>(null);
+  const load = useCallback(() => { get<{ days: number }>("/insurer-settings/authorization-days").then((s) => setDays(s.days), () => setDays(null)); }, []);
+  useEffect(load, [load]);
+  if (days === null) return null;
+  return (
+    <div className="panel">
+      <h2>Authorizations</h2>
+      <Form button="Save" onSend={async (values) => { await send("POST", "/insurer-settings/authorization-days", { days: Number(values.days) }); load(); return "Saved. It applies to new approvals."; }}>
+        <Field key={days} label="Days in which an approved treatment can happen" name="days" type="number" min={7} max={90} defaultValue={days} hint="7 to 90. After the last day the benefit stays set aside for 14 more days, so the clinic can send its claim." />
+      </Form>
+    </div>
+  );
+}
+
 export function SecondApproval() {
   const [amount, setAmount] = useState<string | null>(null);
   const load = useCallback(() => { get<{ amount: string }>("/insurer-settings/second-approval").then((s) => setAmount(s.amount), () => setAmount(null)); }, []);

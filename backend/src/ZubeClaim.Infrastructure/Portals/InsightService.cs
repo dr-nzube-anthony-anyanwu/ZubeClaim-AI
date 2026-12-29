@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain;
+using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
@@ -14,12 +15,12 @@ namespace ZubeClaim.Infrastructure.Portals;
 public sealed class InsightService(ActorTransaction transactions, TimeProvider clock) : IInsightService
 {
     private const int PageSize = 50;
-    private static readonly string[] Areas = ["claim", "document", "settlement", "settings", "staff", "invitation", "member", "organization"];
+    private static readonly string[] Areas = ["claim", "authorization", "document", "settlement", "settings", "staff", "invitation", "member", "organization"];
 
     public Task<IReadOnlyList<DashboardTile>> GetDashboardAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync(actor, (database, active) => active.Role switch
         {
-            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, active.Id, cancellationToken),
+            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, BusinessCalendar.Today(clock.GetUtcNow()), active.Id, cancellationToken),
             StaffRole.ClaimsReviewer => ReviewerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.SettlementOfficer => OfficerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.InsurerAdmin => InsurerAsync(database, active.Id, cancellationToken),
@@ -60,18 +61,23 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
                 a.Succeeded, a.Detail))];
         }, cancellationToken);
 
-    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, Guid provider, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, DateOnly today, Guid provider, CancellationToken cancellationToken)
     {
         var groups = await database.Claims.Where(c => c.ProviderId == provider)
             .GroupBy(c => new { c.State, Accepted = c.AcceptedAt != null }).Select(g => new { g.Key.State, g.Key.Accepted, Count = g.Count() })
             .ToListAsync(cancellationToken);
         int Count(params ClaimState[] states) => groups.Where(g => states.Contains(g.State)).Sum(g => g.Count);
+        var requests = database.Authorizations.Where(a => a.ProviderId == provider);
         var toAccept = groups.Where(g => g.State is ClaimState.PartiallyApproved && !g.Accepted).Sum(g => g.Count);
         return
         [
             new(DashboardKey.Drafts, true, Count(ClaimState.Draft)),
             new(DashboardKey.QuestionsForUs, true, Count(ClaimState.NeedsInformation)),
             new(DashboardKey.DecisionsToAccept, true, toAccept),
+            new(DashboardKey.AuthorizationQuestions, true, await requests.CountAsync(a => a.State == AuthorizationState.NeedsInformation, cancellationToken)),
+            new(DashboardKey.AuthorizationsToUse, false, await requests.CountAsync(a => a.HeldUntil >= today
+                && (a.State == AuthorizationState.Approved || a.State == AuthorizationState.PartiallyApproved)
+                && !database.Claims.Any(c => c.AuthorizationId == a.Id && c.State != ClaimState.Cancelled), cancellationToken)),
             // A large decision that still needs a second approval stays hidden inside this number.
             new(DashboardKey.WithInsurer, false, Count(ClaimState.Submitted, ClaimState.UnderReview, ClaimState.Resubmitted, ClaimState.AppealPending, ClaimState.AwaitingSecondApproval)),
             new(DashboardKey.Refused, false, Count(ClaimState.Denied)),
@@ -92,6 +98,14 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             SELECT count(*)::int AS "Value" FROM app.claims c JOIN app.claim_decisions d ON d.claim_id = c.id
             WHERE c.insurer_id = {insurer} AND c.state = 'AwaitingSecondApproval' AND app.may_confirm(d.id)
             """).SingleAsync(cancellationToken);
+        var requests = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.authorizations a WHERE a.insurer_id = {insurer} AND a.state = 'Requested' AND app.may_decide_authorization(a.id)
+            """).SingleAsync(cancellationToken);
+        var requestsToConfirm = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.authorizations a JOIN app.authorization_decisions d ON d.authorization_id = a.id
+            WHERE a.insurer_id = {insurer} AND a.state = 'AwaitingSecondApproval' AND app.may_confirm_authorization(d.id)
+            """).SingleAsync(cancellationToken);
+        var mineToAuthorize = await database.Authorizations.CountAsync(a => a.InsurerId == insurer && a.State == AuthorizationState.UnderReview && a.AssignedTo == me, cancellationToken);
         var mine = await database.Claims.CountAsync(c => c.InsurerId == insurer && c.State == ClaimState.UnderReview && c.AssignedTo == me, cancellationToken);
         return
         [
@@ -99,6 +113,9 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             new(DashboardKey.NewClaims, true, fresh),
             new(DashboardKey.Appeals, true, appeals),
             new(DashboardKey.SecondApprovals, true, second),
+            new(DashboardKey.MyAuthorizationReviews, true, mineToAuthorize),
+            new(DashboardKey.NewAuthorizations, true, requests),
+            new(DashboardKey.AuthorizationSecondApprovals, true, requestsToConfirm),
         ];
     }
 

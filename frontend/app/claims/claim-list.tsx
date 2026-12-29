@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Only } from "../../components/app-frame";
 import { Icon } from "../../components/icons";
+import { Notices } from "../../components/notices";
 import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
-import { send, type ClaimNotice, type ClaimSummary } from "../../lib/api-client";
+import type { ClaimSummary } from "../../lib/api-client";
 import { findClaims, orderText, type ClaimOrder } from "../../lib/claim-filter";
 import { stateText } from "../../lib/claim-text";
 import { naira } from "../../lib/coverage-text";
@@ -23,26 +23,12 @@ export function ClaimList() {
 }
 
 function List() {
-  const router = useRouter();
-  const [showAll, setShowAll] = useState(false);
   const claims = useList<ClaimSummary>("/claims");
-  const notices = useList<ClaimNotice>("/notices");
-  const unread = notices.items?.filter((n) => !n.isRead) ?? [];
   const label = (id: string) => claims.items?.find((c) => c.id === id)?.memberNumber ?? "a claim";
 
   return (
     <>
-      {unread.length > 0 && (
-        <div className="panel">
-          <h2>New for you</h2>
-          <ul>{(showAll ? unread : unread.slice(0, 5)).map((n) => (
-            <li key={n.id}><button type="button" className="link" onClick={async () => {
-              await send("POST", `/notices/${n.id}/read`);
-              router.push(`/claims/${n.claimId}`);
-            }}>{label(n.claimId)}: {stateText[n.state]}</button></li>))}</ul>
-          {!showAll && unread.length > 5 && <button type="button" className="quiet" onClick={() => setShowAll(true)}>Show all {unread.length}</button>}
-        </div>
-      )}
+      <Notices about={(n) => n.claimId && n.state ? { href: `/claims/${n.claimId}`, text: `${label(n.claimId)}: ${stateText[n.state]}` } : null} />
       <div className="panel">
         <h2>All claims</h2>
         <State {...claims} empty="No claims yet. A clinic starts one after checking a patient's coverage." />

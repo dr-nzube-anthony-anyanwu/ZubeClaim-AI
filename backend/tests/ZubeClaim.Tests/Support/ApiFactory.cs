@@ -76,6 +76,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.Remove(services.Single(s => s.ImplementationType == typeof(ClaimCheckWorker)));
             services.Remove(services.Single(s => s.ImplementationType == typeof(SummaryWorker)));
             services.Remove(services.Single(s => s.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService) && s.ImplementationFactory?.Method.ReturnType == typeof(ZubeClaim.Infrastructure.Organizations.AccessRequestCleaner)));
+            services.Remove(services.Single(s => s.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService) && s.ImplementationFactory?.Method.ReturnType == typeof(ZubeClaim.Infrastructure.Authorizations.HoldCleaner)));
             services.RemoveAll<IModelGateway>();
             services.AddSingleton<IModelGateway>(Model);
             services.RemoveAll<IDocumentReader>();

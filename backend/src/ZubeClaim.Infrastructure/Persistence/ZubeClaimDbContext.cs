@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Domain.Audit;
+using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
@@ -50,6 +51,13 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<BenefitUse> BenefitUses => Set<BenefitUse>();
     public DbSet<ClaimEvent> ClaimEvents => Set<ClaimEvent>();
     public DbSet<Notice> Notices => Set<Notice>();
+    public DbSet<TreatmentAuthorization> Authorizations => Set<TreatmentAuthorization>();
+    public DbSet<AuthorizationLine> AuthorizationLines => Set<AuthorizationLine>();
+    public DbSet<AuthorizationDecision> AuthorizationDecisions => Set<AuthorizationDecision>();
+    public DbSet<AuthorizationDecisionLine> AuthorizationDecisionLines => Set<AuthorizationDecisionLine>();
+    public DbSet<AuthorizationConfirmation> AuthorizationConfirmations => Set<AuthorizationConfirmation>();
+    public DbSet<AuthorizationHold> AuthorizationHolds => Set<AuthorizationHold>();
+    public DbSet<AuthorizationEvent> AuthorizationEvents => Set<AuthorizationEvent>();
     public DbSet<DecisionConfirmation> DecisionConfirmations => Set<DecisionConfirmation>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
@@ -174,6 +182,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         });
         ConfigureCoverage(builder);
         ConfigureClaims(builder);
+        ConfigureAuthorizations(builder);
         ConfigureSettlements(builder);
         ConfigureIntelligence(builder);
         ConfigureAssistants(builder);
@@ -283,6 +292,9 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             claim.HasOne<Organization>().WithMany().HasForeignKey(c => c.InsurerId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<InsuredMember>().WithMany().HasForeignKey(c => c.MemberId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<Enrollment>().WithMany().HasForeignKey(c => c.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+            // One authorization, one claim. A cancelled draft gives it back.
+            claim.HasIndex(c => c.AuthorizationId).IsUnique().HasFilter("authorization_id IS NOT NULL AND state <> 'Cancelled'");
+            claim.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(c => c.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<EligibilityCheck>().WithMany().HasForeignKey(c => c.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<ClaimRevision>(revision =>
@@ -366,6 +378,94 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             notice.Property(n => n.Id).ValueGeneratedNever();
             notice.HasIndex(n => new { n.OrganizationId, n.CreatedAt });
             notice.HasOne<Claim>().WithMany().HasForeignKey(n => n.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            notice.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(n => n.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureAuthorizations(ModelBuilder builder)
+    {
+        builder.Entity<TreatmentAuthorization>(request =>
+        {
+            request.ToTable("authorizations", AppSchema);
+            request.Property(a => a.Id).ValueGeneratedNever();
+            request.Ignore(a => a.IsApproved);
+            request.Property(a => a.Reason).HasMaxLength(1000);
+            request.Property(a => a.LateReason).HasMaxLength(1000);
+            request.Property(a => a.Code).HasMaxLength(20);
+            request.HasIndex(a => a.Code).IsUnique();
+            request.HasIndex(a => new { a.ProviderId, a.CreationKey }).IsUnique();
+            request.HasIndex(a => new { a.InsurerId, a.State });
+            request.HasIndex(a => a.MemberId);
+            request.HasOne<Organization>().WithMany().HasForeignKey(a => a.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<Organization>().WithMany().HasForeignKey(a => a.InsurerId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<InsuredMember>().WithMany().HasForeignKey(a => a.MemberId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<Enrollment>().WithMany().HasForeignKey(a => a.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<EligibilityCheck>().WithMany().HasForeignKey(a => a.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationLine>(line =>
+        {
+            line.ToTable("authorization_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.ServiceCode).HasMaxLength(30);
+            line.Property(l => l.Description).HasMaxLength(200);
+            line.Property(l => l.UnitPrice).HasPrecision(19, 2);
+            line.Property(l => l.Amount).HasPrecision(19, 2);
+            line.HasIndex(l => new { l.AuthorizationId, l.ServiceCode }).IsUnique();
+            line.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(l => l.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationDecision>(decision =>
+        {
+            decision.ToTable("authorization_decisions", AppSchema);
+            decision.Property(d => d.Id).ValueGeneratedNever();
+            decision.Property(d => d.Note).HasMaxLength(1000);
+            decision.Property(d => d.RuleVersion).HasMaxLength(20);
+            decision.Property(d => d.Allowed).HasPrecision(19, 2);
+            decision.Property(d => d.InsurerPays).HasPrecision(19, 2);
+            decision.HasIndex(d => new { d.AuthorizationId, d.Round }).IsUnique();
+            decision.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(d => d.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationDecisionLine>(line =>
+        {
+            line.ToTable("authorization_decision_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.UnitCap).HasPrecision(19, 2);
+            line.Property(l => l.Allowed).HasPrecision(19, 2);
+            line.Property(l => l.MemberPays).HasPrecision(19, 2);
+            line.Property(l => l.InsurerPays).HasPrecision(19, 2);
+            line.HasIndex(l => new { l.DecisionId, l.LineId }).IsUnique();
+            line.HasOne<AuthorizationDecision>().WithMany().HasForeignKey(l => l.DecisionId).OnDelete(DeleteBehavior.Restrict);
+            line.HasOne<AuthorizationLine>().WithMany().HasForeignKey(l => l.LineId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationConfirmation>(confirmation =>
+        {
+            confirmation.ToTable("authorization_confirmations", AppSchema);
+            confirmation.HasKey(k => k.DecisionId);
+            confirmation.Property(k => k.DecisionId).ValueGeneratedNever();
+            confirmation.Property(k => k.Note).HasMaxLength(1000);
+            confirmation.HasOne<AuthorizationDecision>().WithMany().HasForeignKey(k => k.DecisionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationHold>(hold =>
+        {
+            hold.ToTable("authorization_holds", AppSchema);
+            hold.Property(h => h.Id).ValueGeneratedNever();
+            hold.Property(h => h.BenefitCode).HasMaxLength(30);
+            hold.Property(h => h.Amount).HasPrecision(19, 2);
+            hold.HasIndex(h => h.MemberId);
+            hold.HasIndex(h => h.AuthorizationId);
+            hold.HasIndex(h => h.DecisionLineId).IsUnique();
+            hold.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(h => h.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+            hold.HasOne<AuthorizationDecisionLine>().WithMany().HasForeignKey(h => h.DecisionLineId).OnDelete(DeleteBehavior.Restrict);
+            hold.HasOne<PlanVersion>().WithMany().HasForeignKey(h => h.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
+            hold.HasOne<PlanBenefit>().WithMany().HasForeignKey(h => h.BenefitId).OnDelete(DeleteBehavior.Restrict);
+            hold.HasOne<Claim>().WithMany().HasForeignKey(h => h.KeptBy).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationEvent>(change =>
+        {
+            change.ToTable("authorization_events", AppSchema);
+            change.Property(e => e.Id).ValueGeneratedNever();
+            change.Property(e => e.Note).HasMaxLength(1000);
+            change.HasIndex(e => new { e.AuthorizationId, e.AuthorizationVersion });
+            change.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(e => e.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
@@ -519,6 +619,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             settings.HasKey(s => s.InsurerId);
             settings.Property(s => s.InsurerId).ValueGeneratedNever();
             settings.Property(s => s.SecondApprovalAbove).HasPrecision(19, 2);
+            settings.Property(s => s.AuthorizationDays).HasDefaultValue(Domain.Settlements.InsurerSettings.DefaultAuthorizationDays);
             settings.HasOne<Organization>().WithMany().HasForeignKey(s => s.InsurerId).OnDelete(DeleteBehavior.Restrict);
         });
     }

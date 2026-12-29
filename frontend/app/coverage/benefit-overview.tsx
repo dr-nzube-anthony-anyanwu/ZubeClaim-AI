@@ -25,7 +25,7 @@ export function BenefitOverview({ overview }: { overview: Overview }) {
           const says = overviewSays(s);
           return (
             <tr key={s.code}><td>{s.description}<p className="small-note">{s.code}, {categoryText[s.category]}</p></td>
-              <td><Pill tone={says.tone}>{says.text}</Pill>{says.detail && <p className="small-note">{says.detail}</p>}</td>
+              <td><Pill tone={says.tone}>{says.text}</Pill>{says.detail && <p className="small-note">{says.detail}</p>}{s.needsAuthorization && s.outcome === "Covered" && <p className="small-note">Needs authorization before treatment</p>}</td>
               <td>{s.outcome !== "Covered" ? "All of it" : s.isPartlyUsed ? "More than usual, ask the insurer" : <>{s.memberShare && naira(s.memberShare)}<p className="small-note">{shareText(s.memberPercent, s.memberFixed)}, at the plan&apos;s price</p></>}</td>
               <td className="amount">{s.priceLimit ? naira(s.priceLimit) : "Nothing"}</td>
               <td>{overviewLeft(s)}{s.exclusions && <p className="small-note">Not included: {s.exclusions}</p>}</td></tr>);

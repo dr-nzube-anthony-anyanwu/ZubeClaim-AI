@@ -114,6 +114,7 @@ async Task SeedAsync(string outbox)
     await database.SaveChangesAsync();
     await SeedCoverageAsync(now);
     await SeedEyeCareAsync(now);
+    await SeedAuthorizationAsync(now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
@@ -240,4 +241,37 @@ async Task SeedEyeCareAsync(DateTimeOffset now)
         await database.SaveChangesAsync();
         Console.WriteLine($"Try eye care benefits with member {free.MemberNumber}, born {free.DateOfBirth:yyyy-MM-dd}, service FRAME.");
     }
+}
+
+// A third fictional plan, where some services need the insurer's agreement before treatment. It has a member of its own.
+async Task SeedAuthorizationAsync(DateTimeOffset now)
+{
+    const string name = "ZC-Fictional Eye Care Complete";
+    const string number = "SYN-MEM-0003";
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    if (await database.Plans.AnyAsync(p => p.InsurerId == insurer.Id && p.Name == name) || await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == number))
+    {
+        return;
+    }
+
+    var today = BusinessCalendar.Today(now);
+    var plan = InsurancePlan.Create(insurer.Id, name, now);
+    var version = PlanVersion.Draft(plan, 1, today.AddDays(-180), today.AddDays(365), 600_000m, now);
+    var lenses = PlanBenefit.Create(version, "LENSES", "Spectacle lenses", null, 2, 24, "Tints and coatings only when listed", now);
+    var member = InsuredMember.Create(insurer.Id, number, "Fictional Member Three", new DateOnly(1979, 3, 15), null, now);
+    database.AddRange(plan, version, member);
+    await database.SaveChangesAsync();
+    database.Add(lenses);
+    await database.SaveChangesAsync();
+    database.AddRange(
+        PlanService.Create(version, "CONSULT", "Eye consultation", true, 15_000m, 10m, 0, now, null, ServiceCategory.Consultation),
+        PlanService.Create(version, "LENS-SV", "Single vision lens", true, 12_000m, 10m, 0, now, null, ServiceCategory.Lenses, lenses),
+        PlanService.Create(version, "LENS-PROG", "Progressive lens", true, 40_000m, 20m, 0, now, null, ServiceCategory.Lenses, lenses, needsAuthorization: true),
+        PlanService.Create(version, "OCT", "OCT scan", true, 35_000m, 10m, 0, now, null, ServiceCategory.Investigation, needsAuthorization: true),
+        PlanService.Create(version, "LASER", "Laser treatment, one eye", true, 320_000m, 10m, 0, now, null, ServiceCategory.Procedure, needsAuthorization: true));
+    await database.SaveChangesAsync();
+    version.Publish(5, now);
+    database.Add(Enrollment.Create(insurer.Id, member.Id, version, today.AddDays(-90), today.AddDays(270), now));
+    await database.SaveChangesAsync();
+    Console.WriteLine($"Try asking for authorization with member {number}, born {member.DateOfBirth:yyyy-MM-dd}, service LENS-PROG.");
 }

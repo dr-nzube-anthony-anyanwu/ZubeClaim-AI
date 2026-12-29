@@ -84,17 +84,28 @@ public sealed class ReconciliationRun
 public sealed class InsurerSettings
 {
     public const decimal DefaultSecondApprovalAbove = 250_000m;
+    public const int DefaultAuthorizationDays = 30;
 
     private InsurerSettings() { }
 
     public Guid InsurerId { get; private set; }
     public decimal SecondApprovalAbove { get; private set; }
 
-    public static InsurerSettings Create(Guid insurerId, decimal secondApprovalAbove) => new()
+    /// <summary>How long an approved authorization can be used.</summary>
+    public int AuthorizationDays { get; private set; }
+
+    public static InsurerSettings Create(Guid insurerId, decimal secondApprovalAbove = DefaultSecondApprovalAbove, int authorizationDays = DefaultAuthorizationDays) => new()
     {
         InsurerId = insurerId,
         SecondApprovalAbove = Coverage.Naira.Require(secondApprovalAbove, "amount"),
+        AuthorizationDays = RequireDays(authorizationDays),
     };
+
+    public void ChangeDays(int days) => AuthorizationDays = RequireDays(days);
+
+    private static int RequireDays(int days) => days is >= 7 and <= 90
+        ? days
+        : throw new DomainRuleException("An authorization can be valid for 7 to 90 days.");
 
     public void Change(decimal secondApprovalAbove) => SecondApprovalAbove = Coverage.Naira.Require(secondApprovalAbove, "amount");
 }

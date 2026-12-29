@@ -43,7 +43,7 @@ fieldset { border:1px solid var(--line); border-radius:14px; padding:18px; displ
 .pill { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:650; line-height:1.35; padding:4px 11px; border-radius:20px; background:var(--neutral-tint); color:#3f4c5e; }
 .pill::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex:none; }
 .pill.good { background:var(--good-tint); color:var(--good); } .pill.warning { background:var(--warning-tint); color:var(--warning); } .pill.danger { background:var(--danger-tint); color:var(--danger); }
-.pill.info { background:var(--info-tint); color:var(--info); } .pill.planned { background:var(--violet-tint); color:var(--violet-deep); }
+.pill.info { background:var(--info-tint); color:var(--info); }
 
 .tab-list { display:flex; flex-wrap:wrap; gap:6px; padding:6px; border-radius:16px; background:var(--neutral-tint); }
 .tab-list button { white-space:normal; background:none; color:var(--midnight); padding:10px 16px; } .tab-list button:hover { background:rgb(255 255 255 / .7); } .tab-list button[aria-selected="true"] { background:white; color:var(--teal-deep); box-shadow:var(--shadow); }

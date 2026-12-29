@@ -3,38 +3,37 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Icon } from "../../../components/icons";
-import { Pill } from "../../../components/pill";
 import { PageIntro, SiteFrame } from "../../../components/site/site-frame";
 
-interface Solution { eyebrow: string; title: string; intro: string; parts: [string, string][]; planned: string[] }
+interface Solution { eyebrow: string; title: string; intro: string; parts: [string, string][] }
 const pages: Record<string, Solution> = {
   clinics: {
     eyebrow: "For eye clinics and hospitals", title: "Know the answer before the examination",
     intro: "Check a patient's cover, send a complete claim and see at once what needs your attention.",
     parts: [["Check cover", "Enter member number, birth date and date of care. You see all eye care benefits: what is covered, what the patient pays and what is left."],
+      ["Ask before treatment", "When the plan needs it, ask the insurer on screen. An approval gives you a code and sets the benefit aside for your patient."],
       ["Build the claim", "Start from the check, add the services and attach documents. Files are scanned for viruses first."],
       ["Answer questions", "A question from the insurer comes back to the same claim. Your answer becomes a new version."],
       ["Accept or appeal", "Accept a partly approved amount, or ask for a second look by a different reviewer."]],
-    planned: ["Requesting prior authorization on screen"],
   },
   insurers: {
     eyebrow: "For HMOs and insurers", title: "Clear plans, explained decisions",
     intro: "From publishing a plan to paying a claim, each step has one responsible person and a full history.",
     parts: [["Plans and prices", "Publish dated versions with prices, patient shares, waiting periods and limits for frames, lenses or eye tests. Published versions are final."],
+      ["Authorize treatment", "Answer requests from clinics with what is left of the benefit beside you. You choose which services need this and how long an approval lasts."],
       ["Review with evidence", "Services, plan rules and documents side by side, with hints about things worth a closer look."],
       ["Second approval", "Large amounts need two reviewers. You set the amount."],
       ["Payment by two officers", "One prepares, another authorizes. The ledger must balance. All payments are simulated."],
       ["Audit", "Auditors read claims, payments and activity without being able to change anything."]],
-    planned: ["Deciding prior authorization requests"],
   },
   members: {
     eyebrow: "For insured members", title: "Your cover and your claims, in plain words",
     intro: "See what your plan covers, where a claim is, and what you can do when you disagree.",
     parts: [["Your plan", "The services your plan covers, your share, what is left of each benefit, and which clinics asked about you."],
+      ["Before treatment", "See what your clinic asked your insurer, and the answer."],
       ["Your claims", "Each claim with its status, decision and reason."],
       ["A second look", "Appeal a refused or partly approved claim. Someone new will decide."],
       ["Your privacy", "Only you see your pages. Two-step sign-in is always required."]],
-    planned: ["Following a prior authorization"],
   },
 };
 
@@ -55,8 +54,6 @@ export default async function SolutionPage({ params }: Props) {
       <section className="block" aria-labelledby="today"><div className="wide">
         <h2 id="today">What you can do today</h2>
         <ul className="part-cards">{page.parts.map(([title, text]) => <li key={title}><Icon name="check" /><h3>{title}</h3><p>{text}</p></li>)}</ul>
-        <h2>Planned next</h2>
-        <ul className="planned-list">{page.planned.map((text) => <li key={text}><Pill tone="planned">Planned</Pill> {text}</li>)}</ul>
         <div className="actions"><Link href="/create-account" className="button large">Create account</Link><Link href="/sign-in" className="button bordered large">Sign in</Link></div>
       </div></section>
     </SiteFrame>

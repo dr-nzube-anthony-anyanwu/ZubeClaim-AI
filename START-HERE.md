@@ -225,6 +225,31 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### Ask before treatment
+The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-MEM-0003`, born 15 March 1979.
+
+1. As the clinic, check this member with the service code `LENS-PROG` and today's date.
+
+   ✅ **You should see** "Needs authorization."
+2. Select **Ask for authorization**. Type `2` pieces and a short reason, then select **Send to the insurer**. Sign out.
+3. As a reviewer, open **Authorizations** and select `SYN-MEM-0003`. Select **Take this request**.
+4. Type `40000.00` instead of the suggested amount, write a short explanation, select **Record decision**, then **Yes, record it**. You approved one of two lenses.
+5. As the clinic, open **Authorizations** again.
+
+   ✅ **You should see** a code that starts with `DEMO-AUTH-`, and until when it is good.
+6. Check the member again and select **Start a claim**. Add one `LENS-PROG` at `40000.00` and select **Save**.
+
+   ✅ **You should see** "Something is missing". Without the authorization, the plan pays nothing.
+7. Under **Authorization**, select **Use for this claim**, then submit it.
+8. As a reviewer, take the claim and decide it. The page suggests `40000.00`, because one lens was agreed.
+
+| Try this too | What happens |
+|---|---|
+| Use the same authorization for a second claim | It is no longer offered |
+| Refuse a request, then ask again as the clinic | The reviewer who refused cannot take it. Another one must |
+| Ask for `LASER` at `320000.00` | The amount is large, so two reviewers must agree. The clinic sees only "Being reviewed" until then |
+| Use a date of service three days ago | The page asks why you could not ask before |
+
 ## Part 5: Look around
 What you see in the menu depends on who you are:
 
@@ -232,14 +257,15 @@ What you see in the menu depends on who you are:
 |---|---|---|
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
 | **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
+| **Authorizations** | Requests before treatment, with their answers and codes | Clinic, reviewers, insurer's administrator, auditor |
 | **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
 | **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |
 | **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
 | **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
 | **Platform** | Requests for access, organizations and system health | Platform operator |
-| **My cover** | Your own insurance, what is left, who asked about you, and your claims | The patient |
-| **Account** | Sign out, password, phone codes. Administrators also invite staff here | Everyone |
+| **My cover** | Your own insurance, what is left, who asked about you, requests before treatment, and your claims | The patient |
+| **Account** | Sign out, password, phone codes. Administrators also invite staff here, and an insurer sets how many days an approval lasts | Everyone |
 
 - **"This page is not for your role"** is not a fault. The safety rules are working.
 - **To see many hints at once,** sign in as `reviewer@demo-mutual.example` and open **Claims**.

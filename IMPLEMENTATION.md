@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after EC-01b of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 29 December 2026, after EC-01c of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -32,12 +32,12 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | UX-02, requests for access | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
+| EC-01c, authorization before treatment | Built, waiting for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-01b | 555 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-01b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for the Phase 08 commit `83ce008` |
+| Checks on GitHub | Passed for the EC-01b commit `17da6eb` |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -83,12 +83,13 @@ Dependencies point inward, and `DependencyRuleTests` enforces it: Api → Infras
 
 ### What happens to a claim
 1. The clinic checks coverage. `CoverageEvaluator` answers covered, not covered or unknown.
-2. The clinic creates a draft and adds documents. Each file is recognized by its first bytes, scanned, encrypted and locked until clean.
-3. On submission, a database trigger adds a job to the work list.
-4. `ClaimCheckWorker` has the documents read, compares them with the claim, and saves hints.
-5. A reviewer takes the claim, asks questions or decides. Strong hints need an answer first. A summary is made only on request.
-6. Above the limit, a second reviewer confirms.
-7. Two officers pay. The ledger gets two entries that add up to zero.
+2. If the plan wants to agree first, the clinic asks for an authorization. A reviewer answers, and an approval sets the benefit aside.
+3. The clinic creates a draft, links the authorization and adds documents. Each file is recognized by its first bytes, scanned, encrypted and locked until clean.
+4. On submission, a database trigger adds a job to the work list.
+5. `ClaimCheckWorker` has the documents read, compares them with the claim, and saves hints.
+6. A reviewer takes the claim, asks questions or decides. Strong hints need an answer first. A summary is made only on request.
+7. Above the limit, a second reviewer confirms.
+8. Two officers pay. The ledger gets two entries that add up to zero.
 
 All 26 allowed steps are in `ClaimState.cs`. The database checks them again.
 
@@ -119,6 +120,7 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Claim steps | `Domain/Claims/ClaimState.cs` |
 | Claim actions | `Infrastructure/Claims/ClaimService.cs` |
 | Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `benefit_room` and `use_benefit` |
+| Authorization before treatment | `Domain/Authorizations/TreatmentAuthorization.cs`, `Infrastructure/Authorizations/AuthorizationService.cs`, and the database functions `active_holds`, `authorized_service` and `hold_benefit` |
 | Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
 | Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
@@ -285,6 +287,11 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 ### EC-01b: benefits before care
 - **Decisions (ADR-034):** a clinic may see price limits and what is left for one confirmed person; never dates or places; the question is recorded before the answer; the patient sees who asked.
 - **Found while planning:** checks before care had ignored the yearly limit since Phase 04, so a clinic could read "Covered" with nothing left. Decisions were always right.
+
+### EC-01c: authorization before treatment
+- **Decisions (ADR-035):** the existing reviewers answer; an approval sets the benefit aside for 30 days and 14 more; one authorization, one claim; without one the plan allows nothing; urgent care may ask up to 14 days later; after a refusal somebody else decides.
+- **How counting stays right:** the database function `active_holds` alone says which holds count. The benefit limits, the yearly limit, the hints and the summaries ask it. Change it only there.
+- **Kept simple:** a request and a claim use the same calculation (`LineAllowance`), through the small interface `IPricedLine`.
 
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.

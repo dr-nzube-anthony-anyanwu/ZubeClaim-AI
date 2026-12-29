@@ -180,7 +180,7 @@ public sealed class ClaimLifeTests
         var clinic = await desk.Clerk.JsonAsync("/api/v1/notices");
         Assert.Equal("Submitted", Assert.Single(insurer.EnumerateArray()).GetProperty("state").GetString());
         var notice = Assert.Single(clinic.EnumerateArray());
-        Assert.Equal(["claimId", "createdAt", "id", "isRead", "state"], notice.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(["authorizationId", "authorizationState", "claimId", "createdAt", "id", "isRead", "state"], notice.EnumerateObject().Select(p => p.Name).Order());
         Assert.Equal(id, notice.GetProperty("claimId").GetGuid());
 
         var path = $"/api/v1/notices/{notice.GetProperty("id").GetGuid()}/read";

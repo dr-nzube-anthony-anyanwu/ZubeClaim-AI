@@ -7,23 +7,24 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. **Still planned, not built:** digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. Its fifth part, digital authorization before treatment, is built and waits for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |
 |---|---|
-| Clinic or hospital | See all eye care benefits of a confirmed patient before care, create a claim, add documents, answer questions, accept or appeal a decision |
-| Insurer: administrator | Manage plans, prices, contracts, members and staff |
-| Insurer: claims reviewer | Review claims, ask questions, decide, and get hints and summaries |
+| Clinic or hospital | See all eye care benefits of a confirmed patient before care, ask for authorization, create a claim, add documents, answer questions, accept or appeal a decision |
+| Insurer: administrator | Manage plans, prices, contracts, members and staff, and choose which services need authorization |
+| Insurer: claims reviewer | Answer requests before treatment, review claims, ask questions, decide, and get hints and summaries |
 | Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
 | Insurer: auditor | Read claims, payments, hints and the activity record, without changing anything |
-| Insured member | See their own cover, what is left, which clinics asked about them, claims, decisions and payments, and appeal |
+| Insured member | See their own cover, what is left, which clinics asked about them, requests before treatment, claims, decisions and payments, and appeal |
 | Platform operator | Check requests for access, create and suspend organizations and see totals, never private records |
 
 ### How a claim travels
 ```mermaid
 flowchart LR
-  C[Coverage check] --> D[Draft and documents] --> S[Submitted] --> R[Under review]
+  C[Coverage check] -->|plan asks for it| H[Authorization by a reviewer] --> D[Draft and documents]
+  C --> D --> S[Submitted] --> R[Under review]
   R -->|question| Q[Clinic answers] --> R
   R -->|small amount| X[Decision]
   R -->|large amount| Z[Second reviewer] --> X
@@ -33,6 +34,7 @@ flowchart LR
 
 ### Rules the system enforces
 - A claim starts only from a recent coverage check. The check answers yes, no or unknown, and never guesses.
+- Some services need the insurer's agreement before treatment. An approval sets the benefit aside, belongs to one claim and is not a payment. Urgent care never waits for it.
 - A submitted claim cannot be changed. An answer to a question creates a new version, and old versions stay readable.
 - If the insurer would pay more than NGN 250,000, a second reviewer must agree. The insurer's administrator can change this amount.
 - A different reviewer decides an appeal.

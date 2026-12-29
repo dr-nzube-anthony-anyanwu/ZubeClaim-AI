@@ -17,6 +17,7 @@ public sealed record ClaimLineRequest(
     [property: Required, RegularExpression(Money.Pattern)] string UnitPrice);
 public sealed record ClaimContentRequest(int Version, [property: StringLength(1000)] string? Note,
     [property: Required, MaxLength(ClaimLine.Most)] IReadOnlyList<ClaimLineRequest> Lines);
+public sealed record UseAuthorizationRequest(int Version, Guid? AuthorizationId);
 public sealed record SubmitRequest(int Revision);
 public sealed record VersionOnlyRequest(int Version);
 public sealed record MessageRequest(int Version, [property: Required, StringLength(1000)] string Message);
@@ -38,7 +39,7 @@ public sealed record ClaimPaymentResponse(bool IsReversal, string Amount, string
 public sealed record ClaimResponse(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, bool IsMine, string Currency, string? LimitLeft, IReadOnlyList<ClaimRevisionResponse> Revisions,
     IReadOnlyList<ClaimDocumentView> Documents, IReadOnlyList<ClaimDecisionResponse> Decisions, IReadOnlyList<ClaimEventView> History,
-    bool IsAccepted, IReadOnlyList<ClaimPaymentResponse> Payments);
+    bool IsAccepted, IReadOnlyList<ClaimPaymentResponse> Payments, ClaimAuthorizationView Authorization);
 public sealed record ScanResponse(ScanStatus Scan);
 
 public sealed class ClaimEndpoints : IEndpointModule
@@ -62,6 +63,10 @@ public sealed class ClaimEndpoints : IEndpointModule
         clinic.MapPost("/{id:guid}/content", async (Guid id, ClaimContentRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.SetContentAsync(actors.Current!, id, request.Version, request.Note,
                 [.. request.Lines.Select(l => new NewClaimLine(l.ServiceCode, l.Description, l.Quantity, Money.Read(l.UnitPrice)))], cancel)));
+        clinic.MapGet("/{id:guid}/authorizations", async Task<Results<Ok<IReadOnlyList<UsableAuthorization>>, NotFound>> (Guid id, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+            await service.ListAuthorizationsAsync(actors.Current!, id, cancel) is { } usable ? TypedResults.Ok(usable) : TypedResults.NotFound());
+        clinic.MapPost("/{id:guid}/authorization", async (Guid id, UseAuthorizationRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+            Done(await service.UseAuthorizationAsync(actors.Current!, id, request.Version, request.AuthorizationId, cancel)));
         clinic.MapPost("/{id:guid}/submit", async (Guid id, SubmitRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.SubmitAsync(actors.Current!, id, request.Revision, cancel)));
         clinic.MapPost("/{id:guid}/cancel", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
@@ -152,7 +157,7 @@ public sealed class ClaimEndpoints : IEndpointModule
         [.. c.Decisions.Select(d => new ClaimDecisionResponse(d.Round, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
             Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.DecidedAt,
             d.NeedsSecondApproval, d.SecondReviewerAgreed, d.SecondReviewerNote, d.ByMe))],
-        c.History, c.IsAccepted, [.. c.Payments.Select(p => new ClaimPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.Reference, p.CompletedAt))]);
+        c.History, c.IsAccepted, [.. c.Payments.Select(p => new ClaimPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.Reference, p.CompletedAt))], c.Authorization);
 
     private static Results<NoContent, NotFound> Done(bool done) => done ? TypedResults.NoContent() : TypedResults.NotFound();
 }

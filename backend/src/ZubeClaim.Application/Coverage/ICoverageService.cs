@@ -9,10 +9,10 @@ public sealed record PlanVersionView(
     IReadOnlyList<PlanServiceView> Services, IReadOnlyList<PlanBenefitView> Benefits);
 public sealed record PlanServiceView(
     Guid Id, string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
-    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId);
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
 public sealed record NewPlanService(
     string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
-    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId);
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
 public sealed record PlanBenefitView(Guid Id, string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record NewPlanBenefit(string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record PartnerView(Guid Id, string Name);
@@ -48,7 +48,8 @@ public sealed record EligibilityQuestion(
 
 /// <summary>All a provider learns: the answer, why, the plan's name and what the member pays.</summary>
 public sealed record EligibilityAnswer(
-    Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, decimal? MemberShare, DateTimeOffset ValidUntil, bool IsPartlyUsed);
+    Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, decimal? MemberShare, DateTimeOffset ValidUntil, bool IsPartlyUsed,
+    bool NeedsAuthorization);
 
 public enum EligibilityStatus
 {
@@ -68,7 +69,7 @@ public sealed record EligibilityResult(EligibilityStatus Status, EligibilityAnsw
 
 /// <summary>One service of one confirmed person's plan. Never when or where a benefit was used (ADR-034).</summary>
 public sealed record OverviewService(string Code, string Description, ServiceCategory Category, CoverageDecision Decision,
-    decimal PriceLimit, decimal MemberPercent, decimal? MemberFixed, BenefitRoom? Benefit, string? Exclusions);
+    decimal PriceLimit, decimal MemberPercent, decimal? MemberFixed, BenefitRoom? Benefit, string? Exclusions, bool NeedsAuthorization);
 public sealed record OverviewAnswer(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
     decimal? YearlyLimit, decimal? YearlyLeft, DateTimeOffset ValidUntil, IReadOnlyList<OverviewService> Services);
 public sealed record OverviewResult(EligibilityStatus Status, OverviewAnswer? Answer = null);

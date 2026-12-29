@@ -7,6 +7,8 @@ Development uses generated fictional records only. Do not use clinic records, ac
 Only when the owner has switched it on: numbered facts with plan codes, amounts, counts and rule results, or the known words of a question about totals. See ADR-029 and `scripts/assistants.sh show`, which prints complete examples without sending them.
 ## What a clinic can see before care (EC-01b)
 For one person, confirmed by member number and birth date, while a contract is active: services, price limits, the person's share, what is left, and exclusions. Never names, dates or places of earlier care. Each question is recorded first. The person sees the clinic's name and the time for 12 months. A legal review must confirm this before real data is used (ADR-034).
+## Requests before treatment (EC-01c)
+A request holds services, prices and a short reason, which can be medical. The asking clinic and that insurer's reviewers, administrators and auditors can read it. It never appears in notices, logs, the activity record or the insured person's pages, and no language model receives it (ADR-035).
 ## Requests for access
 Organization, city, contact name, job title and work email, readable only by the platform operator. Personal details are deleted after 30 days (ADR-032). A public launch needs a legal privacy notice at the form.
 ## Production readiness checklist (not legal advice or certification)

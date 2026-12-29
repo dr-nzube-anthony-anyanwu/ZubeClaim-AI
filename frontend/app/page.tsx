@@ -6,7 +6,7 @@ import { ProductTour } from "../components/site/product-tour";
 import { SiteFrame } from "../components/site/site-frame";
 
 const before = ["A paper form travels between the clinic and the insurance desk", "Staff phone the HMO for a code, and calls go unanswered", "Nobody is sure whether the plan covers frames or lenses", "The patient walks back and forth, and waits"];
-const now = ["The clinic checks cover on screen, before treatment", "The answer names the reason and what the patient pays", "The claim, its documents and every question stay together", "Clinic, insurer and member each see where the claim is"];
+const now = ["The clinic checks cover and asks for approval on screen", "The answer names the reason and what the patient pays", "The claim, its documents and every question stay together", "Clinic, insurer and member each see where the claim is"];
 const benefits: [IconName, string, string][] = [
   ["eye", "Consultation and refraction", "Eye examinations and the test for glasses"], ["lens", "Spectacle lenses", "The lens types and coatings the plan names"],
   ["glasses", "Frames", "Up to the price the plan sets"], ["medicine", "Eye medication", "Medicines the plan lists"],
@@ -14,7 +14,7 @@ const benefits: [IconName, string, string][] = [
 ];
 const journey: [IconName, string, string][] = [
   ["people", "Verify the member", "Member number and birth date must both match."], ["coverage", "Check benefits", "Covered, not covered or cannot confirm, with the reason."],
-  ["phone", "Authorize, if required", "Only some plans and services will need this."], ["eye", "Treat", "Care stays between the patient and the clinic."],
+  ["phone", "Authorize, if required", "Only when the plan asks for it. Urgent care never waits."], ["eye", "Treat", "Care stays between the patient and the clinic."],
   ["claims", "Send the claim", "Services and documents go to the insurer."], ["activity", "Review or appeal", "A person decides. Someone new decides an appeal."],
   ["payments", "Settle", "Two officers. Simulated in this version."],
 ];
@@ -29,7 +29,7 @@ const trust: [IconName, string, string][] = [
 ];
 const questions: [string, string][] = [
   ["Who can get access?", "Clinics, hospitals, HMOs and insurers can request access. A person checks each organization before its administrator is invited. The administrator invites the staff, and an insurer invites its members."],
-  ["What is prior authorization?", "Some plans ask the insurer to agree before a treatment. It is not the same as being covered, and it is not a decision on the claim. In ZubeClaim AI it is planned and not available yet."],
+  ["What is prior authorization?", "Some plans ask the insurer to agree before a treatment. It is not the same as being covered, and it is not a decision on the claim. In ZubeClaim AI the clinic asks on screen, a person at the insurer answers, and an approval carries a code and an expiry date."],
   ["Do all plans cover frames and lenses?", "No. Each insurer decides what its plan covers. That is why the clinic checks the patient's own plan for the exact service and date."],
   ["Does AI approve claims?", "No. The computer reads documents and gives reviewers hints and summaries. People make every decision about coverage rules, claims and payments."],
   ["Is it connected to a real HMO?", "No. There is no live connection to any HMO, insurer, bank or government service."],
@@ -57,7 +57,7 @@ export default async function Home() {
             <li><Icon name="eye" /><span>Eye examination</span><Pill tone="good">Covered</Pill></li>
             <li><Icon name="glasses" /><span>Frames</span><Pill tone="info">Up to a set price</Pill></li>
             <li><Icon name="lens" /><span>Cosmetic lenses</span><Pill tone="danger">Not covered</Pill></li>
-            <li><Icon name="phone" /><span>Authorization</span><Pill tone="planned">Planned</Pill></li>
+            <li><Icon name="phone" /><span>Progressive lenses</span><Pill tone="warning">Ask first</Pill></li>
           </ul>
         </div>
       </div></section>
@@ -69,8 +69,7 @@ export default async function Home() {
           <p>Our founder saw this at work. Not every clinic works this way, but it is why ZubeClaim AI exists.</p></div>
         <div className="compare">
           <div className="compare-card"><h3>Paper and phone</h3><ul>{before.map((t) => <li key={t}><Icon name="cross" />{t}</li>)}</ul></div>
-          <div className="compare-card better"><h3>One shared workflow</h3><ul>{now.map((t) => <li key={t}><Icon name="check" />{t}</li>)}</ul>
-            <p className="small-note"><Pill tone="planned">Planned</Pill> Asking for the approval code on screen, too.</p></div>
+          <div className="compare-card better"><h3>One shared workflow</h3><ul>{now.map((t) => <li key={t}><Icon name="check" />{t}</li>)}</ul></div>
         </div>
       </div></section>
 
@@ -89,7 +88,7 @@ export default async function Home() {
 
       <section className="block tinted" id="how-it-works" aria-labelledby="how"><div className="wide">
         <div className="narrow centred"><p className="eyebrow">How it works</p><h2 id="how">From patient arrival to a traceable claim</h2></div>
-        <ol className="journey">{journey.map(([icon, title, text]) => <li key={title}><span className="journey-icon"><Icon name={icon} /></span><h3>{title}{icon === "phone" && <> <Pill tone="planned">Planned</Pill></>}</h3><p>{text}</p></li>)}</ol>
+        <ol className="journey">{journey.map(([icon, title, text]) => <li key={title}><span className="journey-icon"><Icon name={icon} /></span><h3>{title}</h3><p>{text}</p></li>)}</ol>
       </div></section>
 
       <section className="block" aria-labelledby="who"><div className="wide">
