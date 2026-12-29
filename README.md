@@ -136,7 +136,7 @@ scripts/test-ai-service.sh       # tries to break out of the sealed container
 scripts/install-scanners.sh      # security scanners, first time only
 scripts/scan.sh                  # all security scans
 ```
-Run them one after the other, because they share a test database. After UX-02, 513 tests passed with none failed or skipped: 377 backend, 38 website code, 35 built website, 21 browser and 42 Python. GitHub runs the same checks on every push to `main`.
+Run them one after the other, because they share a test database. After EC-01a, 541 tests passed with none failed or skipped: 400 backend, 42 website code, 35 built website, 22 browser and 42 Python. GitHub runs the same checks on every push to `main`.
 
 ## Known limits
 - No real data, insurer connection, payment service or email service.
