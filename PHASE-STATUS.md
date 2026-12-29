@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is READY_FOR_REVIEW. Phase 09 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is ACCEPTED. Phase 09 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -10,7 +10,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 05 Simulated settlement and reconciliation | ACCEPTED | [Verification report](evidence/phase-05/verification-report.md), [learning notes](evidence/phase-05/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | ACCEPTED | [Verification report](evidence/phase-06/verification-report.md), [learning notes](evidence/phase-06/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 07 Document intelligence and fraud-risk ML | ACCEPTED | [Verification report](evidence/phase-07/verification-report.md), [learning notes](evidence/phase-07/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| 08 Agentic orchestration and analytics | READY_FOR_REVIEW | [Verification report](evidence/phase-08/verification-report.md), [learning notes](evidence/phase-08/learning-notes.md) | Plan and implementation approved by the owner, 29 December 2026 |
+| 08 Agentic orchestration and analytics | ACCEPTED | [Verification report](evidence/phase-08/verification-report.md), [learning notes](evidence/phase-08/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
 ## Status vocabulary
@@ -104,5 +104,8 @@ Next: the owner authorizes Phase 08 planning.
 - Change by the owner with the approval: cheap, good paid models with routing by difficulty, instead of free models only. The owner's OpenRouter balance is small and shared with other projects, so hard money limits apply. The live test, and with it any spending, still needs a separate approval after everything is built.
 - 29 December 2026: the owner approved two live tests with 25 and 10 made-up claims. Real cost about 1.3 US cents.
 - 29 December 2026: implementation complete. 470 tests passed, 0 failed, 0 skipped, in two clean builds; all local security scans passed. Marked READY_FOR_REVIEW. CI for this phase: NOT RUN until pushed.
+- 29 December 2026: **Phase 08 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: with language models switched on, plan codes, amounts and rule results leave the computer; and the check proves sources and numbers, not good judgement. A legal review is needed before real patient data is ever used.
 
-Next: the owner reviews Phase 08 and accepts it or asks for changes.
+Still open: the corrected summaries and the question model are not measured live; the Phase 06 items on member sign-in and mistyped invitations; TR-35, TR-02 and TR-57; response times (NFR-04) not measured.
+
+Next: the owner authorizes Phase 09 planning.

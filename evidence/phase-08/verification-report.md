@@ -1,6 +1,6 @@
 # Phase 08: verification report
 
-Date: 29 December 2026. Code tested: commits `8bc2f69` and `400c267`, which differ only in one build setting and its documentation. Result: **READY FOR REVIEW**. Phase 09 is not authorized. All people and claims are made up, and all payments are simulated. The cost of the language model was real: about 1.3 US cents.
+Date: 29 December 2026. Code tested: commits `8bc2f69` and `400c267`, which differ only in one build setting and its documentation. Result: **ACCEPTED by the owner, 29 December 2026**. Phase 09 is not authorized. All people and claims are made up, and all payments are simulated. The cost of the language model was real: about 1.3 US cents.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -68,3 +68,6 @@ All eleven scans passed. A scratch database built from nothing matches the local
 ## Changes to the approved plan
 - Cheap paid models with routing by difficulty instead of free ones, by owner decision.
 - One Microsoft framework package with 18 more behind it, some already part of .NET, after a successful trial.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 08 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
