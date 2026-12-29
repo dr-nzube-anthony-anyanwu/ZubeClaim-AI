@@ -1,6 +1,6 @@
 # Phase 06: verification report
 
-Date: 29 December 2026. Code tested: commit `5d2b0a9`. Result: **READY FOR REVIEW**. Phase 07 is not authorized. All people are fictional and all money is simulated.
+Date: 29 December 2026. Code tested: commit `5d2b0a9`. Result: **ACCEPTED by the owner, 29 December 2026**. Phase 07 is not authorized. All people are fictional and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -53,3 +53,6 @@ The local Phase 05 databases were upgraded, and a scratch database was built fro
 - The second-approval amount can still be changed by one person, now with old and new values recorded (TR-35).
 - Leaked-password checks (TR-02) wait, as agreed.
 - CI on GitHub for this phase: **NOT RUN** until pushed.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 06 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
