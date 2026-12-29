@@ -35,8 +35,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-01a | 541 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-01a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Tests after EC-01b | 555 passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-01b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for the Phase 08 commit `83ce008` |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
@@ -341,6 +341,7 @@ Read the part that matches your task before changing anything there.
 | Four phase reports named one security scan too many | The .NET check prints a second PASS line, and lines were counted | Numbers corrected; no scan was missing. Count results by name |
 | Instructions could have removed other projects' certificates | They named `localhost` | Remove only by the certificate's fingerprint |
 | The live document test broke unnoticed, and the report first said it had passed | It runs only locally, and the report was written in the same step as the test | Run `scripts/test-browser.sh live` after changing an address it uses. **Write a result down only after reading it** |
+| Two deliberate faults seemed to be caught, but by the wrong test | The broken code did not compile, so the tests ran on the build before | Check that a deliberate fault compiles, and that the **right** test fails. Run an unbroken version for comparison |
 | A test with twelve requests at once got strange refusals | All twelve shared one browser's cookies, so their anti-forgery tokens did not match | Each simulated visitor gets its own browser |
 | Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
 | A summary test failed in one of two clean builds: the job never started | The computer's clock jumped back 20 seconds, so "not before 18:59:22" was still in the future | A new job is ready at once; the time to wait is used only after a failure. A test now recreates the jump. The list for reading documents takes its time from the database and could wait in the same way; it catches up by itself |
