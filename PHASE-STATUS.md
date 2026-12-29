@@ -14,7 +14,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
 ## Status vocabulary
-NOT_STARTED, READY_FOR_REVIEW, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
+NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
 ## Phase 00 summary
 All entries are dated 28 December 2026. The complete history is kept locally in `evidence/phase-00/`, which is not committed because it describes the owner's computer.
 
