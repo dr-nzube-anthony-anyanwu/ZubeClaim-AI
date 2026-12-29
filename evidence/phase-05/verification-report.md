@@ -1,6 +1,6 @@
 # Phase 05: verification report
 
-Date: 29 December 2026. Code tested: commit `0f494b4`. Result: **READY FOR REVIEW**. Phase 06 is not authorized. All money is pretend.
+Date: 29 December 2026. Code tested: commit `0f494b4`. Result: **ACCEPTED by the owner, 29 December 2026**. Phase 06 is not authorized. All money is pretend.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -50,3 +50,6 @@ A Phase 04 scratch copy was upgraded to the first two Phase 05 migrations, and i
 - Members cannot appeal by themselves until Phase 06.
 - Still open: sign-in reset for an only administrator (TR-21) and leaked-password checks (TR-02).
 - CI on GitHub for this phase: **NOT RUN** until pushed.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 05 on 29 December 2026, including the two items under "For your review". The known limits above stay open.
