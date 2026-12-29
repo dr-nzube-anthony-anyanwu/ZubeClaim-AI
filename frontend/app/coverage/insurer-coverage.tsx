@@ -33,7 +33,7 @@ function PlanCard({ plan, canChange, onChange }: { plan: Plan; canChange: boolea
       <h3>{plan.name}</h3>
       {plan.versions.map((version) => <Version key={version.id} version={version} canChange={canChange} onChange={onChange} />)}
       {canChange && (
-        <details><summary>Add a version<span className="hidden"> to {plan.name}</span></summary>
+        <details><summary>Add a version<span className="sr-only"> to {plan.name}</span></summary>
           <Form button="Add version" onSend={async (values) => { await send("POST", `/plans/${plan.id}/versions`, values); onChange(); return "Draft added."; }}>
             <Field label="First day" name="startsOn" type="date" />
             <Field label="Last day" name="endsOn" type="date" />
@@ -53,14 +53,14 @@ function Version({ version, canChange, onChange }: { version: PlanVersion; canCh
       <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, {version.status.toLowerCase()},
         yearly limit {naira(version.annualLimit)}</p>
       {version.services.length > 0 && (
-        <div className="table"><table>
+        <div className="table-scroll"><table>
           <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.services.map((s) => (
             <tr key={s.id}>
               <td>{s.code}, {s.description}</td><td>{naira(s.price)}</td>
               <td>{s.isCovered ? `${s.memberPercent}%` : "Not covered"}</td><td>{s.waitingDays} days</td>
               {draft && <td><button type="button" className="quiet" onClick={async () => { await send("DELETE", `${path}/services/${s.id}`); onChange(); }}>
-                Remove<span className="hidden"> {s.code}</span></button></td>}
+                Remove<span className="sr-only"> {s.code}</span></button></td>}
             </tr>))}</tbody>
         </table></div>
       )}
@@ -112,7 +112,7 @@ function Contracts({ canChange }: { canChange: boolean }) {
 
 function EndOn({ name, path, onChange }: { name: string; path: string; onChange: () => void }) {
   return (
-    <details><summary>End<span className="hidden"> {name}</span></summary>
+    <details><summary>End<span className="sr-only"> {name}</span></summary>
       <Form button="Set last day" onSend={async ({ endsOn }) => { await send("PATCH", path, { endsOn }); onChange(); return "Saved."; }}>
         <Field label="Last day" name="endsOn" type="date" />
       </Form>

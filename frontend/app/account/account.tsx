@@ -1,27 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Only } from "../../components/app-frame";
 import { Field, Form } from "../../components/form";
-import { ApiError, get, send, type Me } from "../../lib/api-client";
-import { InsuredMembers, Organizations, SecondApproval, StaffPanel } from "./panels";
+import { send, type Me } from "../../lib/api-client";
+import { mustFinishSetup } from "../../lib/navigation";
+import { MemberAccounts, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
 export function Account() {
+  return <Only anyone>{(me, reload) => <Details me={me} load={reload} />}</Only>;
+}
+
+function Details({ me, load }: { me: Me; load: () => void }) {
   const router = useRouter();
-  const [me, setMe] = useState<Me | "signed-out" | "failed" | null>(null);
-
-  const load = useCallback(() => {
-    get<Me>("/me").then(setMe, (error: unknown) =>
-      setMe(error instanceof ApiError && error.status === 401 ? "signed-out" : "failed"));
-  }, []);
-  useEffect(load, [load]);
-
-  if (me === null) return <p role="status">Loading</p>;
-  if (me === "signed-out") return <p>You are signed out. <Link href="/sign-in">Sign in</Link></p>;
-  if (me === "failed") return <p role="alert">The service is not available right now. Please try again.</p>;
-
+  const required = mustFinishSetup(me);
   const current = me.memberships.find((m) => m.organizationId === me.organization?.id);
   const signOut = async (path: string) => {
     await send("POST", path);
@@ -33,7 +26,7 @@ export function Account() {
       <div className="panel">
         <h2>{me.displayName}</h2>
         <p>{me.email}</p>
-        <p>{current ? `${current.organizationName}, ${words(current.role)}` : "You do not belong to an organization."}</p>
+        <p>{current ? `${current.organizationName}, ${words(current.role)}` : me.isMember ? "Insured member" : "You do not belong to an organization."}</p>
         {me.memberships.length > 1 && (
           <label className="field"><span>Working in</span>
             <select value={me.organization?.id ?? ""} onChange={async (event) => {
@@ -48,17 +41,11 @@ export function Account() {
         <button type="button" onClick={() => signOut("/auth/sign-out")}>Sign out</button>{" "}
         <button type="button" className="quiet" onClick={() => signOut("/auth/sign-out-everywhere")}>Sign out on all devices</button>
       </div>
-      {me.organization && me.organization.type !== "Platform" && !me.mustSetUpTwoSteps && (
-        <p><Link href="/coverage">{me.organization.type === "Insurer" ? "Manage plans, clinics and members" : "Check a patient's coverage"}</Link>{" · "}<Link href="/claims">Claims</Link>
-          {["SettlementOfficer", "InsurerAdmin", "Auditor"].includes(me.organization.role) && <>{" · "}<Link href="/payments">Payments</Link></>}</p>
-      )}
-      {!me.twoStepsEnabled && <TwoSteps required={me.mustSetUpTwoSteps} onDone={load} />}
+      {!me.twoStepsEnabled && <TwoSteps required={required} onDone={load} />}
       {me.organization && !me.mustSetUpTwoSteps && (
         <div key={me.organization.id}>
           {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} />}
-          {me.organization.type === "Platform" && <Organizations />}
-          {me.organization.type === "Insurer" && <InsuredMembers />}
-          {me.organization.role === "InsurerAdmin" && <SecondApproval />}
+          {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><SecondApproval /></>}
         </div>
       )}
       <div className="panel">

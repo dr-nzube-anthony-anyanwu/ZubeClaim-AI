@@ -37,7 +37,7 @@ export function Documents({ claim, canAdd, onChange }: { claim: Claim; canAdd: b
           {d.scan === "Clean" ? <a href={`/api/v1${path}/${d.id}/content`} download>{d.fileName}</a> : d.fileName}
           {" "}({Math.max(1, Math.round(d.size / 1024))} KB, {scanText[d.scan]}){" "}
           {canAdd && d.scan === "Waiting" && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("POST", `${path}/${d.id}/scan`))}>Scan now</button>}{" "}
-          {canAdd && d.canRemove && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("DELETE", `${path}/${d.id}`))}>Remove<span className="hidden"> {d.fileName}</span></button>}
+          {canAdd && d.canRemove && <button type="button" className="quiet" disabled={busy} onClick={() => run(() => send("DELETE", `${path}/${d.id}`))}>Remove<span className="sr-only"> {d.fileName}</span></button>}
         </li>))}</ul>
       {canAdd && (
         <label className="field"><span>Add a document</span>

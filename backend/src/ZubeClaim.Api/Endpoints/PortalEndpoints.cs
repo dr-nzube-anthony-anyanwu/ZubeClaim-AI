@@ -1,0 +1,68 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using ZubeClaim.Api.Security;
+using ZubeClaim.Application.Portals;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Organizations;
+
+namespace ZubeClaim.Api.Endpoints;
+
+public sealed record MyCoverageResponse(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
+    DateOnly StartsOn, DateOnly EndsOn, string AnnualLimit, string Used, IReadOnlyList<MyServiceView> Services);
+public sealed record MyClaimSummaryResponse(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
+    int Version, string Total, bool ClinicAccepted, bool MayAppeal);
+public sealed record MyClaimLineResponse(string Description, int Quantity, string Amount);
+public sealed record MyDecisionResponse(int Number, ClaimState Outcome, DecisionReason Reason, string? Note, string Submitted,
+    string Allowed, string MemberPays, string InsurerPays, DateTimeOffset At);
+public sealed record MyPaymentResponse(bool IsReversal, string Amount, DateTimeOffset At);
+public sealed record MyClaimResponse(MyClaimSummaryResponse Claim, IReadOnlyList<MyClaimLineResponse> Lines,
+    IReadOnlyList<MyDecisionResponse> Decisions, IReadOnlyList<MyPaymentResponse> Payments, IReadOnlyList<MyStepView> Steps);
+public sealed record DashboardTileResponse(DashboardKey Key, bool ForMe, int Count, string? Amount);
+public sealed record StatusRequest(OrganizationStatus Status);
+
+public sealed class PortalEndpoints : IEndpointModule
+{
+    public void Map(IEndpointRouteBuilder endpoints)
+    {
+        var my = endpoints.MapGroup("/api/v1/my").RequireAuthorization(Policies.OwnRecords);
+        my.MapGet("/coverage", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListCoverageAsync(actors.Current!, cancel)).Select(c => new MyCoverageResponse(c.EnrollmentId, c.Insurer,
+                c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), c.Services))));
+        my.MapGet("/claims", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, cancel)).Select(Describe)));
+        my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            await portal.GetClaimAsync(actors.Current!, id, cancel) is not { } c ? TypedResults.NotFound() : TypedResults.Ok(new MyClaimResponse(Describe(c.Claim),
+                [.. c.Lines.Select(l => new MyClaimLineResponse(l.Description, l.Quantity, Money.Write(l.Amount)))],
+                [.. c.Decisions.Select(d => new MyDecisionResponse(d.Number, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
+                    Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.At))],
+                [.. c.Payments.Select(p => new MyPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.At))], c.Steps)));
+        my.MapPost("/claims/{id:guid}/appeal", async Task<Results<NoContent, NotFound>> (Guid id, MessageRequest request, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            await portal.AppealAsync(actors.Current!, id, request.Version, request.Message, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
+
+        endpoints.MapGet("/api/v1/dashboard", async (IActorAccessor actors, IInsightService insight, CancellationToken cancel) =>
+            TypedResults.Ok((await insight.GetDashboardAsync(actors.Current!, cancel)).Select(t =>
+                new DashboardTileResponse(t.Key, t.ForMe, t.Count, t.Amount is { } amount ? Money.Write(amount) : null))))
+            .RequireAuthorization(Policies.InsurerOrProviderStaff);
+        endpoints.MapGet("/api/v1/audit", async ([FromQuery] DateTimeOffset? before, [FromQuery, StringLength(20)] string? area,
+            IActorAccessor actors, IInsightService insight, CancellationToken cancel) =>
+            TypedResults.Ok(await insight.ListAuditAsync(actors.Current!, before, area, cancel))).RequireAuthorization(Policies.AuditReaders);
+
+        var platform = endpoints.MapGroup("/api/v1/platform").RequireAuthorization(Policies.PlatformOperator);
+        platform.MapGet("/", async (IActorAccessor actors, IPlatformService service, CancellationToken cancel) =>
+            TypedResults.Ok(await service.GetAsync(actors.Current!, cancel)));
+        platform.MapPost("/organizations/{id:guid}/status", async Task<Results<NoContent, NotFound>> (Guid id, StatusRequest request,
+            IActorAccessor actors, IPlatformService service, CancellationToken cancel) =>
+            await service.SetStatusAsync(actors.Current!, id, request.Status, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
+        platform.MapPost("/organizations/{id:guid}/reset-administrator", async (Guid id, IActorAccessor actors, IPlatformService service, CancellationToken cancel) =>
+            await service.ResetOnlyAdministratorAsync(actors.Current!, id, cancel)
+                ? TypedResults.NoContent()
+                : throw new DomainRuleException("This works only for an active organization with exactly one administrator who belongs nowhere else."))
+            .RequireRateLimiting(RateLimits.Credentials);
+    }
+
+    private static MyClaimSummaryResponse Describe(MyClaimSummary c) => new(c.Id, c.Clinic, c.Insurer, c.PlanName, c.ServiceDate, c.State,
+        c.Version, Money.Write(c.Total), c.ClinicAccepted, ClaimSteps.MemberMayAppeal(c.State));
+}

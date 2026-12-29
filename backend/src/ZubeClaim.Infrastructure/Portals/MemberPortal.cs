@@ -1,0 +1,105 @@
+using Microsoft.EntityFrameworkCore;
+using ZubeClaim.Application.Portals;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Infrastructure.Persistence;
+
+namespace ZubeClaim.Infrastructure.Portals;
+
+/// <summary>Reads only the "my_" functions. No organization is set, so staff rights never mix with a member's own view.</summary>
+public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
+{
+    private sealed record CoverageRow(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
+        DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used);
+    private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays);
+    private sealed record ClaimRow(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, string State, int Version, decimal Total, bool ClinicAccepted);
+    private sealed record DecisionRow(int Number, string Outcome, string Reason, string? Note, decimal Submitted, decimal Allowed,
+        decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
+    private sealed record StepRow(int Position, string State, bool ByMe, DateTimeOffset At);
+
+    public Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken) =>
+        transactions.RunAsync(userId, null, database => database.Database
+            .SqlQuery<bool>($"SELECT EXISTS (SELECT FROM app.my_members()) AS \"Value\"").SingleAsync(cancellationToken), cancellationToken);
+
+    public Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyCoverageView>>(actor, async database =>
+        {
+            var rows = await database.Database.SqlQuery<CoverageRow>($"""
+                SELECT enrollment_id AS "EnrollmentId", insurer AS "Insurer", member_number AS "MemberNumber", member_name AS "MemberName", plan_name AS "PlanName",
+                  starts_on AS "StartsOn", ends_on AS "EndsOn", annual_limit AS "AnnualLimit", used AS "Used" FROM app.my_coverage()
+                """).ToListAsync(cancellationToken);
+            var services = (await database.Database.SqlQuery<ServiceRow>($"""
+                SELECT enrollment_id AS "EnrollmentId", description AS "Description", is_covered AS "IsCovered", member_percent AS "MemberPercent",
+                  waiting_days AS "WaitingDays" FROM app.my_services()
+                """).ToListAsync(cancellationToken)).ToLookup(s => s.EnrollmentId);
+            return [.. rows.OrderByDescending(r => r.StartsOn).Select(r => new MyCoverageView(r.EnrollmentId, r.Insurer, r.MemberNumber, r.MemberName,
+                r.PlanName, r.StartsOn, r.EndsOn, r.AnnualLimit, r.Used,
+                [.. services[r.EnrollmentId].OrderBy(s => s.Description, StringComparer.Ordinal)
+                    .Select(s => new MyServiceView(s.Description, s.IsCovered, s.MemberPercent, s.WaitingDays))]))];
+        }, cancellationToken);
+
+    public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyClaimSummary>>(actor, async database =>
+            [.. (await ClaimsAsync(database, cancellationToken)).OrderByDescending(c => c.ServiceDate)], cancellationToken);
+
+    public Task<MyClaimView?> GetClaimAsync(Actor actor, Guid claimId, CancellationToken cancellationToken) =>
+        RunAsync(actor, async database =>
+        {
+            if ((await ClaimsAsync(database, cancellationToken)).SingleOrDefault(c => c.Id == claimId) is not { } claim)
+            {
+                return null;
+            }
+
+            var lines = await database.Database.SqlQuery<MyClaimLineView>(
+                $"SELECT description AS \"Description\", quantity AS \"Quantity\", amount AS \"Amount\" FROM app.my_claim_lines({claimId})").ToListAsync(cancellationToken);
+            var decisions = await database.Database.SqlQuery<DecisionRow>($"""
+                SELECT number AS "Number", outcome AS "Outcome", reason AS "Reason", note AS "Note", submitted AS "Submitted", allowed AS "Allowed",
+                  member_pays AS "MemberPays", insurer_pays AS "InsurerPays", at AS "At" FROM app.my_claim_decisions({claimId})
+                """).ToListAsync(cancellationToken);
+            var payments = await database.Database.SqlQuery<MyPaymentView>(
+                $"SELECT is_reversal AS \"IsReversal\", amount AS \"Amount\", at AS \"At\" FROM app.my_claim_payments({claimId})").ToListAsync(cancellationToken);
+            var steps = await database.Database.SqlQuery<StepRow>(
+                $"SELECT step AS \"Position\", state AS \"State\", by_me AS \"ByMe\", at AS \"At\" FROM app.my_claim_steps({claimId})").ToListAsync(cancellationToken);
+            return new MyClaimView(claim, lines,
+                [.. decisions.OrderBy(d => d.Number).Select(d => new MyDecisionView(d.Number, Enum.Parse<ClaimState>(d.Outcome), Enum.Parse<DecisionReason>(d.Reason),
+                    d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.At))],
+                [.. payments.OrderBy(p => p.At)],
+                [.. steps.OrderBy(s => s.Position).Select(s => new MyStepView(Enum.Parse<ClaimState>(s.State), s.ByMe, s.At))]);
+        }, cancellationToken);
+
+    public Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken) =>
+        RunAsync(actor, async database =>
+        {
+            if ((await ClaimsAsync(database, cancellationToken)).SingleOrDefault(c => c.Id == claimId) is not { } claim)
+            {
+                return false;
+            }
+
+            if (claim.Version != version)
+            {
+                throw new ClaimConflictException("This claim changed. Reload it and try again.");
+            }
+
+            if (!ClaimSteps.MemberMayAppeal(claim.State))
+            {
+                throw new ClaimConflictException("This claim cannot be appealed right now.");
+            }
+
+            // The database locks the claim and checks all of this again.
+            return await database.Database.SqlQuery<bool>(
+                $"SELECT app.appeal_my_claim({claimId}, {version}, {PlainNote.Require(reason)}) AS \"Value\"").SingleAsync(cancellationToken);
+        }, cancellationToken);
+
+    private static async Task<List<MyClaimSummary>> ClaimsAsync(ZubeClaimDbContext database, CancellationToken cancellationToken) =>
+        [.. (await database.Database.SqlQuery<ClaimRow>($"""
+            SELECT id AS "Id", clinic AS "Clinic", insurer AS "Insurer", plan_name AS "PlanName", service_date AS "ServiceDate", state AS "State",
+              version AS "Version", total AS "Total", clinic_accepted AS "ClinicAccepted" FROM app.my_claims()
+            """).ToListAsync(cancellationToken)).Select(c => new MyClaimSummary(
+                c.Id, c.Clinic, c.Insurer, c.PlanName, c.ServiceDate, Enum.Parse<ClaimState>(c.State), c.Version, c.Total, c.ClinicAccepted))];
+
+    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
+        actor.UsedTwoSteps
+            ? transactions.RunAsync(actor.UserId, null, work, cancellationToken)
+            : throw new DomainRuleException("First set up two-step sign-in.");
+}

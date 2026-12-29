@@ -11,7 +11,7 @@ const string Setting = "ZUBECLAIM_MIGRATIONS_CONNECTION";
 var connection = Environment.GetEnvironmentVariable(Setting);
 if (args is not [var command, ..] || string.IsNullOrWhiteSpace(connection))
 {
-    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER");
+    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER | seed-operator OUTBOX_FOLDER");
     return 2;
 }
 
@@ -32,9 +32,26 @@ switch (command)
     case "seed-demo" when args.Length == 2 && target.Database is "zubeclaim":
         await SeedAsync(args[1]);
         return 0;
+    case "seed-operator" when args.Length == 2 && target.Database is "zubeclaim_test":
+        await SeedOperatorAsync(args[1]);
+        return 0;
     default:
         Console.Error.WriteLine("Unknown command.");
         return 2;
+}
+
+// The browser tests start from one invited platform operator and create everything else through the website and the API.
+async Task SeedOperatorAsync(string outbox)
+{
+    var now = DateTimeOffset.UtcNow;
+    var platform = Organization.Create(OrganizationType.Platform, $"ZC-Fictional Platform {now:yyyyMMddHHmmss}", now);
+    var (token, hash) = InvitationTokens.Create();
+    var email = $"operator-{Guid.NewGuid():N}@people.example";
+    var invitation = Invitation.Create(platform, email.ToUpperInvariant(), StaffRole.PlatformOperator, hash, null, now);
+    database.AddRange(platform, invitation);
+    await database.SaveChangesAsync();
+    await new FileInvitationDelivery(Options.Create(new InvitationOptions { OutboxDirectory = outbox }))
+        .DeliverAsync(invitation.Id, email, platform.DisplayName, token, CancellationToken.None);
 }
 
 // Fictional data only. No passwords are created: the first administrators choose their own through an invitation.
@@ -84,6 +101,20 @@ async Task SeedAsync(string outbox)
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     await InvitePairAsync(StaffRole.ClaimsReviewer, "reviewer", outbox, now);
     await InvitePairAsync(StaffRole.SettlementOfficer, "officer", outbox, now);
+
+    // The enrolled member can sign in too, and sees only their own cover and claims.
+    const string memberEmail = "member@people.example";
+    var enrolled = await database.InsuredMembers.OrderBy(m => m.MemberNumber)
+        .FirstAsync(m => database.Enrollments.Any(e => e.MemberId == m.Id) && database.Organizations.Any(o => o.Id == m.InsurerId && o.DisplayName == "ZC-Fictional Health Plan"));
+    if (enrolled.UserId is null)
+    {
+        var (token, hash) = InvitationTokens.Create();
+        var invitation = MemberInvitation.Create(enrolled, memberEmail.ToUpperInvariant(), hash, Guid.Empty, now);
+        database.MemberInvitations.Add(invitation);
+        await database.SaveChangesAsync();
+        await delivery.DeliverAsync(invitation.Id, memberEmail, "ZubeClaim AI as an insured member", token, CancellationToken.None);
+        Console.WriteLine($"Invitation written for {memberEmail}, member {enrolled.MemberNumber}");
+    }
 }
 
 async Task InvitePairAsync(StaffRole role, string name, string outbox, DateTimeOffset now)

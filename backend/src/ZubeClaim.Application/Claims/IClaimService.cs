@@ -14,7 +14,7 @@ public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionRe
     decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset DecidedAt,
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
 public sealed record ClaimPaymentView(bool IsReversal, decimal Amount, string Reference, DateTimeOffset CompletedAt);
-public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, DateTimeOffset At);
+public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, bool ByMember, DateTimeOffset At);
 public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State, int Version, bool IsMine,
     decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
     IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments);

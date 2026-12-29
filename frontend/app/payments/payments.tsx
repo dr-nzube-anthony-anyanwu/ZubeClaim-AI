@@ -1,22 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Only } from "../../components/app-frame";
 import { Area, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
-import { get, send, type Ledger, type Me, type Payable, type Reconciliation, type Settlement } from "../../lib/api-client";
+import { get, send, type Ledger, type Payable, type Reconciliation, type Settlement } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
 import { differenceText, settlementText } from "../../lib/payment-text";
 
 export function Payments() {
-  const [me, setMe] = useState<Me | "failed" | null>(null);
-  useEffect(() => { get<Me>("/me").then(setMe, () => setMe("failed")); }, []);
-  if (me === null) return <p role="status">Loading</p>;
-  if (me === "failed") return <p>Please <Link href="/sign-in">sign in</Link>.</p>;
-  if (!["SettlementOfficer", "InsurerAdmin", "Auditor"].includes(me.organization?.role ?? "") || me.mustSetUpTwoSteps) {
-    return <p>This page is for the insurer&apos;s finance staff. <Link href="/account">My organization</Link></p>;
-  }
-  return <Books isOfficer={me.organization?.role === "SettlementOfficer"} />;
+  return (
+    <Only roles={["SettlementOfficer", "InsurerAdmin", "Auditor"]}>
+      {({ organization }) => <Books isOfficer={organization?.role === "SettlementOfficer"} />}
+    </Only>
+  );
 }
 
 function Books({ isOfficer }: { isOfficer: boolean }) {
@@ -30,7 +27,6 @@ function Books({ isOfficer }: { isOfficer: boolean }) {
 
   return (
     <>
-      <p><Link href="/account">Back to my organization</Link></p>
       <p className="notice">Pretend money only. Nothing here is connected to a bank.</p>
       {isOfficer && <Ready key={round} onChange={refresh} />}
       <div className="panel">
@@ -44,7 +40,7 @@ function Books({ isOfficer }: { isOfficer: boolean }) {
           <h2>Ledger</h2>
           <p>Claims cost {naira(ledger.claimsCost)}, simulated bank {naira(ledger.simulatedBank)}. Together {naira(ledger.total)}: {ledger.total === "0.00" ? "balanced" : "NOT BALANCED"}.</p>
           {ledger.entries.length > 0 && (
-            <div className="table"><table>
+            <div className="table-scroll"><table>
               <thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">Amount</th></tr></thead>
               <tbody>{ledger.entries.map((e) => <tr key={e.settlementId + e.account}><td>{new Date(e.at).toLocaleString()}</td><td>{e.account === "ClaimsCost" ? "Claims cost" : "Simulated bank"}</td><td>{naira(e.amount)}</td></tr>)}</tbody>
             </table></div>

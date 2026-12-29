@@ -1,8 +1,8 @@
 import { connection } from "next/server";
-import { PageFrame } from "../../components/page-frame";
+import { AppFrame } from "../../components/app-frame";
 import { Payments } from "./payments";
 
 export default async function PaymentsPage() {
   await connection();
-  return <PageFrame title="Payments (simulated)"><Payments /></PageFrame>;
+  return <AppFrame title="Payments (simulated)"><Payments /></AppFrame>;
 }

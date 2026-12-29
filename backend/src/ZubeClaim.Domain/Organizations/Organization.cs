@@ -21,6 +21,16 @@ public sealed class Organization
 
     public void Rename(string displayName) => DisplayName = CleanName(displayName);
 
+    public void SetStatus(OrganizationStatus status)
+    {
+        if (Type is OrganizationType.Platform)
+        {
+            throw new DomainRuleException("The platform itself cannot be suspended.");
+        }
+
+        Status = status;
+    }
+
     private static string CleanName(string value)
     {
         var name = value.Trim();

@@ -1,0 +1,151 @@
+using Microsoft.EntityFrameworkCore;
+using ZubeClaim.Application.Portals;
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Infrastructure.Persistence;
+
+namespace ZubeClaim.Infrastructure.Portals;
+
+/// <summary>Numbers for home pages, and the activity record. Every query is limited to the person's own organization.</summary>
+public sealed class InsightService(ActorTransaction transactions, TimeProvider clock) : IInsightService
+{
+    private const int PageSize = 50;
+    private static readonly string[] Areas = ["claim", "document", "settlement", "settings", "staff", "invitation", "member", "organization"];
+
+    public Task<IReadOnlyList<DashboardTile>> GetDashboardAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync(actor, (database, active) => active.Role switch
+        {
+            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, active.Id, cancellationToken),
+            StaffRole.ClaimsReviewer => ReviewerAsync(database, actor.UserId, active.Id, cancellationToken),
+            StaffRole.SettlementOfficer => OfficerAsync(database, actor.UserId, active.Id, cancellationToken),
+            StaffRole.InsurerAdmin or StaffRole.Auditor => InsurerAsync(database, active.Id, cancellationToken),
+            _ => throw new DomainRuleException("This role has its own page."),
+        }, cancellationToken);
+
+    public Task<IReadOnlyList<AuditLine>> ListAuditAsync(Actor actor, DateTimeOffset? before, string? area, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<AuditLine>>(actor, async (database, active) =>
+        {
+            if (!active.Role.IsAdministrator() && active.Role is not StaffRole.Auditor)
+            {
+                throw new DomainRuleException("This is for administrators and auditors.");
+            }
+
+            var entries = database.AuditEvents.AsNoTracking().Where(a => a.OrganizationId == active.Id);
+            if (before is { } moment)
+            {
+                var limit = moment.ToUniversalTime();
+                entries = entries.Where(a => a.At < limit);
+            }
+
+            if (area is not null)
+            {
+                var prefix = Areas.Contains(area) ? area + "." : throw new DomainRuleException("Choose an area from the list.");
+                entries = entries.Where(a => a.Action.StartsWith(prefix));
+            }
+
+            var page = await entries.OrderByDescending(a => a.At).Take(PageSize).ToListAsync(cancellationToken);
+            var people = page.Select(a => a.ActorId).Distinct().ToList();
+            // Only our own staff are named. Anyone else, such as an insured person, is not.
+            var names = await (from m in database.StaffMemberships.AsNoTracking()
+                               join u in database.Users on m.UserId equals u.Id
+                               where m.OrganizationId == active.Id && people.Contains(u.Id)
+                               select new { u.Id, u.DisplayName }).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
+            return [.. page.Select(a => new AuditLine(a.At, a.Action,
+                a.ActorId is { } who && names.TryGetValue(who, out var name) ? name : a.Action.StartsWith("member.", StringComparison.Ordinal) || a.Action.EndsWith("_by_member", StringComparison.Ordinal) ? "An insured member" : "Someone else",
+                a.Succeeded, a.Detail))];
+        }, cancellationToken);
+
+    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, Guid provider, CancellationToken cancellationToken)
+    {
+        var groups = await database.Claims.Where(c => c.ProviderId == provider)
+            .GroupBy(c => new { c.State, Accepted = c.AcceptedAt != null }).Select(g => new { g.Key.State, g.Key.Accepted, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        int Count(params ClaimState[] states) => groups.Where(g => states.Contains(g.State)).Sum(g => g.Count);
+        var toAccept = groups.Where(g => g.State is ClaimState.PartiallyApproved && !g.Accepted).Sum(g => g.Count);
+        return
+        [
+            new(DashboardKey.Drafts, true, Count(ClaimState.Draft)),
+            new(DashboardKey.QuestionsForUs, true, Count(ClaimState.NeedsInformation)),
+            new(DashboardKey.DecisionsToAccept, true, toAccept),
+            // A large decision that still needs a second approval stays hidden inside this number.
+            new(DashboardKey.WithInsurer, false, Count(ClaimState.Submitted, ClaimState.UnderReview, ClaimState.Resubmitted, ClaimState.AppealPending, ClaimState.AwaitingSecondApproval)),
+            new(DashboardKey.Refused, false, Count(ClaimState.Denied)),
+            new(DashboardKey.AwaitingPayment, false, Count(ClaimState.Approved, ClaimState.PartiallyApproved, ClaimState.SettlementPending, ClaimState.SettlementFailed) - toAccept),
+            await PaidAsync(database.Settlements.Where(s => s.ProviderId == provider), cancellationToken),
+        ];
+    }
+
+    private static async Task<IReadOnlyList<DashboardTile>> ReviewerAsync(ZubeClaimDbContext database, Guid me, Guid insurer, CancellationToken cancellationToken)
+    {
+        var fresh = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.claims c WHERE c.insurer_id = {insurer} AND c.state IN ('Submitted', 'Resubmitted') AND app.may_decide(c.id)
+            """).SingleAsync(cancellationToken);
+        var appeals = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.claims c WHERE c.insurer_id = {insurer} AND c.state = 'AppealPending' AND app.may_decide(c.id)
+            """).SingleAsync(cancellationToken);
+        var second = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.claims c JOIN app.claim_decisions d ON d.claim_id = c.id
+            WHERE c.insurer_id = {insurer} AND c.state = 'AwaitingSecondApproval' AND app.may_confirm(d.id)
+            """).SingleAsync(cancellationToken);
+        var mine = await database.Claims.CountAsync(c => c.InsurerId == insurer && c.State == ClaimState.UnderReview && c.AssignedTo == me, cancellationToken);
+        return
+        [
+            new(DashboardKey.MyReviews, true, mine),
+            new(DashboardKey.NewClaims, true, fresh),
+            new(DashboardKey.Appeals, true, appeals),
+            new(DashboardKey.SecondApprovals, true, second),
+        ];
+    }
+
+    private sealed record Payable(int Count, decimal Amount);
+
+    private static async Task<IReadOnlyList<DashboardTile>> OfficerAsync(ZubeClaimDbContext database, Guid me, Guid insurer, CancellationToken cancellationToken)
+    {
+        var ready = await database.Database.SqlQuery<Payable>($"""
+            SELECT count(*)::int AS "Count", COALESCE(sum(d.insurer_pays), 0) AS "Amount" FROM app.claims c CROSS JOIN LATERAL app.effective_decision(c.id) d
+            WHERE c.insurer_id = {insurer} AND app.is_payable(c.id) AND app.may_pay(c.id)
+            """).SingleAsync(cancellationToken);
+        var open = await database.Settlements.Where(s => s.InsurerId == insurer
+                && (s.State == SettlementState.Prepared || s.State == SettlementState.Failed || s.State == SettlementState.Sending))
+            .Select(s => new { s.State, Mine = s.PreparedBy == me }).ToListAsync(cancellationToken);
+        return
+        [
+            new(DashboardKey.ReadyToPay, true, ready.Count, ready.Amount),
+            new(DashboardKey.ToAuthorize, true, open.Count(s => s.State is not SettlementState.Sending && !s.Mine)),
+            new(DashboardKey.PaymentsWithoutAnswer, true, open.Count(s => s.State is SettlementState.Sending)),
+            await PaidAsync(database.Settlements.Where(s => s.InsurerId == insurer), cancellationToken),
+        ];
+    }
+
+    private async Task<IReadOnlyList<DashboardTile>> InsurerAsync(ZubeClaimDbContext database, Guid insurer, CancellationToken cancellationToken)
+    {
+        var today = BusinessCalendar.Today(clock.GetUtcNow());
+        ClaimState[] finished = [ClaimState.Settled, ClaimState.Reversed, ClaimState.Denied];
+        return
+        [
+            new(DashboardKey.Members, false, await database.InsuredMembers.CountAsync(m => m.InsurerId == insurer, cancellationToken)),
+            new(DashboardKey.EnrolledToday, false, await database.Enrollments
+                .Where(e => e.InsurerId == insurer && e.StartsOn <= today && e.EndsOn >= today).Select(e => e.MemberId).Distinct().CountAsync(cancellationToken)),
+            new(DashboardKey.OpenClaims, false, await database.Claims.CountAsync(c => c.InsurerId == insurer && !finished.Contains(c.State), cancellationToken)),
+            await PaidAsync(database.Settlements.Where(s => s.InsurerId == insurer), cancellationToken),
+        ];
+    }
+
+    /// <summary>Claims paid and not taken back, and what was paid after reversals.</summary>
+    private static async Task<DashboardTile> PaidAsync(IQueryable<Settlement> settlements, CancellationToken cancellationToken)
+    {
+        var sums = await settlements.Where(s => s.State == SettlementState.Paid).GroupBy(s => s.Kind)
+            .Select(g => new { g.Key, Count = g.Count(), Sum = g.Sum(s => s.Amount) }).ToDictionaryAsync(g => g.Key, cancellationToken);
+        var (paid, back) = (sums.GetValueOrDefault(SettlementKind.Payment), sums.GetValueOrDefault(SettlementKind.Reversal));
+        return new DashboardTile(DashboardKey.Paid, false, (paid?.Count ?? 0) - (back?.Count ?? 0), (paid?.Sum ?? 0) - (back?.Sum ?? 0));
+    }
+
+    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, ActiveOrganization, Task<T>> work, CancellationToken cancellationToken) =>
+        actor is { Organization: { } active, MustSetUpTwoSteps: false }
+            ? transactions.RunAsync(actor.UserId, active.Id, database => work(database, active), cancellationToken)
+            : throw new DomainRuleException("First finish setting up your account.");
+}

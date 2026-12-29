@@ -198,20 +198,23 @@ public sealed class AccountService(
         var now = clock.GetUtcNow();
         var offer = await transactions.RunAsync(null, null, context => context.Invitations.AsNoTracking()
             .SingleOrDefaultAsync(i => i.TokenHash == hash, cancellationToken), cancellationToken, hash);
-        if (offer is null || !offer.CanBeAccepted(now))
+        var memberOffer = offer is not null ? null : await transactions.RunAsync(null, null, context => context.MemberInvitations.AsNoTracking()
+            .SingleOrDefaultAsync(i => i.TokenHash == hash, cancellationToken), cancellationToken, hash);
+        var email = offer?.CanBeAccepted(now) is true ? offer.Email : memberOffer?.CanBeAccepted(now) is true ? memberOffer.Email : null;
+        if (email is null)
         {
             return new AcceptResult(AcceptOutcome.NotValid);
         }
 
-        var user = await users.FindByEmailAsync(offer.Email);
+        var user = await users.FindByEmailAsync(email);
         if (user is null)
         {
             // Opening the link proves access to the address, so it counts as confirmed.
             user = new ApplicationUser
             {
                 Id = Guid.CreateVersion7(now),
-                UserName = offer.Email.ToLowerInvariant(),
-                Email = offer.Email.ToLowerInvariant(),
+                UserName = email.ToLowerInvariant(),
+                Email = email.ToLowerInvariant(),
                 EmailConfirmed = true,
                 DisplayName = displayName!.Trim(),
             };
@@ -226,7 +229,7 @@ public sealed class AccountService(
             return new AcceptResult(AcceptOutcome.SignInFirst);
         }
 
-        var joined = await transactions.RunAsync(user.Id, null, async context =>
+        var joined = memberOffer is not null ? await JoinAsMemberAsync(user.Id, hash, cancellationToken) : await transactions.RunAsync(user.Id, null, async context =>
         {
             // Lock the invitation so two simultaneous attempts cannot both use it.
             var invitation = await context.Invitations
@@ -309,6 +312,11 @@ public sealed class AccountService(
         await EndSessionsAsync(user.Id, null, cancellationToken);
         return [];
     }
+
+    // The database checks the link, the email and the insurance record, and connects them in one step.
+    private Task<bool> JoinAsMemberAsync(Guid userId, byte[] hash, CancellationToken cancellationToken) =>
+        transactions.RunAsync(userId, null, context => context.Database
+            .SqlQuery<bool>($"SELECT app.join_as_member() AS \"Value\"").SingleAsync(cancellationToken), cancellationToken, hash);
 
     // The database confirms the link and, again at this moment, that the reset is still allowed.
     private Task<ResetTarget?> FindResetAsync(byte[] hash, CancellationToken cancellationToken) =>

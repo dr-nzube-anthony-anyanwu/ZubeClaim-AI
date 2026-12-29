@@ -20,6 +20,7 @@
 **/.next/
 **/out/
 /frontend/coverage/
+/frontend/test-results/
 /backend/coverage/
 **/.venv/
 **/__pycache__/

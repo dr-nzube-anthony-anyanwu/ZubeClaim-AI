@@ -26,7 +26,7 @@ export function TwoSteps({ required, onDone }: { required: boolean; onDone: () =
         <Form key="password" button="Start" onSend={async ({ password }) => {
           setSecret((await send<{ secret: string }>("POST", "/auth/two-steps/begin", { password })).secret);
         }}>
-          <p>{required && "Your role can change important information, so a password alone is not enough. "}
+          <p>{required && "Health and money information needs more than a password. "}
             You need an authenticator app on your phone.</p>
           <Field label="Your password" name="password" type="password" autoComplete="current-password" />
         </Form>

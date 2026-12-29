@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 implementation is authorized and in progress. Phase 07 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -7,8 +7,8 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 02 Identity, organizations and tenant isolation | ACCEPTED | [Verification report](evidence/phase-02/verification-report.md), [learning notes](evidence/phase-02/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 03 Insurance catalog, contracts and eligibility | ACCEPTED | [Verification report](evidence/phase-03/verification-report.md), [learning notes](evidence/phase-03/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
 | 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
-| 05 Simulated settlement and reconciliation | ACCEPTED | — | Accepted by the owner, 29 December 2026 |
-| 06 Web portals and complete manual workflow | NOT_STARTED | — | — |
+| 05 Simulated settlement and reconciliation | ACCEPTED | [Verification report](evidence/phase-05/verification-report.md), [learning notes](evidence/phase-05/learning-notes.md) | Accepted by the owner, 29 December 2026 |
+| 06 Web portals and complete manual workflow | IN_PROGRESS | — | Plan and implementation approved by the owner, 29 December 2026 |
 | 07 Document intelligence and fraud-risk ML | NOT_STARTED | — | — |
 | 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
 | 09 Android mobile client | NOT_STARTED | — | — |
@@ -80,3 +80,6 @@ Next: the owner authorizes Phase 05 planning.
 Carried into Phase 06: appeals by members. Still open: TR-35 (second-approval amount), TR-21 (sign-in reset for an only administrator) and TR-02 (leaked-password checks).
 
 Next: the owner authorizes Phase 06 planning.
+
+## Phase 06 log
+- 29 December 2026: owner approved the plan and authorized implementation, with these decisions: members see coverage, services, amounts, decisions with reasons and payment status, but no documents, reviewer names or internal steps; members may appeal until a payment is prepared, even after the clinic accepts; members must use two-step sign-in; no emergency access to private data for the platform operator; old and new values recorded when the second-approval amount changes; the platform operator may start a sign-in reset for an organization's only administrator; leaked-password checks wait; Playwright and axe are allowed as test tools.

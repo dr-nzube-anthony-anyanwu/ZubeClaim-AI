@@ -22,7 +22,7 @@ public sealed class Claim
     public int CurrentRevision { get; private set; }
     public Guid? AssignedTo { get; private set; }
     public int Version { get; private set; }
-    /// <summary>When the clinic agreed to a partly approved amount. After that it cannot appeal.</summary>
+    /// <summary>When the clinic agreed to a partly approved amount. After that it cannot appeal; the member still can.</summary>
     public DateTimeOffset? AcceptedAt { get; private set; }
     public Guid CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }

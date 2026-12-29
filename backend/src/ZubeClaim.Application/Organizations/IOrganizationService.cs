@@ -6,7 +6,7 @@ namespace ZubeClaim.Application.Organizations;
 public sealed record OrganizationView(Guid Id, OrganizationType Type, OrganizationStatus Status, string DisplayName);
 public sealed record StaffView(Guid Id, string DisplayName, string Email, StaffRole Role, MembershipStatus Status);
 public sealed record InvitationView(Guid Id, string Email, StaffRole Role, DateTimeOffset ExpiresAt);
-public sealed record InsuredMemberView(Guid Id, string MemberNumber, string DisplayName);
+public sealed record InsuredMemberView(Guid Id, string MemberNumber, string DisplayName, bool HasAccount);
 public sealed record MembershipView(Guid OrganizationId, string OrganizationName, OrganizationType Type, StaffRole Role);
 
 public enum ResetOutcome
@@ -34,5 +34,9 @@ public interface IOrganizationService
     Task<ResetOutcome> StartSignInResetAsync(Actor actor, Guid organizationId, Guid membershipId, CancellationToken cancellationToken);
     Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken);
     Task<InsuredMemberView?> GetInsuredMemberAsync(Actor actor, Guid memberId, CancellationToken cancellationToken);
+
+    /// <summary>Sends an insured person a link to their own coverage and claims. False means "not found".</summary>
+    Task<bool> InviteMemberAsync(Actor actor, Guid memberId, string email, CancellationToken cancellationToken);
+    Task<bool> RemoveMemberAccountAsync(Actor actor, Guid memberId, CancellationToken cancellationToken);
     Task<IReadOnlyList<MembershipView>> ListOwnMembershipsAsync(Guid userId, CancellationToken cancellationToken);
 }

@@ -57,3 +57,15 @@ export function actionsFor(role: string, state: ClaimState, isMine: boolean, isA
   }
   return role === "InsurerAdmin" && state === "UnderReview" ? ["release"] : [];
 }
+
+/** The same steps in words for the insured person. */
+export const memberStateText: Record<ClaimState, string> = {
+  ...stateText,
+  Submitted: "Sent to your insurer",
+  NeedsInformation: "Your insurer asked the clinic a question",
+  Resubmitted: "The clinic answered",
+  AwaitingSecondApproval: stateText.UnderReview, // never sent to members; the same words in case it ever were
+  SettlementPending: "Payment to the clinic on its way",
+  SettlementFailed: "Payment to the clinic on its way",
+  Settled: "Clinic paid (simulated)",
+};

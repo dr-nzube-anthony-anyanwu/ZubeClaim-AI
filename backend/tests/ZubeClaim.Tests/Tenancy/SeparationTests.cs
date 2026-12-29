@@ -69,11 +69,11 @@ public sealed class SeparationTests
         Assert.Equal(1, await CountAsync(other));
         Assert.Equal(0, await CountAsync(provider));
         Assert.Equal(0, await CountAsync(platform));
-        Assert.Equal(1, await CountAsync(self));
+        Assert.Equal(0, await CountAsync(self)); // members have their own view, never this list
 
         var record = $"/api/v1/insured-members/{member.Id}";
         Assert.Equal(HttpStatusCode.OK, await own.StatusAsync(record));
-        Assert.Equal(HttpStatusCode.OK, await self.StatusAsync(record));
+        Assert.Equal(HttpStatusCode.NotFound, await self.StatusAsync(record));
         Assert.Equal(HttpStatusCode.NotFound, await self.StatusAsync($"/api/v1/insured-members/{neighbour.Id}"));
         foreach (var outsider in new[] { other, provider, platform })
         {

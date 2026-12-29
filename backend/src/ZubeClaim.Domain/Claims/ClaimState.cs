@@ -65,6 +65,9 @@ public static class ClaimSteps
 
     public static bool IsAllowed(ClaimState from, ClaimState to, ClaimParty by) =>
         Allowed.TryGetValue((from, to), out var party) && party == by;
+
+    /// <summary>The insured person may appeal until a payment is prepared, even after the clinic accepted (ADR-024).</summary>
+    public static bool MemberMayAppeal(ClaimState state) => state is ClaimState.Denied or ClaimState.PartiallyApproved;
 }
 
 /// <summary>The claim is not in a state that allows this, or someone changed it first.</summary>

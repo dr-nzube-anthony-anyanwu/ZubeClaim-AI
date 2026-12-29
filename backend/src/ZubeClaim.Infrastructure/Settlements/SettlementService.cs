@@ -211,6 +211,7 @@ public sealed partial class SettlementService(ActorTransaction transactions, Aud
 
         await RunAsync(actor, async (database, insurer) =>
         {
+            var before = await database.Database.SqlQuery<decimal>($"SELECT app.second_approval_above({insurer}) AS \"Value\"").SingleAsync(cancellationToken);
             if (await database.InsurerSettings.SingleOrDefaultAsync(s => s.InsurerId == insurer, cancellationToken) is { } settings)
             {
                 settings.Change(amount);
@@ -220,7 +221,8 @@ public sealed partial class SettlementService(ActorTransaction transactions, Aud
                 database.InsurerSettings.Add(InsurerSettings.Create(insurer, amount));
             }
 
-            audit.Add("settings.second_approval_changed", actor.UserId, insurer, insurer);
+            audit.Add("settings.second_approval_changed", actor.UserId, insurer, insurer,
+                detail: string.Create(System.Globalization.CultureInfo.InvariantCulture, $"NGN {before:0.00} to NGN {amount:0.00}"));
             return await database.SaveChangesAsync(cancellationToken);
         }, cancellationToken);
     }

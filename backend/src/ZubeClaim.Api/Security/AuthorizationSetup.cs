@@ -18,6 +18,9 @@ public static class Policies
     public const string SettlementOfficer = nameof(SettlementOfficer);
     public const string FinanceReaders = nameof(FinanceReaders);
     public const string InsurerOrProviderStaff = nameof(InsurerOrProviderStaff);
+    public const string AuditReaders = nameof(AuditReaders);
+    /// <summary>Signed in with two steps. What the person sees then depends only on their own insurance records.</summary>
+    public const string OwnRecords = nameof(OwnRecords);
 }
 
 public static class AuthorizationSetup
@@ -33,6 +36,7 @@ public static class AuthorizationSetup
 
         services.AddScoped<IActorAccessor, ActorAccessor>();
         services.AddScoped<IAuthorizationHandler, ActorRequirementHandler>();
+        services.AddScoped<IAuthorizationHandler, TwoStepsRequirementHandler>();
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy(Policies.Staff, Require(_ => true))
@@ -44,6 +48,8 @@ public static class AuthorizationSetup
             .AddPolicy(Policies.FinanceReaders, Require(role => role is StaffRole.SettlementOfficer or StaffRole.InsurerAdmin or StaffRole.Auditor))
             .AddPolicy(Policies.ClaimsReviewer, Require(role => role is StaffRole.ClaimsReviewer))
             .AddPolicy(Policies.ProviderStaff, Require(role => role.BelongsTo(OrganizationType.Provider)))
+            .AddPolicy(Policies.AuditReaders, Require(role => role.IsAdministrator() || role is StaffRole.Auditor))
+            .AddPolicy(Policies.OwnRecords, policy => policy.RequireAuthenticatedUser().AddRequirements(new TwoStepsRequirement()))
             .AddPolicy(Policies.InsurerOrProviderStaff, Require(role => !role.BelongsTo(OrganizationType.Platform)));
 
         return services;
@@ -60,6 +66,21 @@ public sealed class ActorRequirementHandler(IActorAccessor actors) : Authorizati
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, ActorRequirement requirement)
     {
         if (actors.Current is { Organization: { } active, MustSetUpTwoSteps: false } && requirement.Role(active.Role))
+        {
+            context.Succeed(requirement);
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+public sealed record TwoStepsRequirement : IAuthorizationRequirement;
+
+public sealed class TwoStepsRequirementHandler(IActorAccessor actors) : AuthorizationHandler<TwoStepsRequirement>
+{
+    protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, TwoStepsRequirement requirement)
+    {
+        if (actors.Current is { UsedTwoSteps: true })
         {
             context.Succeed(requirement);
         }

@@ -1,0 +1,281 @@
+// One fictional claim, followed by everybody who touches it, in the real website with the real API and database.
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { newEmail, Person } from "./people";
+
+test.describe.configure({ mode: "serial" });
+
+const run = Date.now();
+const insurer = `ZC-Fictional Insurer ${run}`;
+const clinic = `ZC-Fictional Clinic ${run}`;
+const number = `SYN-${run}`;
+const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+let operator: Person, admin: Person, clinicAdmin: Person, clerk: Person, firstReviewer: Person, secondReviewer: Person;
+let preparer: Person, authorizer: Person, member: Person, stranger: Person;
+let claimPath = "";
+
+const everyone = () => [operator, admin, clinicAdmin, clerk, firstReviewer, secondReviewer, preparer, authorizer, member, stranger];
+
+test.beforeAll(async ({ browser }) => {
+  test.setTimeout(180_000);
+  operator = await Person.join(browser, process.env.ZUBECLAIM_TEST_OPERATOR!, "Fictional Operator");
+  const [adminEmail, clinicEmail, clerkEmail, one, two, prepares, authorizes, memberEmail, strangerEmail] =
+    ["insurer", "clinic", "clerk", "review1", "review2", "officer1", "officer2", "member", "stranger"].map(newEmail);
+  const { page } = operator;
+  await expect(page).toHaveURL(/\/account$/);
+  await page.getByRole("link", { name: "Platform" }).click();
+  for (const [name, type, email] of [[insurer, "Insurer", adminEmail], [clinic, "Clinic or hospital", clinicEmail]]) {
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Type").selectOption(type);
+    await page.getByLabel("First administrator's email").fill(email);
+    await operator.press("Add");
+    await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
+  }
+  [admin, clinicAdmin] = [await Person.join(browser, adminEmail, "Fictional Insurer Admin"), await Person.join(browser, clinicEmail, "Fictional Clinic Admin")];
+
+  // Setup that has its own tests elsewhere goes through the API.
+  const me = async (person: Person) => (await (await person.context.request.get("/api/v1/me")).json()).organization.id as string;
+  const [insurerId, clinicId] = [await me(admin), await me(clinicAdmin)];
+  const plan = await admin.send("/plans", { name: "ZC-Fictional Silver" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "500000.00" });
+  await admin.send(`/plan-versions/${version.id}/services`, { code: "CONSULT", description: "Eye consultation", isCovered: true, price: "15000.00", memberPercent: 10, waitingDays: 0 });
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  await admin.send("/contracts", { providerId: clinicId, startsOn: day(-90) });
+  const people = await Promise.all([[number, "Fictional Patient"], [`${number}-B`, "Fictional Neighbour"]].map(([memberNumber, displayName]) =>
+    admin.send("/insured-members", { memberNumber, displayName, dateOfBirth: "1985-05-17" })));
+  for (const { id } of people) await admin.send("/enrollments", { memberId: id, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  await clinicAdmin.send(`/organizations/${clinicId}/invitations`, { email: clerkEmail, role: "ProviderClerk" });
+  for (const [email, role] of [[one, "ClaimsReviewer"], [two, "ClaimsReviewer"], [prepares, "SettlementOfficer"], [authorizes, "SettlementOfficer"]]) {
+    await admin.send(`/organizations/${insurerId}/invitations`, { email, role });
+  }
+  await admin.send(`/insured-members/${people[1].id}/account`, { email: strangerEmail });
+
+  // The administrator invites the member through the page.
+  await admin.page.goto("/account");
+  await admin.page.getByText("Invite Fictional Patient").click();
+  await admin.page.getByLabel("The member's email").first().fill(memberEmail);
+  await admin.press("Send link");
+  await admin.sees("Link created.");
+
+  clerk = await Person.join(browser, clerkEmail, "Fictional Clerk", false);
+  firstReviewer = await Person.join(browser, one, "Fictional Reviewer One");
+  secondReviewer = await Person.join(browser, two, "Fictional Reviewer Two");
+  preparer = await Person.join(browser, prepares, "Fictional Officer One");
+  authorizer = await Person.join(browser, authorizes, "Fictional Officer Two");
+  member = await Person.join(browser, memberEmail, "Fictional Patient");
+  stranger = await Person.join(browser, strangerEmail, "Fictional Neighbour");
+});
+
+test("the clinic checks cover, starts a claim and submits it", async () => {
+  const { page } = clerk;
+  await page.getByRole("link", { name: "Check coverage" }).click();
+  await page.getByLabel("Member number").fill(number);
+  await page.getByLabel("Date of birth").fill("1985-05-17");
+  await page.getByLabel(/Service date|Date of service/).fill(day(0));
+  await page.getByLabel(/Service code/).fill("CONSULT");
+  await clerk.press("Check");
+  await clerk.sees("Covered");
+  await clerk.press("Start a claim");
+  await expect(page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  claimPath = new URL(page.url()).pathname;
+  await page.getByLabel(/code/i).first().fill("CONSULT");
+  await page.getByLabel(/Description/i).first().fill("Eye consultation");
+  await page.getByLabel(/Quantity/i).first().fill("1");
+  await page.getByLabel(/Price/i).first().fill("20000.00");
+  await clerk.press("Save");
+  await clerk.sees("Total NGN 20,000.00");
+
+  // The scanner is off in this run: the document must stay locked, and the claim must not leave with it.
+  await page.locator("input[type=file]").setInputFiles({ name: "program.pdf", mimeType: "application/pdf", buffer: Buffer.from("MZ not a pdf") });
+  await clerk.sees("Send a PDF, JPG or PNG");
+  await page.locator("input[type=file]").setInputFiles({ name: "report.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nfictional\n%%EOF") });
+  await expect(page.getByRole("button", { name: "Remove report.pdf" })).toBeVisible();
+  await clerk.sees("Scan now");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Every document must pass the virus scan first.");
+  await page.getByRole("button", { name: "Remove report.pdf" }).click();
+  await expect(page.getByText("report.pdf")).toHaveCount(0);
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+});
+
+test("the member follows the claim and sees no staff pages", async () => {
+  const { page } = member;
+  await page.getByRole("link", { name: "My cover" }).click();
+  await member.sees("Yearly limit NGN 500,000.00, used NGN 0.00.");
+  await expect(page.getByText("15,000")).toHaveCount(0); // the price list stays between insurer and clinic
+  await page.getByRole("link", { name: clinic }).click();
+  await member.sees("Sent to your insurer");
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["My cover", "Account"]);
+});
+
+test("the insurer asks, the clinic answers, and a reviewer approves part of it", async () => {
+  await firstReviewer.page.getByRole("link", { name: "Home" }).click();
+  await firstReviewer.page.getByRole("link", { name: /New claims to review 1/ }).click();
+  await firstReviewer.page.getByRole("link", { name: number }).click();
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.page.getByLabel("What do you need?").fill("Please explain the price.");
+  await firstReviewer.press("Send question");
+  await firstReviewer.sees("The insurer has a question");
+
+  await clerk.page.getByRole("link", { name: "Home" }).click();
+  await clerk.page.getByRole("link", { name: /Questions to answer 1/ }).click();
+  await clerk.page.getByRole("link", { name: number }).click();
+  await clerk.sees("Please explain the price.");
+  await clerk.page.getByLabel(/note/i).first().fill("The visit included a scan.");
+  await clerk.press("Save");
+  await expect(clerk.page.getByLabel(/note/i).first()).toHaveValue("The visit included a scan.");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Answered, waiting for a reviewer");
+
+  await firstReviewer.page.reload();
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.page.getByLabel(/Allow for CONSULT/).fill("10000.00");
+  await firstReviewer.page.getByLabel("Main reason").selectOption("PriceAbovePlan");
+  await firstReviewer.page.getByLabel("Explanation for the clinic and the member").fill("Only part of the price is allowed.");
+  await firstReviewer.press("Record decision");
+  await firstReviewer.sees("Decision 1: Partly approved");
+});
+
+test("the clinic accepts, the member still appeals, and someone else decides", async () => {
+  await clerk.page.reload();
+  await clerk.press("Accept");
+  await expect(clerk.page.getByRole("button", { name: "Appeal" })).toHaveCount(0);
+
+  await member.page.reload();
+  await member.sees("Your insurer pays NGN 9,000.00. You pay NGN 1,000.00.");
+  await member.sees("Your clinic accepted the decision, but you can still appeal.");
+  await member.page.getByLabel("Why should it be looked at again?").fill("The scan was medically needed.");
+  await member.press("Appeal");
+  await member.sees("Appealed, waiting for another reviewer");
+
+  await firstReviewer.page.reload();
+  await firstReviewer.sees("(by the member)");
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.sees("Another reviewer must take it.");
+  await secondReviewer.page.goto(claimPath);
+  await secondReviewer.press("Take this claim");
+  await secondReviewer.page.getByLabel(/Allow for CONSULT/).fill("15000.00");
+  await secondReviewer.page.getByLabel("Main reason").selectOption("PriceAbovePlan");
+  await secondReviewer.page.getByLabel("Explanation for the clinic and the member").fill("The full price of the plan is allowed.");
+  await secondReviewer.press("Record decision");
+  await secondReviewer.sees("Decision 2: Partly approved");
+
+  await clerk.page.reload();
+  await clerk.press("Accept");
+  await expect(clerk.page.getByRole("button", { name: "Accept" })).toHaveCount(0);
+});
+
+test("two officers pay, and the member sees it", async () => {
+  await preparer.page.getByRole("link", { name: "Payments", exact: true }).click();
+  await preparer.press("Prepare payment");
+  await preparer.sees("You prepared this, so another officer must authorize it.");
+  await expect(preparer.page.getByRole("button", { name: "Authorize" })).toHaveCount(0);
+  await authorizer.page.getByRole("link", { name: "Home" }).click();
+  await authorizer.page.getByRole("link", { name: /Payments to authorize 1/ }).click();
+  await authorizer.press("Authorize");
+  await authorizer.sees(/reference SIMULATED-/);
+  await authorizer.sees(/Together NGN 0.00: balanced/);
+
+  await member.page.reload();
+  await member.sees("Clinic paid (simulated)");
+  await member.sees("NGN 13,500.00");
+  await expect(member.page.getByRole("button", { name: "Appeal" })).toHaveCount(0);
+});
+
+test("pages and API refuse the wrong people", async () => {
+  const id = claimPath.split("/").at(-1);
+  for (const [person, pages, addresses] of [
+    [member, ["/claims", claimPath, "/payments", "/platform", "/audit", "/home"], ["/claims", `/claims/${id}`, "/settlements", "/platform", "/audit", "/dashboard"]],
+    [clerk, ["/payments", "/platform", "/audit"], ["/settlements", "/platform", "/audit", "/plans"]],
+    [firstReviewer, ["/payments", "/platform", "/audit"], ["/settlements", "/platform", "/audit"]],
+    [operator, ["/claims", "/payments", "/home", "/my"], ["/claims", `/claims/${id}`, "/settlements", "/dashboard"]],
+  ] as const) {
+    for (const path of pages) {
+      await person.page.goto(path);
+      await person.sees(/This page is not for your role|not found|sign in, or try again/);
+      await expect(person.page.getByText(number)).toHaveCount(0);
+    }
+    for (const address of addresses) expect(await person.status(address), address).toBe(403);
+  }
+  await stranger.page.goto(`/my/claims/${id}`);
+  await stranger.sees("This claim was not found.");
+  expect(await stranger.status(`/my/claims/${id}`)).toBe(404);
+});
+
+test("the activity record shows who acted, without private details", async () => {
+  await admin.page.getByRole("link", { name: "Activity" }).click();
+  await admin.sees("Claim appealed by the member");
+  await admin.sees("An insured member");
+  await admin.page.getByLabel("Show").selectOption("Payments");
+  await admin.sees("Settlement paid");
+  for (const hidden of [number, "medically needed", "@people.example"]) await expect(admin.page.getByText(hidden)).toHaveCount(0);
+});
+
+test("suspending an organization works at once", async () => {
+  await operator.page.goto("/platform");
+  await operator.press(`Suspend ${clinic}`);
+  await operator.sees(`${clinic} is suspended.`);
+  await clerk.page.goto("/claims");
+  await clerk.sees("This page is not for your role.");
+  expect(await clerk.status("/claims")).toBe(403);
+  await operator.press(`Restore ${clinic}`);
+  await operator.sees(`${clinic} has access again.`);
+  await clerk.page.reload();
+  await clerk.page.getByRole("link", { name: number }).first().waitFor();
+});
+
+test("every page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const visitor = await (await browser.newContext()).newPage();
+  const id = claimPath.split("/").at(-1);
+  const visits: [typeof visitor, string[]][] = [
+    [visitor, ["/", "/sign-in", "/invitation", "/reset", "/account", "/missing-page"]],
+    [clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
+    [secondReviewer.page, ["/home", "/coverage", claimPath]],
+    [admin.page, ["/coverage", "/payments", "/audit", "/account"]],
+    [authorizer.page, ["/payments"]],
+    [member.page, ["/my", `/my/claims/${id}`, "/account"]],
+    [operator.page, ["/platform"]],
+  ];
+  const findings: string[] = [];
+  for (const [page, paths] of visits) {
+    for (const path of paths) {
+      await page.goto(path);
+      await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
+      for (const width of [360, 768, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (extra > 0) findings.push(`${path} at ${width}: ${extra} pixels too wide`);
+        if (width === 768) continue; // the same content; checking the smallest and largest is enough
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        findings.push(...violations.map((v) => `${path} at ${width}: ${v.id}, ${v.nodes[0].target.join(" ")}`));
+      }
+    }
+  }
+  expect(findings).toEqual([]);
+});
+
+test("the keyboard alone is enough", async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeFocused();
+  expect(await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)).not.toBe("none");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.getByLabel("Email").focus();
+  await page.keyboard.type("nobody@people.example");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("a wrong fictional phrase");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Those details are not right")).toBeVisible();
+});
+
+test("nobody's browser reported an error", () => {
+  expect(everyone().flatMap((person) => person.problems)).toEqual([]);
+});

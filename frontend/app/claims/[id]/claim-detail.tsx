@@ -37,6 +37,8 @@ export function ClaimDetail({ id }: { id: string }) {
   return (
     <>
       <p><Link href="/claims">All claims</Link></p>
+      <div className="split">
+      <div>
       <div className="panel">
         <h2>{stateText[claim.state]}</h2>
         <p>Member {claim.memberNumber}, plan {claim.planName}, service date {claim.serviceDate}, with {claim.partner}</p>
@@ -50,6 +52,22 @@ export function ClaimDetail({ id }: { id: string }) {
         : claim.revisions.map((r) => <Revision key={r.number} claim={claim} number={r.number} />).reverse()}
       <Documents claim={claim} canAdd={actions.includes("edit")} onChange={load} />
 
+      {claim.decisions.map((d) => (
+        <div className="panel" key={d.round}>
+          <h2>Decision {d.round}: {stateText[d.outcome]}</h2>
+          <p>{reasonText[d.reason]}{d.note && `. ${d.note}`}</p>
+          <p>Claimed {naira(d.submitted)}, allowed {naira(d.allowed)}: insurer pays {naira(d.insurerPays)}, member pays {naira(d.memberPays)}.</p>
+          {d.needsSecondApproval && <p>Second reviewer: {d.secondReviewerAgreed === null ? "not answered yet" : d.secondReviewerAgreed ? "agreed" : `sent it back. ${d.secondReviewerNote}`}</p>}
+        </div>))}
+      {claim.payments.map((p) => (
+        <div className="panel" key={p.reference}>
+          <h2>{p.isReversal ? "Payment taken back" : "Paid"} (simulated)</h2>
+          <p>{naira(p.amount)}, reference {p.reference}, {new Date(p.completedAt).toLocaleString()}. No real money moved.</p>
+        </div>))}
+      <div className="panel"><h2>History</h2>
+        <ol>{claim.history.map((e, i) => <li key={i}>{new Date(e.at).toLocaleString()}: {stateText[e.state]}{e.byUs ? " (by us)" : e.byMember ? " (by the member)" : ""}{e.note && `. "${e.note}"`}</li>)}</ol></div>
+      </div>
+      <div className="side">
       {actions.includes("submit") && (
         <div className="panel">
           <h2>{claim.state === "Draft" ? "Submit" : "Send your answer"}</h2>
@@ -71,21 +89,9 @@ export function ClaimDetail({ id }: { id: string }) {
           <Form button="Send question" onSend={({ message }) => step("ask", { message })}><Area label="What do you need?" name="message" /></Form></div>
       )}
       {actions.includes("release") && <div className="panel"><Form button="Hand back to the queue" onSend={() => step("release")}><p>Another reviewer can then take it.</p></Form></div>}
-      {claim.decisions.map((d) => (
-        <div className="panel" key={d.round}>
-          <h2>Decision {d.round}: {stateText[d.outcome]}</h2>
-          <p>{reasonText[d.reason]}{d.note && `. ${d.note}`}</p>
-          <p>Claimed {naira(d.submitted)}, allowed {naira(d.allowed)}: insurer pays {naira(d.insurerPays)}, member pays {naira(d.memberPays)}.</p>
-          {d.needsSecondApproval && <p>Second reviewer: {d.secondReviewerAgreed === null ? "not answered yet" : d.secondReviewerAgreed ? "agreed" : `sent it back. ${d.secondReviewerNote}`}</p>}
-        </div>))}
-      {claim.payments.map((p) => (
-        <div className="panel" key={p.reference}>
-          <h2>{p.isReversal ? "Payment taken back" : "Paid"} (simulated)</h2>
-          <p>{naira(p.amount)}, reference {p.reference}, {new Date(p.completedAt).toLocaleString()}. No real money moved.</p>
-        </div>))}
       {actions.includes("accept") && (
         <div className="panel"><h2>Accept this decision</h2>
-          <Form button="Accept" onSend={async () => { if (window.confirm("Accept this amount? You can no longer appeal.")) await step("accept"); }}>
+          <Form button="Accept" onSend={async () => { if (window.confirm("Accept this amount? Your clinic can then no longer appeal. The member still can, until payment starts.")) await step("accept"); }}>
             <p>The insurer can then pay. If you do nothing, it can pay after 14 days.</p></Form></div>
       )}
       {actions.includes("appeal") && (
@@ -93,8 +99,8 @@ export function ClaimDetail({ id }: { id: string }) {
           <Form button="Appeal" onSend={({ message }) => step("appeal", { message })}>
             <p>A different reviewer will decide. The first decision stays on record.</p><Area label="Why should it be looked at again?" name="message" /></Form></div>
       )}
-      <div className="panel"><h2>History</h2>
-        <ol>{claim.history.map((e, i) => <li key={i}>{new Date(e.at).toLocaleString()}: {stateText[e.state]}{e.byUs ? " (by us)" : ""}{e.note && `. "${e.note}"`}</li>)}</ol></div>
+      </div>
+      </div>
     </>
   );
 }
@@ -105,7 +111,7 @@ function Revision({ claim, number }: { claim: Claim; number: number }) {
   return (
     <div className="panel">
       <h2>{claim.revisions.length > 1 ? `Version ${revision.number}` : "Services"}</h2>
-      <div className="table"><table>
+      <div className="table-scroll"><table>
         <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
         <tbody>{revision.lines.map((l) => (
           <tr key={l.id}><td>{l.serviceCode}, {l.description}</td><td>{l.quantity}</td><td>{naira(l.unitPrice)}</td><td>{naira(l.amount)}</td>

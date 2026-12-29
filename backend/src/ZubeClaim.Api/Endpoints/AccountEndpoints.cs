@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.HttpResults;
 using ZubeClaim.Api.Security;
 using ZubeClaim.Application.Organizations;
+using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Identity;
@@ -36,7 +37,7 @@ public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
 public sealed record ActiveOrganizationResponse(Guid Id, OrganizationType Type, StaffRole Role);
 public sealed record MeResponse(
     string DisplayName, string Email, bool TwoStepsEnabled, bool MustSetUpTwoSteps,
-    ActiveOrganizationResponse? Organization, IReadOnlyList<MembershipView> Memberships);
+    ActiveOrganizationResponse? Organization, IReadOnlyList<MembershipView> Memberships, bool IsMember, bool UsedTwoSteps);
 
 public sealed class AccountEndpoints : IEndpointModule
 {
@@ -176,14 +177,15 @@ public sealed class AccountEndpoints : IEndpointModule
     }
 
     private static async Task<Ok<MeResponse>> MeAsync(IActorAccessor actors, AccountService accounts,
-        IOrganizationService organizations, CancellationToken cancellationToken)
+        IOrganizationService organizations, IMemberPortal portal, CancellationToken cancellationToken)
     {
         var actor = actors.Current!;
         var account = await accounts.DescribeAsync(actor);
         return TypedResults.Ok(new MeResponse(account.DisplayName, account.Email, account.TwoStepsEnabled,
             actor.MustSetUpTwoSteps,
             actor.Organization is { } active ? new ActiveOrganizationResponse(active.Id, active.Type, active.Role) : null,
-            await organizations.ListOwnMembershipsAsync(actor.UserId, cancellationToken)));
+            await organizations.ListOwnMembershipsAsync(actor.UserId, cancellationToken),
+            await portal.IsMemberAsync(actor.UserId, cancellationToken), actor.UsedTwoSteps));
     }
 
     private static async Task<Results<NoContent, NotFound>> SwitchAsync(SwitchOrganizationRequest request,

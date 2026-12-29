@@ -96,6 +96,9 @@ The script also prints a command that removes the trust later. Use exactly that 
 ## Virus scanner
 Uploaded documents stay locked until they are scanned. Start the scanner when you need it with `scripts/scanner.sh start`, and stop it with `scripts/scanner.sh stop`. The first start downloads its virus list. It uses about 1 GB of memory while running.
 
+## Test browser
+`scripts/setup-browser-tests.sh` downloads the browser used by the automatic tests. It needs no administrator rights: missing system libraries go into `~/.cache/zubeclaim-browser-libs`, only for this browser.
+
 ## Ports
 All services listen on `127.0.0.1` only (ADR-014).
 

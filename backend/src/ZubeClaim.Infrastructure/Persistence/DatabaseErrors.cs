@@ -19,7 +19,7 @@ public static class DatabaseErrors
 
     /// <summary>True when the database refused a change because it clashes with an existing record.</summary>
     public static bool IsConflict(Exception exception) =>
-        (exception as DbUpdateException)?.InnerException is PostgresException
+        ((exception as DbUpdateException)?.InnerException ?? exception) is PostgresException
         {
             SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation or PublishedIsFinal or ClaimIsLocked
         };

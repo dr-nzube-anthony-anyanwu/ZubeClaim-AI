@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Field, Form } from "../../components/form";
-import { ApiError, send } from "../../lib/api-client";
+import { ApiError, get, send, type Me } from "../../lib/api-client";
+import { homeFor } from "../../lib/navigation";
 
 export function SignInForm() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function SignInForm() {
           recoveryCode: useRecovery ? values.code || null : null,
         });
         if (next === "code") setNeedsCode(true);
-        else router.push("/account");
+        else router.push(homeFor(await get<Me>("/me")));
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           throw new Error("Those details are not right, or the account is locked for 15 minutes.");

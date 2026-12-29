@@ -28,4 +28,7 @@ public sealed class InsuredMember
                 : throw new DomainRuleException("The date of birth is not possible."),
             UserId = userId,
         };
+
+    /// <summary>Ends the person's access to this record, for example when the wrong person was invited.</summary>
+    public void RemoveAccount() => UserId = null;
 }

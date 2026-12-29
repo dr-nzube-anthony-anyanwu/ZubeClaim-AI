@@ -14,7 +14,7 @@ namespace ZubeClaim.Tests.Tenancy;
 public sealed class RowSecurityTests
 {
     private static readonly string[] Tables =
-        ["app.organizations", "app.staff_memberships", "app.invitations", "app.insured_members", "app.audit_events"];
+        ["app.organizations", "app.staff_memberships", "app.invitations", "app.insured_members", "app.audit_events", "app.member_invitations"];
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]

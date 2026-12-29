@@ -1,0 +1,76 @@
+using ZubeClaim.Application.Security;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Organizations;
+
+namespace ZubeClaim.Application.Portals;
+
+public sealed record MyCoverageView(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
+    DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, IReadOnlyList<MyServiceView> Services);
+public sealed record MyServiceView(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays);
+public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
+    int Version, decimal Total, bool ClinicAccepted);
+public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount);
+public sealed record MyDecisionView(int Number, ClaimState Outcome, DecisionReason Reason, string? Note, decimal Submitted,
+    decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
+public sealed record MyPaymentView(bool IsReversal, decimal Amount, DateTimeOffset At);
+public sealed record MyStepView(ClaimState State, bool ByMe, DateTimeOffset At);
+public sealed record MyClaimView(MyClaimSummary Claim, IReadOnlyList<MyClaimLineView> Lines, IReadOnlyList<MyDecisionView> Decisions,
+    IReadOnlyList<MyPaymentView> Payments, IReadOnlyList<MyStepView> Steps);
+
+/// <summary>
+/// What an insured person may see: only their own records, and never documents, reviewer names or internal steps.
+/// The database prepares these views itself, so a mistake here cannot reveal more (ADR-024).
+/// </summary>
+public interface IMemberPortal
+{
+    Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken);
+    Task<MyClaimView?> GetClaimAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
+    Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);
+}
+
+public enum DashboardKey
+{
+    Drafts,
+    QuestionsForUs,
+    DecisionsToAccept,
+    WithInsurer,
+    Refused,
+    AwaitingPayment,
+    NewClaims,
+    Appeals,
+    MyReviews,
+    SecondApprovals,
+    ReadyToPay,
+    ToAuthorize,
+    PaymentsWithoutAnswer,
+    Members,
+    EnrolledToday,
+    OpenClaims,
+    Paid,
+}
+
+/// <summary>One number on a home page. ForMe marks work this person can do now.</summary>
+public sealed record DashboardTile(DashboardKey Key, bool ForMe, int Count, decimal? Amount = null);
+public sealed record AuditLine(DateTimeOffset At, string Action, string Who, bool Succeeded, string? Detail);
+
+public interface IInsightService
+{
+    Task<IReadOnlyList<DashboardTile>> GetDashboardAsync(Actor actor, CancellationToken cancellationToken);
+    /// <summary>The newest entries of the person's own organization, older than the given moment.</summary>
+    Task<IReadOnlyList<AuditLine>> ListAuditAsync(Actor actor, DateTimeOffset? before, string? area, CancellationToken cancellationToken);
+}
+
+public sealed record PlatformOrganizationView(Guid Id, string Name, OrganizationType Type, OrganizationStatus Status, DateTimeOffset CreatedAt, long Staff, long Claims);
+public sealed record PlatformHealthView(long SignInsToday, long RefusedSignInsToday, long ResetsThisWeek, long PaymentsWithoutAnswer, long DocumentsWaiting);
+public sealed record PlatformView(IReadOnlyList<PlatformOrganizationView> Organizations, PlatformHealthView Health);
+
+/// <summary>Totals about organizations. The operator never reaches a person's record, a claim or a document.</summary>
+public interface IPlatformService
+{
+    Task<PlatformView> GetAsync(Actor actor, CancellationToken cancellationToken);
+    Task<bool> SetStatusAsync(Actor actor, Guid organizationId, OrganizationStatus status, CancellationToken cancellationToken);
+    /// <summary>Starts a sign-in reset for an organization's only administrator. The link goes to that person.</summary>
+    Task<bool> ResetOnlyAdministratorAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
+}

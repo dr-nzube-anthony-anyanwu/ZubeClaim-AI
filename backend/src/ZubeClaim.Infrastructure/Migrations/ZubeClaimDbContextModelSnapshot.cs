@@ -140,6 +140,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("detail");
+
                     b.Property<Guid?>("OrganizationId")
                         .HasColumnType("uuid")
                         .HasColumnName("organization_id");
@@ -504,9 +509,17 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("at");
 
+                    b.Property<bool>("ByMember")
+                        .HasColumnType("boolean")
+                        .HasColumnName("by_member");
+
                     b.Property<Guid>("ClaimId")
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
+
+                    b.Property<int>("ClaimVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("claim_version");
 
                     b.Property<string>("From")
                         .HasMaxLength(40)
@@ -991,6 +1004,10 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.HasIndex("InsurerId", "MemberNumber")
                         .IsUnique();
 
+                    b.HasIndex("InsurerId", "UserId")
+                        .IsUnique()
+                        .HasFilter("user_id IS NOT NULL");
+
                     b.ToTable("insured_members", "app");
                 });
 
@@ -1046,6 +1063,60 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("invitations", "app");
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Organizations.MemberInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("InsurerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurer_id");
+
+                    b.Property<Guid>("InvitedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invited_by");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InsurerId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("MemberId", "CreatedAt");
+
+                    b.ToTable("member_invitations", "app");
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Organizations.Organization", b =>
@@ -1744,6 +1815,15 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.HasOne("ZubeClaim.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Organizations.MemberInvitation", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Organizations.InsuredMember", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

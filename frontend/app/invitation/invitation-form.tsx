@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
 import { ApiError, get, send, type Me } from "../../lib/api-client";
+import { homeFor } from "../../lib/navigation";
 
 export function InvitationForm() {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function InvitationForm() {
           setSignInFirst(true);
           return;
         }
-        router.replace("/account");
+        router.replace(homeFor(await get<Me>("/me")));
       } catch (error) {
         if (error instanceof ApiError && error.status === 404) {
           throw new Error("This invitation has expired, was already used, or is incomplete.");

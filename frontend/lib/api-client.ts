@@ -5,10 +5,11 @@ export interface Membership { organizationId: string; organizationName: string; 
 export interface Me {
   displayName: string; email: string; twoStepsEnabled: boolean; mustSetUpTwoSteps: boolean;
   organization: { id: string; type: OrganizationType; role: Role } | null; memberships: Membership[];
+  isMember: boolean; usedTwoSteps: boolean;
 }
 export interface Staff { id: string; displayName: string; email: string; role: Role; status: "Active" | "Suspended" }
 export interface Organization { id: string; type: OrganizationType; status: string; displayName: string }
-export interface InsuredMember { id: string; memberNumber: string; displayName: string }
+export interface InsuredMember { id: string; memberNumber: string; displayName: string; hasAccount: boolean }
 export interface Partner { id: string; name: string }
 export interface Contract { id: string; partnerId: string; partnerName: string; startsOn: string; endsOn: string | null }
 export interface PlanService { id: string; code: string; description: string; isCovered: boolean; price: string; memberPercent: number; waitingDays: number }
@@ -31,7 +32,7 @@ export interface ClaimPayment { isReversal: boolean; amount: string; reference: 
 export interface Claim {
   id: string; partner: string; memberNumber: string; planName: string; serviceDate: string; state: ClaimState; version: number; isMine: boolean;
   limitLeft: string | null; revisions: ClaimRevision[]; documents: ClaimDocument[]; decisions: ClaimDecision[];
-  history: { state: ClaimState; revision: number; note: string | null; byUs: boolean; at: string }[];
+  history: { state: ClaimState; revision: number; note: string | null; byUs: boolean; byMember: boolean; at: string }[];
   isAccepted: boolean; payments: ClaimPayment[];
 }
 export type SettlementState = "Prepared" | "Sending" | "Paid" | "Failed" | "Cancelled";
@@ -40,6 +41,24 @@ export interface Settlement { id: string; claimId: string; clinic: string; membe
 export interface Ledger { claimsCost: string; simulatedBank: string; total: string; entries: { settlementId: string; account: "ClaimsCost" | "SimulatedBank"; amount: string; at: string }[] }
 export interface Reconciliation { matched: number; differences: { settlementId: string; kind: "PaidButNotRecorded" | "RecordedButUnknownToService" | "AmountDiffers" | "UnknownToUs"; ours: string | null; theirs: string | null }[] }
 export interface ClaimNotice { id: string; claimId: string; state: ClaimState; createdAt: string; isRead: boolean }
+
+export interface MyCoverage {
+  enrollmentId: string; insurer: string; memberNumber: string; memberName: string; planName: string; startsOn: string; endsOn: string;
+  annualLimit: string; used: string; services: { description: string; isCovered: boolean; memberPercent: number; waitingDays: number }[];
+}
+export interface MyClaimSummary { id: string; clinic: string; insurer: string; planName: string; serviceDate: string; state: ClaimState; version: number; total: string; clinicAccepted: boolean; mayAppeal: boolean }
+export interface MyClaim {
+  claim: MyClaimSummary; lines: { description: string; quantity: number; amount: string }[];
+  decisions: { number: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
+  payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; at: string }[];
+}
+export type DashboardKey = "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "Paid";
+export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
+export interface AuditLine { at: string; action: string; who: string; succeeded: boolean; detail: string | null }
+export interface Platform {
+  organizations: { id: string; name: string; type: OrganizationType; status: "Active" | "Suspended"; createdAt: string; staff: number; claims: number }[];
+  health: { signInsToday: number; refusedSignInsToday: number; resetsThisWeek: number; paymentsWithoutAnswer: number; documentsWaiting: number };
+}
 
 export const rolesFor: Record<OrganizationType, Role[]> = {
   Platform: ["PlatformOperator"],

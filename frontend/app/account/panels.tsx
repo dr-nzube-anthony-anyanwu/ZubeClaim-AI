@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
-import { get, rolesFor, send, type InsuredMember, type Me, type Organization, type Staff } from "../../lib/api-client";
+import { get, rolesFor, send, type InsuredMember, type Me, type Staff } from "../../lib/api-client";
 import { words } from "./account";
 
 export function StaffPanel({ organization }: { organization: NonNullable<Me["organization"]> }) {
@@ -36,16 +36,16 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
       <h2>Staff</h2>
       <State items={items} problem={problem} />
       {items && items.length > 0 && (
-        <div className="table"><table>
+        <div className="table-scroll"><table>
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Access</th></tr></thead>
           <tbody>{items.map((person) => (
             <tr key={person.id}>
               <td>{person.displayName}</td><td>{person.email}</td><td>{words(person.role)}</td>
               <td><button type="button" className="quiet"
                 onClick={() => change(person, { status: person.status === "Active" ? "Suspended" : "Active" })}>
-                {person.status === "Active" ? "Suspend" : "Restore"}<span className="hidden"> {person.displayName}</span></button>{" "}
+                {person.status === "Active" ? "Suspend" : "Restore"}<span className="sr-only"> {person.displayName}</span></button>{" "}
                 {person.status === "Active" && <button type="button" className="quiet" onClick={() => reset(person)}>
-                  Reset sign-in<span className="hidden"> for {person.displayName}</span></button>}</td>
+                  Reset sign-in<span className="sr-only"> for {person.displayName}</span></button>}</td>
             </tr>))}</tbody>
         </table></div>
       )}
@@ -64,35 +64,31 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
   );
 }
 
-export function Organizations() {
-  const { items, problem, load } = useList<Organization>("/organizations");
+export function MemberAccounts() {
+  const { items, problem, load } = useList<InsuredMember>("/insured-members");
   return (
     <div className="panel">
-      <h2>Organizations</h2>
-      <State items={items} problem={problem} />
-      {items && <ul>{items.map((o) => <li key={o.id}>{o.displayName} ({o.type.toLowerCase()})</li>)}</ul>}
-      <h3>Add an organization</h3>
-      <Form button="Add" onSend={async ({ displayName, type, administratorEmail }) => {
-        await send("POST", "/organizations", { displayName, type, administratorEmail });
-        load();
-        return "Added. Its first administrator has an invitation in your private outbox folder.";
-      }}>
-        <Field label="Name" name="displayName" minLength={2} maxLength={200} />
-        <label className="field"><span>Type</span>
-          <select name="type"><option value="Provider">Provider</option><option value="Insurer">Insurer</option></select></label>
-        <Field label="First administrator's email" name="administratorEmail" type="email" />
-      </Form>
-    </div>
-  );
-}
-
-export function InsuredMembers() {
-  const { items, problem } = useList<InsuredMember>("/insured-members");
-  return (
-    <div className="panel">
-      <h2>Insured members</h2>
-      <State items={items} problem={problem} />
-      {items && <ul>{items.map((m) => <li key={m.id}>{m.memberNumber}, {m.displayName}</li>)}</ul>}
+      <h2>Members who can sign in</h2>
+      <p>A member with an account sees only their own cover and claims.</p>
+      <State items={items} problem={problem} empty="No members yet. Add them under Plans and members." />
+      {items?.map((m) => (
+        <section className="card" key={`${m.id}-${m.hasAccount}`}>
+          <h3>{m.memberNumber}, {m.displayName}</h3>
+          {m.hasAccount ? (
+            <Form button="End access" onSend={async () => {
+              if (!window.confirm(`End ${m.displayName}'s access to this record?`)) return;
+              await send("DELETE", `/insured-members/${m.id}/account`);
+              load();
+            }}><p>Has an account.</p></Form>
+          ) : (
+            <details><summary>Invite<span className="sr-only"> {m.displayName}</span></summary>
+              <Form button="Send link" onSend={async ({ email }) => {
+                await send("POST", `/insured-members/${m.id}/account`, { email });
+                return "Link created. While testing, it is a file in your private outbox folder.";
+              }}><Field label="The member's email" name="email" type="email" hint="Check it carefully: this person will see the member's claims. Use a fictional address ending in .example" /></Form>
+            </details>
+          )}
+        </section>))}
     </div>
   );
 }

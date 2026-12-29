@@ -28,6 +28,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<StaffMembership> StaffMemberships => Set<StaffMembership>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<InsuredMember> InsuredMembers => Set<InsuredMember>();
+    public DbSet<MemberInvitation> MemberInvitations => Set<MemberInvitation>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<SignInReset> SignInResets => Set<SignInReset>();
     public DbSet<InsurancePlan> Plans => Set<InsurancePlan>();
@@ -110,8 +111,20 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             member.Property(m => m.DisplayName).HasMaxLength(100);
             member.HasIndex(m => new { m.InsurerId, m.MemberNumber }).IsUnique();
             member.HasIndex(m => m.UserId);
+            member.HasIndex(m => new { m.InsurerId, m.UserId }).IsUnique().HasFilter("user_id IS NOT NULL");
             member.HasOne<Organization>().WithMany().HasForeignKey(m => m.InsurerId).OnDelete(DeleteBehavior.Restrict);
             member.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<MemberInvitation>(invitation =>
+        {
+            invitation.ToTable("member_invitations", AppSchema);
+            invitation.Property(i => i.Id).ValueGeneratedNever();
+            invitation.Property(i => i.Email).HasMaxLength(256);
+            invitation.Property(i => i.TokenHash).HasMaxLength(32);
+            invitation.HasIndex(i => i.TokenHash).IsUnique();
+            invitation.HasIndex(i => i.InsurerId);
+            invitation.HasIndex(i => new { i.MemberId, i.CreatedAt });
+            invitation.HasOne<InsuredMember>().WithMany().HasForeignKey(i => i.MemberId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<AuditEvent>(audit =>
         {
@@ -119,6 +132,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             audit.Property(a => a.Id).ValueGeneratedNever();
             audit.Property(a => a.Action).HasMaxLength(60);
             audit.Property(a => a.RequestId).HasMaxLength(64);
+            audit.Property(a => a.Detail).HasMaxLength(100);
             audit.HasIndex(a => new { a.OrganizationId, a.At });
         });
 

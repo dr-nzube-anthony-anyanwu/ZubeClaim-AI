@@ -14,6 +14,7 @@ public sealed record CreateOrganizationRequest(
     [property: Required, StringLength(200, MinimumLength = 2)] string DisplayName,
     [property: Required, EmailAddress, StringLength(256)] string AdministratorEmail);
 public sealed record InviteRequest([property: Required, EmailAddress, StringLength(256)] string Email, StaffRole Role);
+public sealed record InviteMemberRequest([property: Required, EmailAddress, StringLength(256)] string Email);
 public sealed record ChangeStaffRequest(StaffRole Role, MembershipStatus Status);
 
 public sealed class OrganizationEndpoints : IEndpointModule
@@ -50,12 +51,17 @@ public sealed class OrganizationEndpoints : IEndpointModule
         own.MapPost("/invitations", async (Guid id, InviteRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             Found(await service.InviteAsync(actors.Current!, id, request.Email, request.Role, cancel)));
 
-        // Any signed-in person may ask: insurer staff see their own insurer's members, a member sees only themselves.
+        // Any signed-in person may ask; only the insurer's own staff find anyone. Members use /api/v1/my instead.
         var members = endpoints.MapGroup("/api/v1/insured-members");
         members.MapGet("/", async (IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListInsuredMembersAsync(actors.Current!, cancel)));
         members.MapGet("/{id:guid}", async (Guid id, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             Found(await service.GetInsuredMemberAsync(actors.Current!, id, cancel)));
+        var accounts = members.MapGroup("/{id:guid}/account").RequireAuthorization(Policies.InsurerAdministrator);
+        accounts.MapPost("/", async Task<Results<NoContent, NotFound>> (Guid id, InviteMemberRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
+            await service.InviteMemberAsync(actors.Current!, id, request.Email, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
+        accounts.MapDelete("/", async Task<Results<NoContent, NotFound>> (Guid id, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
+            await service.RemoveMemberAccountAsync(actors.Current!, id, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
     }
 
     private static async Task<Results<NoContent, NotFound>> ChangeStaffAsync(Guid id, Guid membershipId,

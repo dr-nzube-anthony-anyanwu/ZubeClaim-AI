@@ -1,4 +1,4 @@
-# Written and scanned locally. NOT RUN on GitHub until the owner authorizes a remote repository.
+# Every push: build, tests, a claim followed in a real browser, and the security scans.
 name: ci
 
 on:
@@ -32,6 +32,10 @@ jobs:
         run: scripts/setup-local-db.sh
       - name: Build and test
         run: scripts/verify.sh
+      - name: Follow a claim in a real browser
+        run: |
+          (cd frontend && npx playwright install --with-deps --only-shell chromium)
+          scripts/test-browser.sh
       - name: Install pinned scanners
         run: scripts/install-scanners.sh
       - name: Security scans

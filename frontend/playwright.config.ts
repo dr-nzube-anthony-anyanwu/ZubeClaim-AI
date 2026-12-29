@@ -1,0 +1,19 @@
+import { defineConfig } from "@playwright/test";
+
+// Start this through scripts/test-browser.sh, which runs a separate API and website on the test database.
+export default defineConfig({
+  testDir: "tests/browser",
+  workers: 1,
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  forbidOnly: true,
+  retries: 0, // a test that fails now and then is a finding, not noise
+  reporter: "list",
+  use: {
+    actionTimeout: 15_000,
+    navigationTimeout: 20_000,
+    baseURL: process.env.ZUBECLAIM_WEB_URL,
+    ignoreHTTPSErrors: true, // the local certificate is not trusted inside the test browser
+    trace: "off", screenshot: "off", video: "off", // these could keep passwords and tokens
+  },
+});

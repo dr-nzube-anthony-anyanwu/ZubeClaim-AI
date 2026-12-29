@@ -24,6 +24,9 @@
 | 021 | Follows the plan approved 28 December 2026 | Documents: recognized by content, scanned, encrypted, download only | Uploads wait while the scanner is off |
 | 022 | Follows the plan approved 29 December 2026 | Second approval for large amounts | Slower for large claims; no single reviewer can approve them |
 | 023 | Follows the plan approved 29 December 2026 | Simulated payments, double-entry ledger, reconciliation | Every payment needs two officers; mistakes are reversed, never edited |
+| 024 | Follows the plan approved 29 December 2026 | Members see prepared views only, and may appeal until payment starts | Safe by design; every new detail for members needs a database change |
+| 025 | Follows the plan approved 29 December 2026 | Platform operator sees totals only; activity record; suspension | No emergency access, so some support questions need the organization itself |
+| 026 | Follows the plan approved 29 December 2026 | Real-browser tests with Playwright and axe | Slower than other tests; finds what they cannot |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -198,6 +201,29 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Simulated problems:** amounts ending in .13 are refused the first time; amounts ending in .77 are paid but the answer is lost.
 - **Claim steps:** now 26, replacing the twelve in ADR-020. C# and the database both check them.
 - **Rollback:** forward only, through new migrations.
+
+## ADR-024: Members
+- **Joining:** the insurer's administrator sends a link tied to one insurance record and one email. It works once, for 3 days, and only the newest link counts. The administrator can end the access, but cannot connect a person by hand.
+- **Two-step sign-in** is required before a member sees anything.
+- **Prepared views:** members cannot read the working tables at all. Database functions starting with `my_` return only their own records, without documents, prices, reviewer names, payment references or internal steps. "Waiting for a second reviewer" looks like "being reviewed", and the amount set aside by such a decision is left out of the used limit, because it would give the decision away.
+- **Appeal:** a member may appeal a refused or partly approved claim until a payment is prepared, even after the clinic accepted. The appeal cancels that acceptance, so a new partial approval must be accepted again. A reviewer who has not decided the claim before takes it.
+- **History order:** steps are sorted by the claim's version, not by time, because a computer's clock can jump back.
+- **Limit:** a member who loses password, phone and recovery codes cannot be reset. The insurer can end the access and invite a new email address.
+- **Rollback:** forward only. Removing the `my_` functions closes the member pages without touching claims.
+
+## ADR-025: Platform, activity record and suspension
+- **Operator:** sees organizations, numbers of staff and claims, and system health. There is no emergency ("break-glass") access to members, claims or documents (owner decision). FR-15 mentions it; it needs a new decision if support ever requires it.
+- **Suspension** takes effect on the next request, also for people already signed in. A payment that is being sent at that moment stays open and can be checked after the organization is restored. Members keep reading their own records.
+- **Only administrator:** the operator may start a sign-in reset for an organization's only administrator, if that person belongs nowhere else. The link goes to that person and is never shown to the operator (TR-21).
+- **Activity record:** administrators and auditors read their own organization's entries. Our own staff are named; an insured person is not. Only two settings may store an old and a new value; the database refuses details on any other entry.
+- **Home pages:** every number is counted at that moment under the same database rules as the lists. A clinic's number "with the insurer" includes claims waiting for a second approval, so nothing hidden can be calculated from it.
+
+## ADR-026: Browser tests
+- **Decision:** Playwright 1.66.1 (Apache 2.0) and axe 4.14.1 (MPL 2.0), test tools only, free, approved by the owner. They are never part of the website.
+- **What runs:** `scripts/test-browser.sh` starts its own API and website on free ports with the test database, follows one claim with ten fictional people, checks refusals, three screen sizes, contrast, labels and the keyboard, and searches the API log for private details.
+- **No retries:** a test that fails now and then is a finding.
+- **No recordings:** videos, traces and screenshots are off, because they could keep passwords.
+- **Browser:** Chromium only. Safari and Firefox are not tested automatically.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

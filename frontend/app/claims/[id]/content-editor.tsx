@@ -30,7 +30,7 @@ export function ContentEditor({ claim, revision, onSaved }: { claim: Claim; revi
             <Field label="Description" name={`description-${row.key}`} defaultValue={row.description} minLength={2} maxLength={200} />
             <Field label="Quantity" name={`quantity-${row.key}`} type="number" min={1} max={1000} defaultValue={row.quantity} />
             <Field label="Price for one, in naira" name={`price-${row.key}`} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" defaultValue={row.unitPrice} />
-            {rows.length > 1 && <button type="button" className="quiet" onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>Remove<span className="hidden"> service {index + 1}</span></button>}
+            {rows.length > 1 && <button type="button" className="quiet" onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>Remove<span className="sr-only"> service {index + 1}</span></button>}
           </fieldset>
         ))}
         <button type="button" className="quiet" onClick={() => setRows([...rows, { ...blank, key: Math.max(...rows.map((r) => r.key)) + 1 }])}>Add another service</button>

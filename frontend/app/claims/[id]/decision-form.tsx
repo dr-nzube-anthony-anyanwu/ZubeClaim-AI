@@ -22,7 +22,7 @@ export function DecisionForm({ claim, revision, onDone }: { claim: Claim; revisi
             pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.most ?? "0"} hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}`} />))}
         <label className="field"><span>Main reason</span>
           <select name="reason">{Object.entries(reasonText).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
-        <Area label="Explanation for the clinic" name="note" required={false} hint="Needed when you allow less than was claimed." />
+        <Area label="Explanation for the clinic and the member" name="note" required={false} hint="Needed when you allow less than was claimed." />
       </Form>
     </div>
   );

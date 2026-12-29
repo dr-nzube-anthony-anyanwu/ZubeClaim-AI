@@ -64,7 +64,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             var payments = await database.Settlements.AsNoTracking().Where(s => s.ClaimId == claimId && s.State == SettlementState.Paid)
                 .OrderBy(s => s.CompletedAt).ToListAsync(cancellationToken);
             var history = await database.ClaimEvents.AsNoTracking().Where(e => e.ClaimId == claimId)
-                .OrderBy(e => e.At).ToListAsync(cancellationToken);
+                .OrderBy(e => e.ClaimVersion).ToListAsync(cancellationToken);
             return new ClaimView(claim.Id, label.Partner, label.MemberNumber, label.PlanName, claim.ServiceDate, Shown(claim.State, ours), claim.Version,
                 claim.AssignedTo == actor.UserId, ours ? null : await LimitLeftAsync(database, claim, cancellationToken),
                 [.. revisions.Select(r => new ClaimRevisionView(r.Number, r.Note, r.Total, r.SubmittedAt,
@@ -76,7 +76,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                     !ours && d.NeedsSecondApproval, confirmations.GetValueOrDefault(d.Id)?.Agreed, confirmations.GetValueOrDefault(d.Id)?.Note, d.DecidedBy == actor.UserId))],
                 [.. history.Where(e => !ours || (e.To is not ClaimState.AwaitingSecondApproval && e.From is not ClaimState.AwaitingSecondApproval)
                         || e.To is ClaimState.Approved or ClaimState.PartiallyApproved)
-                    .Select(e => new ClaimEventView(e.To, e.Revision, e.Note, IsOurs(e, ours), e.At))],
+                    .Select(e => new ClaimEventView(e.To, e.Revision, e.Note, !e.ByMember && IsOurs(e, ours), e.ByMember, e.At))],
                 claim.AcceptedAt is not null,
                 [.. payments.Select(s => new ClaimPaymentView(s.Kind is SettlementKind.Reversal, s.Amount, s.Reference!, s.CompletedAt!.Value))]);
         }, cancellationToken);

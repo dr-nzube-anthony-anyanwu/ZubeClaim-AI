@@ -104,17 +104,24 @@ public sealed class ClaimEvent
 
     public Guid Id { get; private set; }
     public Guid ClaimId { get; private set; }
+
+    /// <summary>The claim's version after this step. History is sorted by it, because a computer's clock can jump back.</summary>
+    public int ClaimVersion { get; private set; }
     public ClaimState? From { get; private set; }
     public ClaimState To { get; private set; }
     public int Revision { get; private set; }
     public string? Note { get; private set; }
     public Guid ActorId { get; private set; }
+
+    /// <summary>True when the insured person took this step, not the clinic or the insurer.</summary>
+    public bool ByMember { get; private set; }
     public DateTimeOffset At { get; private set; }
 
     public static ClaimEvent Record(Claim claim, ClaimState? from, Guid actorId, string? note, DateTimeOffset now) => new()
     {
         Id = Guid.CreateVersion7(now),
         ClaimId = claim.Id,
+        ClaimVersion = claim.Version,
         From = from,
         To = claim.State,
         Revision = claim.CurrentRevision,

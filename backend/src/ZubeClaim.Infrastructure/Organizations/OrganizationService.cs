@@ -168,14 +168,53 @@ public sealed class OrganizationService(
     public Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync<IReadOnlyList<InsuredMemberView>>(actor, async database => await database.InsuredMembers.AsNoTracking()
             .OrderBy(m => m.MemberNumber).Take(200)
-            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName))
+            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName, m.UserId != null))
             .ToListAsync(cancellationToken), cancellationToken);
 
     public Task<InsuredMemberView?> GetInsuredMemberAsync(Actor actor, Guid memberId, CancellationToken cancellationToken) =>
         RunAsync(actor, database => database.InsuredMembers.AsNoTracking()
             .Where(m => m.Id == memberId)
-            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName))
+            .Select(m => new InsuredMemberView(m.Id, m.MemberNumber, m.DisplayName, m.UserId != null))
             .SingleOrDefaultAsync(cancellationToken), cancellationToken);
+
+    public async Task<bool> InviteMemberAsync(Actor actor, Guid memberId, string email, CancellationToken cancellationToken)
+    {
+        RequireInsurerAdministrator(actor);
+        return await RunAsync(actor, async database =>
+        {
+            var member = await database.InsuredMembers.AsNoTracking().SingleOrDefaultAsync(m => m.Id == memberId, cancellationToken);
+            if (member is null)
+            {
+                return false;
+            }
+
+            var (token, hash) = InvitationTokens.Create();
+            var invitation = MemberInvitation.Create(member, normalizer.NormalizeEmail(email.Trim()), hash, actor.UserId, clock.GetUtcNow());
+            database.MemberInvitations.Add(invitation);
+            audit.Add("member.invited", actor.UserId, actor.Organization!.Id, memberId);
+            await database.SaveChangesAsync(cancellationToken);
+            await delivery.DeliverAsync(invitation.Id, email.Trim(), "ZubeClaim AI as an insured member", token, cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
+
+    public async Task<bool> RemoveMemberAccountAsync(Actor actor, Guid memberId, CancellationToken cancellationToken)
+    {
+        RequireInsurerAdministrator(actor);
+        return await RunAsync(actor, async database =>
+        {
+            var member = await database.InsuredMembers.SingleOrDefaultAsync(m => m.Id == memberId, cancellationToken);
+            if (member is null)
+            {
+                return false;
+            }
+
+            member.RemoveAccount();
+            audit.Add("member.account_removed", actor.UserId, actor.Organization!.Id, memberId);
+            await database.SaveChangesAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
+    }
 
     public Task<IReadOnlyList<MembershipView>> ListOwnMembershipsAsync(Guid userId, CancellationToken cancellationToken) =>
         transactions.RunAsync<IReadOnlyList<MembershipView>>(userId, null, async database => await (
@@ -198,6 +237,14 @@ public sealed class OrganizationService(
         await database.SaveChangesAsync(cancellationToken);
         await delivery.DeliverAsync(invitation.Id, email.Trim(), organization.DisplayName, token, cancellationToken);
         return new InvitationView(invitation.Id, email.Trim(), role, invitation.ExpiresAt);
+    }
+
+    private static void RequireInsurerAdministrator(Actor actor)
+    {
+        if (actor is not { Organization.Role: StaffRole.InsurerAdmin, MustSetUpTwoSteps: false })
+        {
+            throw new DomainRuleException("Only the insurer's administrator can do this.");
+        }
     }
 
     private static bool Administers(Actor actor, Guid organizationId) =>
