@@ -32,7 +32,7 @@ export default async function Home() {
           <p className="eyebrow">HEALTHCARE CLAIMS TECHNOLOGY</p>
           <h1>Smarter claims.<br />Faster decisions.<br /><span>Better healthcare.</span></h1>
           <p className="intro">Clinics, insurers and members follow the same claim, each seeing only what belongs to them. People make every decision.</p>
-          <p className="notice">Demonstration with fictional people and simulated money. Accounts are by invitation. AI help is planned and not available yet.</p>
+          <p className="notice">Demonstration with fictional people and simulated money. Accounts are by invitation. The computer reads documents and gives reviewers hints and summaries, but it never decides.</p>
           <p className="system" role="status">System: <strong>{apiStatus === "ready" ? "API and database are ready" : "API or database is unavailable"}</strong></p>
         </section>
         <section className="block" aria-labelledby="why"><h2 id="why">Why claims get stuck</h2>
