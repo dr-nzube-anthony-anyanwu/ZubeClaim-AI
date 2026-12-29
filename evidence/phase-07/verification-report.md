@@ -1,6 +1,6 @@
 # Phase 07: verification report
 
-Date: 29 December 2026. Code tested: commit `68bc2b3`. Result: **READY FOR REVIEW**. Phase 08 is not authorized. All people, claims and documents are made up, and all money is simulated.
+Date: 29 December 2026. Code tested: commit `68bc2b3`. Result: **ACCEPTED by the owner, 29 December 2026**. Phase 08 is not authorized. All people, claims and documents are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -76,3 +76,6 @@ A scratch database built from nothing matches the local one, apart from the know
 - A second made-up world for the evaluation.
 - For auditors: how often hints helped, and decisions just below the second-approval limit.
 - A second, very small container that is the only way into the sealed one.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted Phase 07 on 29 December 2026, including the two items under "For your review". The known limits above stay open.

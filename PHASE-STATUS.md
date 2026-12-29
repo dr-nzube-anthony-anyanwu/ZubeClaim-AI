@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is READY_FOR_REVIEW. Phase 08 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -9,7 +9,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 04 Claims workflow and document security | ACCEPTED | [Verification report](evidence/phase-04/verification-report.md), [learning notes](evidence/phase-04/learning-notes.md) | Accepted by Dr. Anthony Anyanwu, 29 December 2026 |
 | 05 Simulated settlement and reconciliation | ACCEPTED | [Verification report](evidence/phase-05/verification-report.md), [learning notes](evidence/phase-05/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 06 Web portals and complete manual workflow | ACCEPTED | [Verification report](evidence/phase-06/verification-report.md), [learning notes](evidence/phase-06/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| 07 Document intelligence and fraud-risk ML | READY_FOR_REVIEW | [Verification report](evidence/phase-07/verification-report.md), [learning notes](evidence/phase-07/learning-notes.md) | Plan and implementation approved by the owner, 29 December 2026 |
+| 07 Document intelligence and fraud-risk ML | ACCEPTED | [Verification report](evidence/phase-07/verification-report.md), [learning notes](evidence/phase-07/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 08 Agentic orchestration and analytics | NOT_STARTED | — | — |
 | 09 Android mobile client | NOT_STARTED | — | — |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
@@ -93,5 +93,8 @@ Next: the owner authorizes Phase 07 planning.
 ## Phase 07 log
 - 29 December 2026: owner approved the plan and authorized implementation, with these decisions: only the insurer's reviewers and auditors see hints; they are called "Worth a closer look", never "fraud"; a strong hint needs a short note and "useful" or "not useful" before deciding; the learned score is shown only if it beats the clear rules on unseen pretend claims; printed English documents up to 50 pages; 30 demo claims in a separate fictional insurer; new free tools with locked versions and checked licences.
 - 29 December 2026: implementation complete. 369 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all local security scans passed. The first model evaluation was discarded and repeated under a stricter bar. Marked READY_FOR_REVIEW. CI for this phase: NOT RUN until pushed.
+- 29 December 2026: **Phase 07 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: hints will sometimes be wrong, and performance on real claims is unknown.
 
-Next: the owner reviews Phase 07 and accepts it or asks for changes.
+Still open: the Phase 06 items on member sign-in and mistyped invitations, TR-35 (second-approval amount), TR-02 (leaked-password checks), and response times (NFR-04) not measured. Hidden orders in documents (TR-47) must be tested again in Phase 08.
+
+Next: the owner authorizes Phase 08 planning.
