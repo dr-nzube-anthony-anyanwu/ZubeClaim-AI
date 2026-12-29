@@ -37,7 +37,7 @@ const special: Record<string, string> = {
 
 /** "claim.submitted" becomes "Claim submitted", so a new action is readable even before it has its own words. */
 export function actionText(action: string): string {
-  const text = action.replace(".", " ").replaceAll("_", " ");
+  const text = action.replace(".", " ").replace(/_/g, " ");
   return special[action] ?? text.charAt(0).toUpperCase() + text.slice(1);
 }
 
