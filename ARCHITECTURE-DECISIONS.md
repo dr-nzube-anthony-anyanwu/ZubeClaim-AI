@@ -5,7 +5,7 @@
 | 002 | Approved by owner, 28 December 2026 | PostgreSQL + optional pgvector | One durable store, lowers cost; scope queries carefully |
 | 003 | Approved by owner, 28 December 2026 | Next.js single multi-role web | Familiar stack; requires strict backend resource policies |
 | 004 | Proposed; decide in Phase 08 | Explicit AI workflow with provider adapter | Observable bounded agents; validate SDK/model support at phase 08 |
-| 005 | Proposed; decide in Phase 07 | Python for OCR/ML only | Use familiar ML ecosystem; internal service adds operational overhead |
+| 005 | Approved by owner, 29 December 2026 | Python for OCR/ML only | Use familiar ML ecosystem; internal service adds operational overhead |
 | 006 | Approved by owner, 28 December 2026 | Synthetic data, simulated settlements | Privacy and financial safety; cannot establish real-world effectiveness |
 | 007 | Proposed; decide in Phase 09 | Android MAUI first | C# learning and physical Android testing; secure OIDC prerequisite |
 | 008 | Approved by owner, 28 December 2026 | Local-first, no K8s | Limited development hardware and prior deployment friction |
@@ -27,6 +27,8 @@
 | 024 | Follows the plan approved 29 December 2026 | Members see prepared views only, and may appeal until payment starts | Safe by design; every new detail for members needs a database change |
 | 025 | Follows the plan approved 29 December 2026 | Platform operator sees totals only; activity record; suspension | No emergency access, so some support questions need the organization itself |
 | 026 | Follows the plan approved 29 December 2026 | Real-browser tests with Playwright and axe | Slower than other tests; finds what they cannot |
+| 027 | Follows the plan approved 29 December 2026 | Hints: clear rules, weak learned score, a person answers strong hints | More work for reviewers on marked claims; no automatic decision |
+| 028 | Follows the plan approved 29 December 2026 | Sealed reading service, background worker without table rights | One more program to start; documents wait while it is off |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -224,6 +226,29 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **No retries:** a test that fails now and then is a finding.
 - **No recordings:** videos, traces and screenshots are off, because they could keep passwords.
 - **Browser:** Chromium only. Safari and Firefox are not tested automatically.
+
+## ADR-027: Hints
+- **Purpose:** point at things worth a closer look. A hint is not proof. The words fraud and suspicious are not used, and a test checks that.
+- **Who sees them:** the insurer's reviewers and auditors. Clinics and members do not, in pages, API and database. Words read from documents are for reviewers only.
+- **Clear rules** (`HintRules`, version hints-1): same bill twice, similar bill, price from 1.7 times the plan, eight earlier visits in 30 days, amount within 10% below the second-approval limit, one bill in parts, document differs, document not readable. Only claims of the same member at the same insurer are compared.
+- **Strong hints** (same bill twice, price from 2 times, one bill in parts, another member or a lower total on a typed document) need a note and "useful" or "not useful" from the reviewer who holds the claim. The database refuses the decision before that. Afterwards the reviewer is free to approve.
+- **Learned score:** logistic regression, stored as plain numbers with a checksum. It gets nine numbers and no names. It is shown because it passed the bar written down beforehand (see the evaluation), always as a weak hint; the database refuses a strong one.
+- **Honest limits:** trained and tested on made-up claims only. The first evaluation was discarded because the model had learned an accident of the made-up data. In a second, different made-up world its lead shrinks.
+- **Same rules twice:** C# for people, Python for the evaluation. `ai-services/contract/hint-cases.json` is checked by both.
+- **Auditors** also see how often hints helped, and how many decisions ended just below the second-approval limit (TR-30).
+- **Rollback:** stop the worker by removing `ConnectionStrings:Worker`. Existing strong hints still need an answer.
+
+## ADR-028: Sealed reading and background work
+- **Why a container:** the computer's Python is too old for current versions, and files from outside should be opened as far away from our data as possible.
+- **Sealed:** no internet, no name lookups, no database, read-only, no administrator rights, limited memory and processes. Each document is read in its own process with its own limits and at most 120 seconds. `scripts/test-ai-service.sh` tries to break out.
+- **The door:** Docker cannot open a port on a network without internet, so a second very small container passes connections inwards, only from 127.0.0.1:8072.
+- **Key:** a shared secret in a private file. The API refuses to send documents to any address other than 127.0.0.1.
+- **Trust nothing back:** the API checks the form of every value and needs its page and exact words. One wrong part rejects the whole answer.
+- **No guessing:** missing, contradicting or doubtful values are reported as not found or unclear.
+- **Work list:** a database trigger adds the work in the same transaction as the submission. A lease of five minutes, five attempts, longer pauses each time; a stopped service does not count as an attempt. A reviewer can start again.
+- **Worker's account:** `zubeclaim_worker` has no rights on any table. It may call five functions, and none can change a claim, a decision or a payment.
+- **Reading:** pypdf and PDFium for typed text, Tesseract 5.5 for pictures. Printed English, up to 50 pages, 10 MB.
+- **Alternatives:** reading inside the API (a hostile file would run next to our keys); online services (would send medical documents away).
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

@@ -4,17 +4,21 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Form, Area } from "../../../components/form";
 import { Table } from "../../../components/table";
-import { ApiError, get, send, type Claim, type Me } from "../../../lib/api-client";
+import { ApiError, get, send, type Claim, type Hints as Found, type Me } from "../../../lib/api-client";
 import { actionsFor, findingText, reasonText, stateText } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
+import { needsAnswer } from "../../../lib/hint-text";
 import { Documents } from "./documents";
 import { DecisionForm } from "./decision-form";
+import { Hints } from "./hints";
 import { ContentEditor } from "./content-editor";
 
 export function ClaimDetail({ id }: { id: string }) {
   const [claim, setClaim] = useState<Claim | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
+  const [looks, setLooks] = useState(0);
   const path = `/claims/${encodeURIComponent(id)}`;
 
   const load = useCallback(() => {
@@ -24,6 +28,17 @@ export function ClaimDetail({ id }: { id: string }) {
     }, (error: unknown) => setProblem(error instanceof ApiError && error.status === 404 ? "This claim was not found." : "Please sign in, or try again."));
   }, [path]);
   useEffect(load, [load]);
+
+  // Hints arrive a few seconds after submission. They are extra: if they cannot be loaded, the page works without them.
+  const loadHints = useCallback(() => { get<Found>(`${path}/hints`).then(setFound, () => setFound(null)); }, [path]);
+  const seesHints = role === "ClaimsReviewer" || role === "Auditor";
+  useEffect(() => { if (seesHints) loadHints(); }, [seesHints, loadHints]);
+  const checking = found?.state === "Waiting" || found?.state === "Running";
+  useEffect(() => {
+    if (!checking || looks >= 12) return;
+    const timer = setTimeout(() => { setLooks(looks + 1); loadHints(); }, 5000);
+    return () => clearTimeout(timer);
+  }, [checking, looks, loadHints]);
 
   if (problem) return <p role="alert">{problem} <Link href="/claims">All claims</Link></p>;
   if (!claim || role === null) return <p role="status">Loading</p>;
@@ -52,6 +67,7 @@ export function ClaimDetail({ id }: { id: string }) {
         ? <ContentEditor key={claim.version} claim={claim} revision={current} onSaved={load} />
         : claim.revisions.map((r) => <Revision key={r.number} claim={claim} number={r.number} />).reverse()}
       <Documents claim={claim} canAdd={actions.includes("edit")} onChange={load} />
+      {found && <Hints claimId={claim.id} found={found} canAnswer={actions.includes("decide")} onChange={loadHints} />}
 
       {claim.decisions.map((d) => (
         <div className="panel" key={d.round}>
@@ -78,7 +94,9 @@ export function ClaimDetail({ id }: { id: string }) {
           {actions.includes("cancel") && <Form button="Cancel this claim" onSend={async () => { if (window.confirm("Cancel this claim? This cannot be undone.")) await step("cancel"); }}><span /></Form>}
         </div>
       )}
-      {actions.includes("decide") && current && <DecisionForm claim={claim} revision={current} onDone={load} />}
+      {actions.includes("decide") && current && (found && needsAnswer(found.hints)
+        ? <div className="panel"><h2>Decide</h2><p>Answer the marked hints first. You are then free to approve or refuse.</p></div>
+        : <DecisionForm claim={claim} revision={current} onDone={load} />)}
       {actions.includes("confirm") && (
         <div className="panel"><h2>Second approval</h2>
           <p>The insurer would pay a large amount, so two reviewers must agree. The clinic does not see the decision yet.</p>

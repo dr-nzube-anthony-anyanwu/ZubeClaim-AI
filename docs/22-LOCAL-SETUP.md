@@ -96,6 +96,9 @@ The script also prints a command that removes the trust later. Use exactly that 
 ## Virus scanner
 Uploaded documents stay locked until they are scanned. Start the scanner when you need it with `scripts/scanner.sh start`, and stop it with `scripts/scanner.sh stop`. The first start downloads its virus list. It uses about 1 GB of memory while running.
 
+## Document reading service
+Start it when you need it with `scripts/ai-service.sh start`, and stop it with `scripts/ai-service.sh stop`. The first start builds it, which downloads about 200 MB and can take several minutes. `scripts/ai-service.sh demo-documents` writes pretend bills to upload into `~/.config/zubeclaim-ai/demo-documents`.
+
 ## Test browser
 `scripts/setup-browser-tests.sh` downloads the browser used by the automatic tests. It needs no administrator rights: missing system libraries go into `~/.cache/zubeclaim-browser-libs`, only for this browser.
 
@@ -107,7 +110,7 @@ All services listen on `127.0.0.1` only (ADR-014).
 | Website (Next.js) | 3071 | `frontend/package.json` | None |
 | API (ASP.NET Core) | 8071 | `appsettings.json`, `launchSettings.json` | `Kestrel__Endpoints__LocalHttp__Url` |
 | Address the website uses for the API | 8071 | `frontend/lib/api-status.ts` | `ZUBECLAIM_API_URL` |
-| Python AI/ML service, from Phase 07 | 8072 | Reserved | None |
+| Document reading service, only when started | 8072 | `config/local-ports.env`, `appsettings.json` | `Intelligence__Url` |
 | Virus scanner, only when started | 8073 | `config/local-ports.env`, `appsettings.json` | `Scanner__Port` |
 | PostgreSQL | 5433 | `config/local-ports.env` | None |
 

@@ -3,6 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Start this through scripts/test-browser.sh, which runs a separate API and website on the test database.
 export default defineConfig({
   testDir: "tests/browser",
+  // The live test needs the real virus scanner and reading service, so it runs only when asked: scripts/test-browser.sh live
+  testMatch: process.env.ZUBECLAIM_TEST_DOCUMENTS ? "documents.live.ts" : "*.spec.ts",
   workers: 1,
   timeout: 90_000,
   expect: { timeout: 15_000 },

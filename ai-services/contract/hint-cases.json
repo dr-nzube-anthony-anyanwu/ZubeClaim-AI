@@ -1647,6 +1647,409 @@
     "lines": 1,
     "largestQuantity": 1
    }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11000.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-03",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-06",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-09",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-12",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-15",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-18",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-21",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    }
+   ],
+   "hints": {},
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 7,
+    "memberClaimsLast30Days": 7,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 9,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11000.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-03",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-06",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-09",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-12",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-15",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-18",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-21",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-24",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "ManyVisits": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 8,
+    "memberClaimsLast30Days": 8,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 6,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "9900.00",
+    "items": [
+     {
+      "code": "PHYSIO",
+      "quantity": 1,
+      "unitPrice": "11000.00",
+      "planPrice": "11000"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-03",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-06",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-09",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-12",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-15",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-18",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-21",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-24",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    },
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-27",
+     "expected": "9900.00",
+     "items": [
+      {
+       "code": "PHYSIO",
+       "quantity": 1,
+       "unitPrice": "11000.00",
+       "planPrice": "11000"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "ManyVisits": "Notice"
+   },
+   "features": {
+    "priceRatio": 1.0,
+    "shareOfApprovalLimit": 0.0396,
+    "sameServiceLast30Days": 9,
+    "memberClaimsLast30Days": 9,
+    "clinicMemberClaimsLast7Days": 2,
+    "daysSinceSameService": 3,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
   }
  ]
 }

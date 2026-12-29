@@ -35,6 +35,7 @@ public sealed partial class PortAssignmentTests
         Assert.Equal(("127.0.0.1", Ports["ZUBECLAIM_SCANNER_PORT"]), (
             settings.RootElement.GetProperty("Scanner").GetProperty("Host").GetString(),
             settings.RootElement.GetProperty("Scanner").GetProperty("Port").ToString()));
+        Assert.Equal($"http://127.0.0.1:{Ports["ZUBECLAIM_AI_PORT"]}", settings.RootElement.GetProperty("Intelligence").GetProperty("Url").GetString());
         Assert.All(launch.RootElement.GetProperty("profiles").EnumerateObject(), profile =>
             Assert.Equal(expected, profile.Value.GetProperty("applicationUrl").GetString()));
         Assert.Contains($"\"{expected}\"", Read("frontend/lib/api-status.ts"), StringComparison.Ordinal);
@@ -53,6 +54,7 @@ public sealed partial class PortAssignmentTests
         }
 
         Assert.Contains("\"127.0.0.1:${ZUBECLAIM_SCANNER_PORT:?", Read("infrastructure/compose.yaml"), StringComparison.Ordinal);
+        Assert.Contains("\"127.0.0.1:${ZUBECLAIM_AI_PORT:?", Read("infrastructure/compose.yaml"), StringComparison.Ordinal);
         Assert.Contains("\"127.0.0.1:${ZUBECLAIM_DB_PORT:?", Read("infrastructure/compose.yaml"), StringComparison.Ordinal);
     }
 

@@ -17,6 +17,9 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   Members: { label: "Members", href: "/coverage" },
   EnrolledToday: { label: "Members covered today", href: "/coverage" },
   OpenClaims: { label: "Open claims", href: "/claims" },
+  HintsUseful: { label: "Hints reviewers found useful", href: "/claims" },
+  HintsNotUseful: { label: "Hints reviewers found not useful", href: "/claims" },
+  DecisionsJustBelowLimit: { label: "Decisions just below the second approval, last 90 days", href: "/claims" },
   Paid: { label: "Paid (simulated)", href: "/claims" },
 };
 
@@ -27,6 +30,8 @@ export const areas = {
 } as const;
 
 const special: Record<string, string> = {
+  "claim.hint_answered": "Hint answered",
+  "document.reading_corrected": "Value read from a document corrected",
   "claim.appealed_by_member": "Claim appealed by the member",
   "settings.second_approval_changed": "Second-approval amount changed",
   "staff.sign_in_reset_started": "Sign-in reset started",

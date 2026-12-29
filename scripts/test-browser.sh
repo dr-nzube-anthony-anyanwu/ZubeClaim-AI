@@ -4,6 +4,15 @@
 set -euo pipefail
 umask 077
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+scanner_port=1 reader_key='' documents='' # nothing listens on port 1: documents must stay locked
+if [ "${1:-}" = live ]; then # the real scanner and the real reading service, with pretend bills
+  shift
+  source config/local-ports.env
+  scripts/ai-service.sh demo-documents >/dev/null
+  scanner_port=$ZUBECLAIM_SCANNER_PORT
+  reader_key=$(<"$HOME/.config/zubeclaim-ai/ai-service.key")
+  documents="$HOME/.config/zubeclaim-ai/demo-documents"
+fi
 work=$(mktemp -d)
 api_process='' web_process=''
 finish() {
@@ -26,7 +35,7 @@ eval "$(python3 - "$HOME/.microsoft/usersecrets/ZubeClaim-AI-Local-Tests/secrets
 import json, shlex, sys
 values = {name.lower(): value for name, value in json.load(open(sys.argv[1], encoding="utf-8-sig")).items()}
 for variable, name in [("app_database", "connectionstrings:zubeclaim"), ("migrations", "connectionstrings:migrations"),
-                       ("certificate", "keyprotection:certificatepath"), ("certificate_password", "keyprotection:certificatepassword")]:
+                       ("certificate", "keyprotection:certificatepath"), ("certificate_password", "keyprotection:certificatepassword"), ("worker_database", "connectionstrings:worker")]:
     print(f"{variable}={shlex.quote(values[name])}")
 PY
 )"
@@ -36,10 +45,10 @@ ZUBECLAIM_MIGRATIONS_CONNECTION="$migrations" dotnet \
   "backend/tools/ZubeClaim.DevTools/bin/$configuration/net10.0/ZubeClaim.DevTools.dll" seed-operator "$work/outbox"
 ZUBECLAIM_SECRETS_DIR="$work" scripts/setup-local-https.sh >/dev/null
 
-# The six-people-in-a-minute limits are raised for this run only. Port 1 has no virus scanner: documents must stay locked.
-ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__ZubeClaim="$app_database" \
+# The limits against many sign-ins in one minute are raised for this run only.
+ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__ZubeClaim="$app_database" ConnectionStrings__Worker="$worker_database" \
   KeyProtection__CertificatePath="$certificate" KeyProtection__CertificatePassword="$certificate_password" \
-  Invitations__OutboxDirectory="$work/outbox" Documents__Directory="$work/documents" Scanner__Port=1 \
+  Invitations__OutboxDirectory="$work/outbox" Documents__Directory="$work/documents" Scanner__Port="$scanner_port" Intelligence__Key="$reader_key" \
   RateLimits__CredentialsPerMinute=1000 RateLimits__RequestsPerMinute=100000 Kestrel__Endpoints__LocalHttp__Url="http://127.0.0.1:$api_port" \
   dotnet "backend/src/ZubeClaim.Api/bin/$configuration/net10.0/ZubeClaim.Api.dll" >"$work/api.log" 2>&1 &
 api_process=$!
@@ -54,7 +63,7 @@ done
 
 operator=$(sed -n 's/^To: //p' "$work"/outbox/*.txt)
 (cd frontend && NEXT_TELEMETRY_DISABLED=1 ZUBECLAIM_WEB_URL="https://localhost:$web_port" ZUBECLAIM_TEST_OUTBOX="$work/outbox" \
-  ZUBECLAIM_TEST_OPERATOR="$operator" npx playwright test "$@")
+  ZUBECLAIM_TEST_OPERATOR="$operator" ZUBECLAIM_TEST_DOCUMENTS="$documents" npx playwright test "$@")
 
 # Private details must not reach the log of the API.
 if grep -qE '@people\.example|SYN-[0-9]|fictional phrase|medically needed|1985-05-17' "$work/api.log"; then

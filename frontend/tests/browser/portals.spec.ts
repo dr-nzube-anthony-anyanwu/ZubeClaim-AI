@@ -13,6 +13,7 @@ const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISO
 let operator: Person, admin: Person, clinicAdmin: Person, clerk: Person, firstReviewer: Person, secondReviewer: Person;
 let preparer: Person, authorizer: Person, member: Person, stranger: Person;
 let claimPath = "";
+let secondPath = "";
 
 const everyone = () => [operator, admin, clinicAdmin, clerk, firstReviewer, secondReviewer, preparer, authorizer, member, stranger];
 
@@ -225,6 +226,51 @@ test("suspending an organization works at once", async () => {
   await clerk.page.getByRole("link", { name: number }).first().waitFor();
 });
 
+test("the same bill again is pointed out, and a person answers and decides", async () => {
+  await clerk.page.goto("/coverage");
+  await clerk.page.getByLabel("Member number").fill(number);
+  await clerk.page.getByLabel("Date of birth").fill("1985-05-17");
+  await clerk.page.getByLabel("Date of service").fill(day(0));
+  await clerk.page.getByLabel("Service code").fill("CONSULT");
+  await clerk.press("Check");
+  await clerk.press("Start a claim");
+  await expect(clerk.page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  secondPath = new URL(clerk.page.url()).pathname;
+  await clerk.page.getByLabel("Code").fill("CONSULT");
+  await clerk.page.getByLabel("Description").fill("Eye consultation");
+  await clerk.page.getByLabel("Quantity").fill("1");
+  await clerk.page.getByLabel(/Price/).fill("15000.00");
+  await clerk.press("Save");
+  await clerk.sees("Total NGN 15,000.00");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+
+  const { page } = firstReviewer;
+  await page.goto(secondPath);
+  await firstReviewer.press("Take this claim");
+  await expect(page.getByRole("heading", { name: /Looks like the same bill twice/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Open the other claim" })).toHaveAttribute("href", claimPath);
+  await expect(page.getByRole("button", { name: "Record decision" })).toHaveCount(0);
+  await firstReviewer.sees("Answer the marked hints first.");
+  // The reading service is off in this run: people can still work.
+  await firstReviewer.sees("You can work without waiting.");
+  await page.getByLabel("Was this hint useful?").first().selectOption("no");
+  await page.getByLabel("What did you find?").first().fill("Two eyes, two visits.");
+  await firstReviewer.press("Save answer");
+  await firstReviewer.sees("Two eyes, two visits.");
+  await expect(page.getByRole("button", { name: "Record decision" })).toBeVisible();
+
+  // Nobody at the clinic, and not the member, learns about hints.
+  const id = secondPath.split("/").at(-1);
+  for (const person of [clerk, member, admin, preparer]) expect(await person.status(`/claims/${id}/hints`)).toBe(403);
+  await clerk.page.reload();
+  await expect(clerk.page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await expect(clerk.page.getByText(/closer look|same bill/)).toHaveCount(0);
+  await member.page.goto(`/my/claims/${id}`);
+  await member.sees("Being reviewed");
+  await expect(member.page.getByText(/closer look|same bill/)).toHaveCount(0);
+});
+
 test("every page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
   test.setTimeout(240_000);
   const visitor = await (await browser.newContext()).newPage();
@@ -233,6 +279,7 @@ test("every page is readable, labelled and fits phone, tablet and computer", asy
     [visitor, ["/", "/sign-in", "/invitation", "/reset", "/account", "/missing-page"]],
     [clerk.page, ["/home", "/coverage", "/claims", claimPath, "/account"]],
     [secondReviewer.page, ["/home", "/coverage", claimPath]],
+    [firstReviewer.page, [secondPath]],
     [admin.page, ["/coverage", "/payments", "/audit", "/account"]],
     [authorizer.page, ["/payments"]],
     [member.page, ["/my", `/my/claims/${id}`, "/account"]],

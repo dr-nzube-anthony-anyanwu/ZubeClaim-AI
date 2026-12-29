@@ -35,7 +35,7 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-27 | Scanner broken or out of date | Any unclear answer keeps the file locked | `ClamAvScannerTests` | Tested | Uploads wait while it is off |
 | TR-28 | Medical documents read from disk | Encrypted per document, owner-only files, altered files refused | `DocumentTests` | Tested | Whoever controls this Ubuntu account can reach the keys |
 | TR-29 | Claim changed, skipped ahead or decided twice | Fixed steps, locks, versions, database rules | `ClaimLifeTests`, `ClaimSeparationTests` | Tested | None known |
-| TR-30 | Dishonest reviewer | One reviewer per claim, a different one for appeals, not about themselves, second approval for large amounts, full history | `ClaimSeparationTests`, `SecondApprovalTests` | Tested | Two people working together; many claims just below the amount are not flagged until Phase 07 |
+| TR-30 | Dishonest reviewer | One reviewer per claim, a different one for appeals, not about themselves, second approval for large amounts, full history | `ClaimSeparationTests`, `SecondApprovalTests` | Tested | Two people working together; decisions just below the amount are counted for auditors, not stopped |
 | TR-31 | Claim paid twice | One open payment per claim, locks, the same key for every attempt, lost answers looked up | `SettlementTests` | Tested | A real payment service would need its own proof |
 | TR-32 | One officer pays alone, or a reviewer pays their own decision | Two officers, checked in C# and the database; reviewers of the claim excluded | `SettlementTests`, `SettlementSeparationTests` | Tested | Two officers working together |
 | TR-33 | Ledger changed or out of balance | Entries can only be added; the database checks the balance | `SettlementSeparationTests` | Tested | The PostgreSQL administrator could still remove the rule |
@@ -48,3 +48,11 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-40 | A suspended organization keeps working | Checked on every request, in the API and the database | `PlatformTests` | Tested | None known |
 | TR-41 | A false request to reset an only administrator | Link goes only to that person's own address; recorded | `PlatformTests` | Tested | Whoever controls that mailbox gains the account; the operator must check the request |
 | TR-42 | A wrong clock changes the order of a claim's history | Steps are numbered | `MemberPortalTests` | Tested | The activity record is still sorted by time |
+| TR-43 | A hostile document attacks the reader | Virus scan first; own process with limits; sealed container | `test_reader.py`, `test-ai-service.sh` | Tested | An unknown fault in the PDF library or in Docker itself |
+| TR-44 | The reader sends documents away | No internet, no name lookups, no database | `test-ai-service.sh` | Tested | None known |
+| TR-45 | A reader that was taken over sends false values | Every value checked, with page and words; people compare | `HttpDocumentReaderTests` | Partly solved | Well-formed false values and invented words cannot be recognized |
+| TR-46 | The computer decides a claim | Worker without table rights; learned hints always weak | `ClaimCheckTests` | Tested | A reviewer may trust hints too much |
+| TR-47 | Orders hidden in a document | Text is only compared, never followed | `test_reader.py`, live browser test | Tested | Must be tested again in Phase 08 |
+| TR-48 | Hints accuse an honest person | No accusing words, reasons shown, hidden from clinics and members, answers counted | `ClaimCheckTests`, `hint-text.test.ts` | Tested | False alarms are certain; see the evaluation |
+| TR-49 | Hints reveal another insurer's claims | Compared only inside one insurer and one member | `ClaimCheckTests` | Tested | The same bill at two insurers is not noticed |
+| TR-50 | Results on made-up claims mistaken for real ones | Warnings in report, page and API answer | Evaluation report | Tested | Real performance is unknown |

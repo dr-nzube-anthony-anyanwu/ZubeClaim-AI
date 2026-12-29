@@ -52,9 +52,18 @@ export interface MyClaim {
   decisions: { number: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
   payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; at: string }[];
 }
-export type DashboardKey = "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "Paid";
+export type DashboardKey = "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
 export interface AuditLine { at: string; action: string; who: string; succeeded: boolean; detail: string | null }
+export type HintKind = "SameBillTwice" | "SimilarBill" | "PriceFarAbovePlan" | "ManyVisits" | "JustBelowSecondApproval" | "SplitBill" | "DocumentDiffers" | "DocumentNotReadable" | "UnusualPattern";
+export interface Hint { id: string; kind: HintKind; strength: "Notice" | "Strong"; detail: string | null; relatedClaimId: string | null; at: string; isUseful: boolean | null; note: string | null }
+export interface ReadingValue {
+  id: string; name: "ClinicName" | "MemberNumber" | "ServiceDate" | "Total" | "Item"; status: "Found" | "NotFound" | "Unclear"; value: string | null; code: string | null; quantity: number | null;
+  page: number | null; quote: string | null; confidence: number | null; agreement: "Same" | "Differs" | "NotInDocument"; claimed: string | null; correction: string | null;
+}
+export type ReadingStatus = "Read" | "NothingFound" | "Unreadable" | "Locked" | "TooManyPages" | "TooLarge" | "TookTooLong";
+export interface Reading { documentId: string; fileName: string; status: ReadingStatus; pages: number; usedOcr: boolean; values: ReadingValue[] }
+export interface Hints { state: "Waiting" | "Running" | "Done" | "Failed" | null; hints: Hint[]; readings: Reading[]; documentsWaiting: number }
 export interface Platform {
   organizations: { id: string; name: string; type: OrganizationType; status: "Active" | "Suspended"; createdAt: string; staff: number; claims: number }[];
   health: { signInsToday: number; refusedSignInsToday: number; resetsThisWeek: number; paymentsWithoutAnswer: number; documentsWaiting: number };

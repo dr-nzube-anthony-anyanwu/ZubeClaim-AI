@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using ZubeClaim.DevTools;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Organizations;
@@ -50,6 +51,8 @@ async Task SeedOperatorAsync(string outbox)
     var invitation = Invitation.Create(platform, email.ToUpperInvariant(), StaffRole.PlatformOperator, hash, null, now);
     database.AddRange(platform, invitation);
     await database.SaveChangesAsync();
+    // Checks left over from other tests would keep the background worker busy.
+    await database.Database.ExecuteSqlAsync($"UPDATE app.claim_checks SET state = 'Done', finished_at = now() WHERE state = 'Waiting'");
     await new FileInvitationDelivery(Options.Create(new InvitationOptions { OutboxDirectory = outbox }))
         .DeliverAsync(invitation.Id, email, platform.DisplayName, token, CancellationToken.None);
 }
@@ -99,8 +102,14 @@ async Task SeedAsync(string outbox)
     await SeedCoverageAsync(now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
-    await InvitePairAsync(StaffRole.ClaimsReviewer, "reviewer", outbox, now);
-    await InvitePairAsync(StaffRole.SettlementOfficer, "officer", outbox, now);
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    await InviteAsync(insurer, StaffRole.ClaimsReviewer, outbox, now, "reviewer-one@health-plan.example", "reviewer-two@health-plan.example");
+    await InviteAsync(insurer, StaffRole.SettlementOfficer, outbox, now, "officer-one@health-plan.example", "officer-two@health-plan.example");
+
+    // A separate insurer with claims that show hints.
+    var demoMutual = await DemoClaims.SeedAsync(database, now);
+    await InviteAsync(demoMutual, StaffRole.ClaimsReviewer, outbox, now, "reviewer@demo-mutual.example");
+    await InviteAsync(demoMutual, StaffRole.Auditor, outbox, now, "auditor@demo-mutual.example");
 
     // The enrolled member can sign in too, and sees only their own cover and claims.
     const string memberEmail = "member@people.example";
@@ -117,11 +126,10 @@ async Task SeedAsync(string outbox)
     }
 }
 
-async Task InvitePairAsync(StaffRole role, string name, string outbox, DateTimeOffset now)
+async Task InviteAsync(Organization insurer, StaffRole role, string outbox, DateTimeOffset now, params string[] emails)
 {
-    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
     var delivery = new FileInvitationDelivery(Options.Create(new InvitationOptions { OutboxDirectory = outbox }));
-    foreach (var email in new[] { $"{name}-one@health-plan.example", $"{name}-two@health-plan.example" })
+    foreach (var email in emails)
     {
         var address = email.ToUpperInvariant();
         if (await database.Users.AnyAsync(u => u.NormalizedEmail == address))

@@ -14,7 +14,7 @@ infrastructure/   local database container
 scripts/          setup, verify, scan and the commit check
 docs/  evidence/  .github/workflows/
 ```
-Later phases add `ai-services/` (07) and `mobile/` (09). The tests that follow a claim through the whole system are in `frontend/tests/browser`.
+`ai-services/` holds the Python reading service and the learning experiment. Phase 09 adds `mobile/`. The tests that follow a claim through the whole system are in `frontend/tests/browser`.
 
 Dependencies point inward: Api -> Infrastructure -> Application -> Domain. A test enforces this.
 

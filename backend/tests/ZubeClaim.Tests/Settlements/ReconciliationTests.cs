@@ -34,9 +34,9 @@ public sealed class ReconciliationTests
             .Where(t => t is { IsClass: true, IsAbstract: false } && t.IsAssignableTo(typeof(Application.Settlements.IPaymentService)));
         Assert.Equal(nameof(Infrastructure.Settlements.SimulatedPaymentService), Assert.Single(services).Name);
 
-        // The backend has no way to call another company over the internet.
-        var sources = Directory.EnumerateFiles(Path.Combine(Support.Repository.Root, "backend", "src"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains("/obj/", StringComparison.Ordinal));
-        Assert.DoesNotContain(sources, f => File.ReadAllText(f).Contains("HttpClient", StringComparison.Ordinal));
+        // The only network client is the document reader, and HttpDocumentReaderTests shows it can reach only this computer.
+        var clients = Directory.EnumerateFiles(Path.Combine(Support.Repository.Root, "backend", "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && File.ReadAllText(f).Contains("HttpClient", StringComparison.Ordinal));
+        Assert.Equal(["DependencyInjection.cs", "HttpDocumentReader.cs"], clients.Select(Path.GetFileName).Order());
     }
 }
