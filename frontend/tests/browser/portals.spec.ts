@@ -309,6 +309,93 @@ test("questions about totals are answered, and unclear ones are not guessed", as
   await clerk.sees("This page is not for your role.");
 });
 
+test("frames are covered once: used up, refused, appealed and free again", async () => {
+  const { page } = admin;
+  const person = `${number}-EYE`;
+  await page.goto("/coverage");
+  await page.getByText("Add a plan", { exact: true }).click();
+  await page.getByLabel("Plan name").fill("ZC-Fictional Eye Care");
+  await admin.press("Add plan");
+  const card = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "ZC-Fictional Eye Care" }) });
+  await card.getByText("Add a version").click();
+  await card.getByLabel("First day").fill(day(-100));
+  await card.getByLabel("Last day").fill(day(200));
+  await card.getByLabel("Yearly limit in naira").fill("400000.00");
+  await card.getByRole("button", { name: "Add version" }).click();
+  await card.getByText("Add a benefit").click();
+  await card.getByLabel("Benefit code").fill("FRAMES");
+  await card.getByLabel("Name", { exact: true }).fill("Frames");
+  await card.getByLabel("Most the insurer pays").fill("50000.00");
+  await card.getByLabel("How many pieces").fill("1");
+  await card.getByLabel("In how many months").fill("24");
+  await card.getByLabel("What is not included").fill("No sunglasses");
+  await card.getByRole("button", { name: "Add benefit" }).click();
+  await expect(card.getByText("Insurer pays up to NGN 50,000.00 in this plan period, 1 piece in 24 months")).toBeVisible();
+  await card.getByText("Add a service").click();
+  await card.getByLabel("Code", { exact: false }).last().fill("FRAME");
+  await card.getByLabel("Description").fill("Spectacle frame");
+  await card.getByLabel("Kind of service").selectOption("Frames");
+  await card.getByLabel("Price in naira").fill("50000.00");
+  await card.getByRole("combobox", { name: /^Benefit/ }).selectOption({ label: "Frames" });
+  await card.getByRole("button", { name: "Add service" }).click();
+  await expect(card.getByRole("cell", { name: /FRAME, Spectacle frame/ })).toBeVisible();
+  expect(await inspect(page, "/coverage", "insurer draft with benefits")).toEqual([]);
+  await card.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, publish" }).click();
+  await expect(card.getByText("Published")).toBeVisible();
+  const plans = await (await admin.context.request.get("/api/v1/plans")).json() as { name: string; versions: { id: string }[] }[];
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Glasses", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: plans.find((p) => p.name === "ZC-Fictional Eye Care")!.versions[0].id, startsOn: day(-60), endsOn: day(100) });
+
+  const check = async () => {
+    await clerk.page.goto("/coverage");
+    await clerk.page.getByLabel("Member number").fill(person);
+    await clerk.page.getByLabel("Date of birth").fill("1985-05-17");
+    await clerk.page.getByLabel("Date of service").fill(day(0));
+    await clerk.page.getByLabel("Service code").fill("FRAME");
+    await clerk.press("Check");
+  };
+  await check();
+  await clerk.sees("The member pays NGN 5,000.00.");
+  await clerk.press("Start a claim");
+  await expect(clerk.page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  const path = new URL(clerk.page.url()).pathname;
+  await clerk.page.getByLabel("Code").fill("FRAME");
+  await clerk.page.getByLabel("Description").fill("Spectacle frame");
+  await clerk.page.getByLabel(/Price/).fill("65000.00");
+  await clerk.press("Save");
+  await clerk.sees("Total NGN 65,000.00");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+
+  await firstReviewer.page.goto(path);
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.sees("Frames: 1 piece and NGN 50,000.00 of the insurer's part left before this claim");
+  await expect(firstReviewer.page.getByLabel(/Allow for FRAME/)).toHaveValue("50000.00");
+  expect(await inspect(firstReviewer.page, path, "reviewer claim with benefit")).toEqual([]);
+  await firstReviewer.page.getByLabel("Main reason").selectOption("PriceAbovePlan");
+  await firstReviewer.page.getByLabel("Explanation for the clinic and the member").fill("The plan pays for frames up to its price.");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Partly approved");
+
+  await check();
+  await clerk.sees("The member has already used up this benefit of the plan.");
+  await expect(clerk.page.getByText(/50,000|45,000/)).toHaveCount(0); // no figures for the clinic
+  await clerk.page.goto(path);
+  await clerk.page.getByLabel("Why should it be looked at again?").fill("Please check again.");
+  await clerk.press("Appeal");
+  await clerk.sees("Appealed, waiting for another reviewer");
+  await secondReviewer.page.goto(path);
+  await secondReviewer.press("Take this claim");
+  await secondReviewer.page.getByLabel(/Allow for FRAME/).fill("0");
+  await secondReviewer.page.getByLabel("Main reason").selectOption("MissingEvidence");
+  await secondReviewer.page.getByLabel("Explanation for the clinic and the member").fill("There is no prescription.");
+  await secondReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await secondReviewer.sees("Decision 2: Not approved");
+  await check();
+  await clerk.sees("The member pays NGN 5,000.00."); // refused, so the benefit is free again
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -505,9 +592,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("2 of 2 claims")).toBeVisible();
+  await expect(page.getByText("3 of 3 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("1 of 2 claims")).toBeVisible();
+  await expect(page.getByText("1 of 3 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

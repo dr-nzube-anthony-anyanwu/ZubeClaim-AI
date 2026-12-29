@@ -12,15 +12,22 @@ test("money is shown exactly, without becoming a number", () => {
 });
 
 test("only a clear yes is shown as covered", () => {
-  assert.equal(explain({ outcome: "Covered", reason: "None", memberShare: "10.00" }).title, "Covered");
-  assert.notEqual(explain({ outcome: "Covered", reason: "None", memberShare: null }).title, "Covered");
-  assert.equal(explain({ outcome: "NotCovered", reason: "WaitingPeriod", memberShare: null }).title, "Not covered");
-  assert.equal(explain({ outcome: "Unknown", reason: "ServiceNotListed", memberShare: null }).title, "Cannot confirm");
+  assert.equal(explain({ outcome: "Covered", reason: "None", memberShare: "10.00", isPartlyUsed: false }).title, "Covered");
+  assert.notEqual(explain({ outcome: "Covered", reason: "None", memberShare: null, isPartlyUsed: false }).title, "Covered");
+  assert.equal(explain({ outcome: "NotCovered", reason: "WaitingPeriod", memberShare: null, isPartlyUsed: false }).title, "Not covered");
+  assert.equal(explain({ outcome: "Unknown", reason: "ServiceNotListed", memberShare: null, isPartlyUsed: false }).title, "Cannot confirm");
 });
 
 test("every reason has an explanation, and a wrong detail is not named", () => {
   for (const reason of ["NotConfirmed", "NoContractOnDate", "NotEnrolledOnDate", "PlanNotEffective", "ServiceNotListed", "ServiceNotCovered", "WaitingPeriod"] as const) {
-    assert.ok(explain({ outcome: "Unknown", reason, memberShare: null }).detail.length > 20);
+    assert.ok(explain({ outcome: "Unknown", reason, memberShare: null, isPartlyUsed: false }).detail.length > 20);
   }
-  assert.match(explain({ outcome: "Unknown", reason: "NotConfirmed", memberShare: null }).detail, /member number and date of birth/);
+  assert.match(explain({ outcome: "Unknown", reason: "NotConfirmed", memberShare: null, isPartlyUsed: false }).detail, /member number and date of birth/);
+});
+
+test("a partly used benefit is never shown as fully covered", () => {
+  const answer = explain({ outcome: "Covered", reason: "None", memberShare: null, isPartlyUsed: true });
+  assert.equal(answer.title, "Covered in part");
+  assert.match(answer.detail, /may have to pay more/);
+  assert.equal(explain({ outcome: "NotCovered", reason: "BenefitUsedUp", memberShare: null, isPartlyUsed: false }).title, "Not covered");
 });

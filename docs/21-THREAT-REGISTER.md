@@ -68,3 +68,8 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-60 | A request reveals who is registered or asked before | The same answer for everybody | `AccessRequestTests` | Tested | Response times are not studied |
 | TR-61 | A visitor gives themselves rights | No role in the request, no direct access to the table, extra fields ignored | `AccessRequestTests` | Tested | None known |
 | TR-62 | Personal details of applicants stay forever | Deleted after 30 days by the background worker | `AccessRequestTests` | Tested | Backups keep them until they are deleted |
+| TR-63 | A benefit is used more often or for more money than allowed | One decision after the other per member; the database refuses the rest | `BenefitLimitTests` | Tested | None known |
+| TR-64 | "Once in 24 months" is avoided with older dates, several clinics or a renewed plan | Every period around the service date; counted by member, insurer and benefit code | `BenefitLimitTests` | Tested | An insurer that changes a benefit's code starts counting again; uses before this change are not counted |
+| TR-65 | A benefit stays blocked after a refusal, appeal or reversal | The database gives it back in the same transaction | `BenefitLimitTests` | Tested | None known |
+| TR-66 | New rules quietly change old plans | Compared with the old formula in 20,000 cases | `BenefitRuleTests` | Tested | None known |
+| TR-67 | A coverage answer reveals visits elsewhere or a hidden decision | No figures, dates or places; waiting decisions not counted | `BenefitLimitTests` | Partly solved | "Used up" still says that the member had this service before |

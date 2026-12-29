@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after UX-02 of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 29 December 2026, after EC-01a of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -30,7 +30,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phases 00 to 08 | Accepted by the owner |
 | Eye care upgrade, UX-01 design | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | UX-02, requests for access | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
+| EC-01a, eye care benefits | Built. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after UX-02 | 513 passed, 0 failed, 0 skipped, in two clean builds |
@@ -116,6 +117,7 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 |---|---|
 | Claim steps | `Domain/Claims/ClaimState.cs` |
 | Claim actions | `Infrastructure/Claims/ClaimService.cs` |
+| Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `benefit_room` and `use_benefit` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
 | Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
 | Background work | `Infrastructure/Intelligence/ClaimChecker.cs`, `Infrastructure/Assistants/SummaryRunner.cs` |
@@ -152,6 +154,7 @@ Our triggers raise their own error codes:
 | ZC003 | The claim step is not allowed, or submitted content would be changed |
 | ZC004 | The ledger does not balance |
 | ZC005 | A strong hint has no answer yet |
+| ZC006 | More than what is left of a benefit |
 
 Migrations usually come in pairs: one creates the tables, the next adds rules, rights and functions. They only go forward. Never edit a migration that has been pushed; add a new one.
 
@@ -173,6 +176,9 @@ Change `ClaimState.cs`, add a migration for the database's copy of the rule, and
 
 ### Show something new to a member
 Add it to a `my_` function in a new migration. Never give members access to a table. Ask whether a number could reveal something hidden.
+
+### Change a money or benefit rule
+Change `Naira`, `CoverageEvaluator` or `LineAllowance` and raise `RuleVersion`. The database has its own copy in `benefit_room`, `use_benefit` and `insurer_part`; change it in a new migration. Keep `Plans_without_benefits_calculate_exactly_as_before` passing, and let the independent calculation in `BenefitLimitTests` agree. Calculate each version of a claim on its own.
 
 ### Change a hint rule
 Change the C# and the Python rule and raise the version. Then run `scripts/ai-service.sh evaluate` and both test suites. Write the bar for success into Git before running an evaluation.
@@ -268,6 +274,11 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 - **Decisions (ADR-032):** a request gives no rights; one operator approves with a recorded check; the same answer for everybody; personal details for 30 days; no email and no status page.
 - **Found on the way:** an organization whose first invitation had expired was a dead end, and the database alone would have let the operator add an administrator to a working organization. Both are solved.
 - **Before the change** the local database was backed up, restored into a scratch database and compared table by table. The backup stays in the private folder.
+
+### EC-01a: eye care benefits
+- **Decisions (ADR-033):** benefits group services; the database records and gives back each use; the clinic learns no figures; published plans stay final and can be copied.
+- **Changed from the outline:** "needs authorization" waits for EC-01c, so that no plan asks for something clinics cannot do yet.
+- **Found on the way:** the hints calculated the insurer's part by rounding the other way round than the decision did, which could differ by one kobo. Both now use the same rule.
 
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.

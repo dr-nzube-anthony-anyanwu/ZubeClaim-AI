@@ -3,8 +3,14 @@
 import { confirmFirst } from "../../../components/confirm";
 import { Area, Field, Form } from "../../../components/form";
 import { send, type Claim, type ClaimRevision } from "../../../lib/api-client";
+import { leftText } from "../../../lib/benefit-text";
 import { findingText, reasonText } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
+
+function shares(revision: ClaimRevision): boolean {
+  const names = revision.lines.flatMap((l) => l.benefit?.name ?? []);
+  return new Set(names).size < names.length;
+}
 
 export function DecisionForm({ claim, revision, onDone }: { claim: Claim; revision: ClaimRevision; onDone: () => void }) {
   return (
@@ -20,7 +26,8 @@ export function DecisionForm({ claim, revision, onDone }: { claim: Claim; revisi
       }}>
         {revision.lines.map((l) => (
           <Field key={l.id} label={`Allow for ${l.serviceCode}, claimed ${naira(l.amount)}`} name={`allowed-${l.id}`} inputMode="decimal"
-            pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.most ?? "0"} hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}`} />))}
+            pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.suggested ?? "0"} hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}.${l.benefit ? ` ${leftText(l.benefit)}.` : ""}`} />))}
+        {shares(revision) && <p className="small-note">Some services share a benefit. Together they cannot go over what is left of it.</p>}
         <label className="field"><span>Main reason</span>
           <select name="reason">{Object.entries(reasonText).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
         <Area label="Explanation for the clinic and the member" name="note" required={false} hint="Needed when you allow less than was claimed." />

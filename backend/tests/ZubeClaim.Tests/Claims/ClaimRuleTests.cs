@@ -27,7 +27,7 @@ public sealed class ClaimRuleTests
     {
         // NGN 20,000 claimed, the plan allows 15,000, the member pays 10% of that.
         var line = ClaimLine.Create(Guid.NewGuid(), 1, "CONSULT", "Consultation", 1, 20_000m, Now);
-        var allowance = Allow(line, new ServiceFacts(true, 15_000m, 10m, 0));
+        var allowance = Allow(line, new ServiceFacts(true, 15_000m, new MemberShare(10m), 0));
         var (decision, _) = Decide([allowance], [15_000m], DecisionReason.PriceAbovePlan, "Above the plan's price.");
         Assert.Equal((ClaimState.PartiallyApproved, 20_000m, 15_000m, 1_500m, 13_500m),
             (decision.Outcome, decision.Submitted, decision.Allowed, decision.MemberPays, decision.InsurerPays));
@@ -37,17 +37,17 @@ public sealed class ClaimRuleTests
     public void Reviewer_cannot_allow_more_than_the_plan_or_the_claim()
     {
         var line = ClaimLine.Create(Guid.NewGuid(), 1, "CONSULT", "Consultation", 2, 10_000m, Now);
-        Assert.Equal(20_000m, Allow(line, new ServiceFacts(true, 15_000m, 0m, 0)).Most); // the claim asked for less than the plan's price
+        Assert.Equal(20_000m, Allow(line, new ServiceFacts(true, 15_000m, new MemberShare(0m), 0)).Most); // the claim asked for less than the plan's price
         Assert.Equal(0m, Allow(line, null).Most); // not listed in the plan
-        Assert.Equal(0m, Allow(line, new ServiceFacts(false, 15_000m, 0m, 0)).Most);
-        Assert.Throws<DomainRuleException>(() => Decide([Allow(line, new ServiceFacts(true, 9_000m, 0m, 0))], [18_000.01m], DecisionReason.Other, "Too much."));
+        Assert.Equal(0m, Allow(line, new ServiceFacts(false, 15_000m, new MemberShare(0m), 0)).Most);
+        Assert.Throws<DomainRuleException>(() => Decide([Allow(line, new ServiceFacts(true, 9_000m, new MemberShare(0m), 0))], [18_000.01m], DecisionReason.Other, "Too much."));
         Assert.Throws<DomainRuleException>(() => Decide([Allow(line, null)], [1m], DecisionReason.Other, "Not listed."));
     }
 
     [Fact]
     public void Less_than_the_full_amount_needs_a_reason_and_an_explanation()
     {
-        var allowance = Allow(ClaimLine.Create(Guid.NewGuid(), 1, "CONSULT", "Consultation", 1, 100m, Now), new ServiceFacts(true, 100m, 0m, 0));
+        var allowance = Allow(ClaimLine.Create(Guid.NewGuid(), 1, "CONSULT", "Consultation", 1, 100m, Now), new ServiceFacts(true, 100m, new MemberShare(0m), 0));
         Assert.Equal(ClaimState.Approved, Decide([allowance], [100m], DecisionReason.MeetsPlan, null).Decision.Outcome);
         Assert.Throws<DomainRuleException>(() => Decide([allowance], [0m], DecisionReason.MissingEvidence, null));
         Assert.Throws<DomainRuleException>(() => Decide([allowance], [50m], DecisionReason.MeetsPlan, "A note."));
@@ -80,7 +80,7 @@ public sealed class ClaimRuleTests
     }
 
     private static LineAllowance Allow(ClaimLine line, ServiceFacts? service) =>
-        LineAllowance.Work(line, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), service), Date);
+        LineAllowance.WorkAll([(line, new CoverageFacts(Year, new EnrollmentFacts(Year, Year.StartsOn, Year), service))], Date).Single();
 
     private static (ClaimDecision Decision, IReadOnlyList<ClaimDecisionLine> Lines) Decide(
         IReadOnlyList<LineAllowance> allowances, decimal[] chosen, DecisionReason reason, string? note) =>

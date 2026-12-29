@@ -28,7 +28,8 @@ public sealed record DecisionRequest(int Version, DecisionReason Reason, [proper
 public sealed record ClaimSummaryResponse(Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State,
     string Total, bool IsMine, DateTimeOffset CreatedAt);
 public sealed record ClaimLineResponse(Guid Id, string ServiceCode, string Description, int Quantity, string UnitPrice, string Amount,
-    CoverageReason? Finding, string? Most);
+    CoverageReason? Finding, string? Most, string? Suggested, BenefitRoomResponse? Benefit);
+public sealed record BenefitRoomResponse(string Name, int? UnitsLeft, string? AmountLeft);
 public sealed record ClaimRevisionResponse(int Number, string? Note, string Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineResponse> Lines);
 public sealed record ClaimDecisionResponse(int Round, ClaimState Outcome, DecisionReason Reason, string? Note, string Submitted,
     string Allowed, string MemberPays, string InsurerPays, DateTimeOffset DecidedAt,
@@ -145,7 +146,8 @@ public sealed class ClaimEndpoints : IEndpointModule
         Naira.Currency, c.LimitLeft is { } left ? Money.Write(left) : null,
         [.. c.Revisions.Select(r => new ClaimRevisionResponse(r.Number, r.Note, Money.Write(r.Total), r.SubmittedAt,
             [.. r.Lines.Select(l => new ClaimLineResponse(l.Id, l.ServiceCode, l.Description, l.Quantity, Money.Write(l.UnitPrice), Money.Write(l.Amount),
-                l.Finding, l.Most is { } most ? Money.Write(most) : null))]))],
+                l.Finding, l.Most is { } most ? Money.Write(most) : null, l.Suggested is { } suggested ? Money.Write(suggested) : null,
+                l.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, room.AmountLeft is { } rest ? Money.Write(rest) : null) : null))]))],
         c.Documents,
         [.. c.Decisions.Select(d => new ClaimDecisionResponse(d.Round, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
             Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.DecidedAt,

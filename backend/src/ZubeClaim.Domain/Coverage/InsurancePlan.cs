@@ -68,9 +68,14 @@ public sealed class PlanVersion
         }
     }
 
-    public void Publish(int services, DateTimeOffset now)
+    public void Publish(int services, DateTimeOffset now, int emptyBenefits = 0)
     {
         RequireDraft();
+        if (emptyBenefits > 0)
+        {
+            throw new DomainRuleException("A benefit has no service yet. Add one, or remove the benefit.");
+        }
+
         if (services == 0)
         {
             throw new DomainRuleException("Add at least one service before publishing.");
@@ -96,10 +101,33 @@ public sealed class PlanService
     public decimal MemberPercent { get; private set; }
     public int WaitingDays { get; private set; }
 
+    /// <summary>Instead of a percentage. Paid once per service line.</summary>
+    public decimal? MemberFixed { get; private set; }
+    public ServiceCategory Category { get; private set; }
+    public Guid? BenefitId { get; private set; }
+
+    public MemberShare Share => new(MemberPercent, MemberFixed);
+
     public static PlanService Create(PlanVersion version, string code, string description, bool isCovered,
-        decimal price, decimal memberPercent, int waitingDays, DateTimeOffset now)
+        decimal price, decimal memberPercent, int waitingDays, DateTimeOffset now,
+        decimal? memberFixed = null, ServiceCategory category = ServiceCategory.Other, PlanBenefit? benefit = null)
     {
         version.RequireDraft();
+        if (memberFixed is not null && memberPercent != 0)
+        {
+            throw new DomainRuleException("The member pays a percentage or a fixed amount, not both.");
+        }
+
+        if (benefit is not null && benefit.PlanVersionId != version.Id)
+        {
+            throw new DomainRuleException("This benefit belongs to another plan version.");
+        }
+
+        if (benefit is not null && !isCovered)
+        {
+            throw new DomainRuleException("A service that is not covered cannot use a benefit.");
+        }
+
         if (memberPercent is < 0 or > 100 || decimal.Round(memberPercent, 2) != memberPercent)
         {
             throw new DomainRuleException("The member's share must be between 0 and 100 percent.");
@@ -121,6 +149,9 @@ public sealed class PlanService
             Price = Naira.Require(price, "price"),
             MemberPercent = memberPercent,
             WaitingDays = waitingDays,
+            MemberFixed = memberFixed is { } amount ? Naira.Require(amount, "member's share") : null,
+            Category = category,
+            BenefitId = benefit?.Id,
         };
     }
 }

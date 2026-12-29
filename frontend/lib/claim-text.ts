@@ -38,6 +38,7 @@ export const findingText: Record<Eligibility["reason"], string> = {
   ServiceNotListed: "Not listed in the plan",
   ServiceNotCovered: "Not covered",
   WaitingPeriod: "Waiting period",
+  BenefitUsedUp: "Benefit used up",
 };
 
 export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release" | "accept" | "confirm";

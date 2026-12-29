@@ -3,6 +3,7 @@ using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain;
 using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Portals;
@@ -12,7 +13,8 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
 {
     private sealed record CoverageRow(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
         DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used);
-    private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays);
+    private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays,
+        decimal? MemberFixed, string Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
     private sealed record ClaimRow(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, string State, int Version, decimal Total, bool ClinicAccepted);
     private sealed record DecisionRow(int Number, string Outcome, string Reason, string? Note, decimal Submitted, decimal Allowed,
         decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
@@ -31,12 +33,14 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                 """).ToListAsync(cancellationToken);
             var services = (await database.Database.SqlQuery<ServiceRow>($"""
                 SELECT enrollment_id AS "EnrollmentId", description AS "Description", is_covered AS "IsCovered", member_percent AS "MemberPercent",
-                  waiting_days AS "WaitingDays" FROM app.my_services()
+                  waiting_days AS "WaitingDays", member_fixed AS "MemberFixed", category AS "Category", benefit AS "Benefit", amount_limit AS "AmountLimit",
+                  times AS "Times", every_months AS "EveryMonths", exclusions AS "Exclusions" FROM app.my_services()
                 """).ToListAsync(cancellationToken)).ToLookup(s => s.EnrollmentId);
             return [.. rows.OrderByDescending(r => r.StartsOn).Select(r => new MyCoverageView(r.EnrollmentId, r.Insurer, r.MemberNumber, r.MemberName,
                 r.PlanName, r.StartsOn, r.EndsOn, r.AnnualLimit, r.Used,
                 [.. services[r.EnrollmentId].OrderBy(s => s.Description, StringComparer.Ordinal)
-                    .Select(s => new MyServiceView(s.Description, s.IsCovered, s.MemberPercent, s.WaitingDays))]))];
+                    .Select(s => new MyServiceView(s.Description, s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed,
+                        Enum.Parse<ServiceCategory>(s.Category), s.Benefit, s.AmountLimit, s.Times, s.EveryMonths, s.Exclusions))]))];
         }, cancellationToken);
 
     public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken) =>

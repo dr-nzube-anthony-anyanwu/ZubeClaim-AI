@@ -3,6 +3,7 @@ ANY /health/live public
 ANY /health/ready public
 DELETE /api/v1/claims/{id:guid}/documents/{documentId:guid} ProviderStaff
 DELETE /api/v1/insured-members/{id:guid}/account InsurerAdministrator
+DELETE /api/v1/plan-versions/{id:guid}/benefits/{benefitId:guid} InsurerAdministrator
 DELETE /api/v1/plan-versions/{id:guid}/services/{serviceId:guid} InsurerAdministrator
 GET /api/v1/audit AuditReaders
 GET /api/v1/auth/csrf public
@@ -76,6 +77,8 @@ POST /api/v1/notices/{id:guid}/read InsurerOrProviderStaff
 POST /api/v1/organizations PlatformOperator+Staff
 POST /api/v1/organizations/{id:guid}/invitations OrganizationAdministrator+Staff
 POST /api/v1/organizations/{id:guid}/staff/{membershipId:guid}/reset-sign-in OrganizationAdministrator+Staff
+POST /api/v1/plan-versions/{id:guid}/benefits InsurerAdministrator
+POST /api/v1/plan-versions/{id:guid}/copy InsurerAdministrator
 POST /api/v1/plan-versions/{id:guid}/publish InsurerAdministrator
 POST /api/v1/plan-versions/{id:guid}/services InsurerAdministrator
 POST /api/v1/plans InsurerAdministrator

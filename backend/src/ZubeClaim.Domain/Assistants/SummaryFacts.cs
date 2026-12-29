@@ -20,7 +20,8 @@ public enum FactKind
 /// </summary>
 public sealed record Fact(string Id, FactKind Kind, string Text, bool Important);
 
-public sealed record SummaryLine(string Label, int Quantity, decimal UnitPrice, decimal? PlanPrice, CoverageOutcome Outcome, CoverageReason Reason);
+public sealed record SummaryLine(string Label, int Quantity, decimal UnitPrice, decimal? PlanPrice, CoverageOutcome Outcome, CoverageReason Reason,
+    int? UnitsLeft = null, decimal? AmountLeft = null);
 public sealed record SummaryDocument(ReadingStatus? Status, IReadOnlyList<ValueName> Differs, IReadOnlyList<ValueName> NotFound, IReadOnlyList<string> ServicesFound);
 public sealed record SummaryHint(HintKind Kind, HintStrength Strength, bool Answered);
 
@@ -65,7 +66,20 @@ public static class FactAssistants
             };
         }
 
-        yield return (FactKind.Eligibility, $"Within the plan's prices, the insurer would pay {Money(c.Expected)}"
+        foreach (var line in c.Lines.Where(l => l.Outcome is CoverageOutcome.Covered))
+        {
+            if (line.UnitsLeft is { } units && units < line.Quantity)
+            {
+                yield return (FactKind.Eligibility, $"{line.Label}: the benefit has only {Count(units, "piece")} left.", true);
+            }
+
+            if (line.AmountLeft is { } left && left < Math.Min(line.UnitPrice, line.PlanPrice!.Value) * line.Quantity)
+            {
+                yield return (FactKind.Eligibility, $"{line.Label}: the benefit has {Money(left)} left for the insurer's part.", true);
+            }
+        }
+
+        yield return (FactKind.Eligibility, $"Within the plan's prices{(c.Lines.Any(l => l.UnitsLeft is not null || l.AmountLeft is not null) ? " and before the benefit limits" : "")}, the insurer would pay {Money(c.Expected)}"
             + (c.Lines.Any(l => l.Outcome is CoverageOutcome.Unknown) ? ", not counting services that the plan does not list." : "."), true);
         if (c.Expected > c.LimitLeft)
         {
@@ -168,6 +182,7 @@ public static class FactAssistants
     {
         CoverageReason.ServiceNotCovered => "the service is excluded",
         CoverageReason.WaitingPeriod => "the waiting period was not over",
+        CoverageReason.BenefitUsedUp => "the benefit is used up",
         CoverageReason.NoContractOnDate => "the clinic had no contract that day",
         CoverageReason.PlanNotEffective => "the plan was not in force",
         _ => "the person was not enrolled that day",

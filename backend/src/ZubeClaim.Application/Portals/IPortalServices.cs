@@ -1,12 +1,14 @@
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 
 namespace ZubeClaim.Application.Portals;
 
 public sealed record MyCoverageView(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
     DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, IReadOnlyList<MyServiceView> Services);
-public sealed record MyServiceView(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays);
+public sealed record MyServiceView(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays, decimal? MemberFixed,
+    ServiceCategory Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, decimal Total, bool ClinicAccepted);
 public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount);

@@ -10,7 +10,7 @@ public sealed class CoverageRuleTests
     private static readonly EnrollmentFacts Enrolled = new(
         new DatePeriod(new DateOnly(2026, 3, 1), new DateOnly(2026, 8, 31)), new DateOnly(2026, 3, 1),
         new DatePeriod(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)));
-    private static readonly ServiceFacts Consultation = new(true, 15_000m, 10m, 0);
+    private static readonly ServiceFacts Consultation = new(true, 15_000m, new MemberShare(10m), 0);
 
     [Theory]
     [InlineData("2026-02-28", CoverageOutcome.NotCovered, CoverageReason.NotEnrolledOnDate)] // the day before
@@ -45,7 +45,7 @@ public sealed class CoverageRuleTests
             new CoverageFacts(Contract, Enrolled, Consultation with { WaitingDays = 30 }), DateOnly.Parse(date, null)).Outcome);
 
     [Fact]
-    public void Blueprint_example_is_exact() => Assert.Equal((1_500.00m, 13_500.00m), Naira.Split(15_000m, 10m));
+    public void Blueprint_example_is_exact() => Assert.Equal((1_500.00m, 13_500.00m), Naira.Split(15_000m, new MemberShare(10m)));
 
     [Fact]
     public void Both_parts_always_add_up_to_the_price()
@@ -54,7 +54,7 @@ public sealed class CoverageRuleTests
         {
             for (var percent = 0m; percent <= 100m; percent += 0.37m)
             {
-                var (member, insurer) = Naira.Split(price, percent);
+                var (member, insurer) = Naira.Split(price, new MemberShare(percent));
                 Assert.Equal(price, member + insurer);
                 Assert.True(member >= 0 && insurer >= 0 && decimal.Round(member, 2) == member);
             }

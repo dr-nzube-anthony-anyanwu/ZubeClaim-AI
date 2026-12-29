@@ -6,12 +6,15 @@ using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain;
 using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 
 namespace ZubeClaim.Api.Endpoints;
 
 public sealed record MyCoverageResponse(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
-    DateOnly StartsOn, DateOnly EndsOn, string AnnualLimit, string Used, IReadOnlyList<MyServiceView> Services);
+    DateOnly StartsOn, DateOnly EndsOn, string AnnualLimit, string Used, IReadOnlyList<MyServiceResponse> Services);
+public sealed record MyServiceResponse(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays, string? MemberFixed,
+    ServiceCategory Category, string? Benefit, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record MyClaimSummaryResponse(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, string Total, bool ClinicAccepted, bool MayAppeal);
 public sealed record MyClaimLineResponse(string Description, int Quantity, string Amount);
@@ -30,7 +33,9 @@ public sealed class PortalEndpoints : IEndpointModule
         var my = endpoints.MapGroup("/api/v1/my").RequireAuthorization(Policies.OwnRecords);
         my.MapGet("/coverage", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListCoverageAsync(actors.Current!, cancel)).Select(c => new MyCoverageResponse(c.EnrollmentId, c.Insurer,
-                c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), c.Services))));
+                c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), [.. c.Services.Select(s => new MyServiceResponse(s.Description,
+                    s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.Benefit,
+                    s.AmountLimit is { } limit ? Money.Write(limit) : null, s.Times, s.EveryMonths, s.Exclusions))]))));
         my.MapGet("/claims", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, cancel)).Select(Describe)));
         my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>

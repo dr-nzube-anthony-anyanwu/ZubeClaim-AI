@@ -26,7 +26,7 @@ public sealed class Insurer : IDisposable
     public DateOnly EnrolledFrom { get; } = Today.AddDays(-100);
     public DateOnly EnrolledTo { get; } = Today.AddDays(60);
 
-    public static async Task<Insurer> CreateAsync(ApiFactory factory)
+    public static async Task<Insurer> CreateAsync(ApiFactory factory, Func<Insurer, Task>? addToPlan = null)
     {
         var world = new World(factory);
         var organization = await World.OrganizationAsync(OrganizationType.Insurer);
@@ -44,6 +44,7 @@ public sealed class Insurer : IDisposable
         await insurer.AddServiceAsync(insurer.VersionId, "CONSULT", "15000.00", 10, 0, true);
         await insurer.AddServiceAsync(insurer.VersionId, "SURGERY", "250000.00", 20, 120, true);
         await insurer.AddServiceAsync(insurer.VersionId, "COSMETIC", "90000.00", 0, 0, false);
+        await (addToPlan?.Invoke(insurer) ?? Task.CompletedTask);
         await insurer.ExpectAsync(HttpMethod.Post, $"/api/v1/plan-versions/{insurer.VersionId}/publish", new { }, HttpStatusCode.NoContent);
         insurer.ContractId = await insurer.AddAsync("/api/v1/contracts", new { providerId = clinic.Id, startsOn = Today.AddDays(-150) });
         insurer.MemberId = await insurer.AddAsync("/api/v1/insured-members",

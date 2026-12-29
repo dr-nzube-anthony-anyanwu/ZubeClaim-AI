@@ -20,12 +20,12 @@ const pages: Record<string, Solution> = {
   insurers: {
     eyebrow: "For HMOs and insurers", title: "Clear plans, explained decisions",
     intro: "From publishing a plan to paying a claim, each step has one responsible person and a full history.",
-    parts: [["Plans and prices", "Publish dated versions with prices, patient shares and waiting periods. Published versions are final."],
+    parts: [["Plans and prices", "Publish dated versions with prices, patient shares, waiting periods and limits for frames, lenses or eye tests. Published versions are final."],
       ["Review with evidence", "Services, plan rules and documents side by side, with hints about things worth a closer look."],
       ["Second approval", "Large amounts need two reviewers. You set the amount."],
       ["Payment by two officers", "One prepares, another authorizes. The ledger must balance. All payments are simulated."],
       ["Audit", "Auditors read claims, payments and activity without being able to change anything."]],
-    planned: ["Limits per eye care benefit and fixed co-payments", "Deciding prior authorization requests"],
+    planned: ["Deciding prior authorization requests"],
   },
   members: {
     eyebrow: "For insured members", title: "Your cover and your claims, in plain words",

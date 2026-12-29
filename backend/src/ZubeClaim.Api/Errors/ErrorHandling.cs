@@ -44,6 +44,7 @@ public sealed partial class GlobalExceptionHandler(
             BadHttpRequestException badRequest => badRequest.StatusCode,
             DomainRuleException => StatusCodes.Status422UnprocessableEntity,
             ClaimConflictException => StatusCodes.Status409Conflict,
+            _ when DatabaseErrors.IsBenefitUsedUp(exception) => StatusCodes.Status422UnprocessableEntity,
             _ when DatabaseErrors.IsOverLimit(exception) => StatusCodes.Status422UnprocessableEntity,
             _ when DatabaseErrors.IsConflict(exception) => StatusCodes.Status409Conflict,
             _ when DatabaseErrors.IsBusy(exception) => StatusCodes.Status503ServiceUnavailable,
@@ -68,6 +69,7 @@ public sealed partial class GlobalExceptionHandler(
     private static string? Explain(Exception exception) => exception switch
     {
         DomainRuleException or ClaimConflictException => exception.Message,
+        _ when DatabaseErrors.IsBenefitUsedUp(exception) => "Another decision has just used this benefit, so less is left. Reload the page to see how much.",
         _ when DatabaseErrors.IsOverLimit(exception) => "This is more than what is left of the member's yearly limit.",
         _ when DatabaseErrors.IsBusy(exception) => "The system is busy. Reload the page to see the current state, then try again.",
         _ => null,

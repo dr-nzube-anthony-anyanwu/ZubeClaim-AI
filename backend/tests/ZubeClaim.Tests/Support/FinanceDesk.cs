@@ -15,9 +15,9 @@ public sealed class FinanceDesk : IDisposable
     public required SecureClient First { get; init; }
     public required SecureClient Second { get; init; }
 
-    public static async Task<FinanceDesk> OpenAsync(ApiFactory factory)
+    public static async Task<FinanceDesk> OpenAsync(ApiFactory factory, ClaimDesk? desk = null)
     {
-        var claims = await ClaimDesk.OpenAsync(factory);
+        var claims = desk ?? await ClaimDesk.OpenAsync(factory);
         var world = new World(factory);
         return new FinanceDesk
         {

@@ -36,6 +36,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<InsurancePlan> Plans => Set<InsurancePlan>();
     public DbSet<PlanVersion> PlanVersions => Set<PlanVersion>();
     public DbSet<PlanService> PlanServices => Set<PlanService>();
+    public DbSet<PlanBenefit> PlanBenefits => Set<PlanBenefit>();
     public DbSet<ProviderContract> Contracts => Set<ProviderContract>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<EligibilityCheck> EligibilityChecks => Set<EligibilityCheck>();
@@ -46,6 +47,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<ClaimDecision> ClaimDecisions => Set<ClaimDecision>();
     public DbSet<ClaimDecisionLine> ClaimDecisionLines => Set<ClaimDecisionLine>();
     public DbSet<BenefitReservation> BenefitReservations => Set<BenefitReservation>();
+    public DbSet<BenefitUse> BenefitUses => Set<BenefitUse>();
     public DbSet<ClaimEvent> ClaimEvents => Set<ClaimEvent>();
     public DbSet<Notice> Notices => Set<Notice>();
     public DbSet<DecisionConfirmation> DecisionConfirmations => Set<DecisionConfirmation>();
@@ -201,6 +203,30 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             version.HasIndex(v => new { v.PlanId, v.Number }).IsUnique();
             version.HasOne<InsurancePlan>().WithMany().HasForeignKey(v => v.PlanId).OnDelete(DeleteBehavior.Restrict);
         });
+        builder.Entity<PlanBenefit>(benefit =>
+        {
+            benefit.ToTable("plan_benefits", AppSchema);
+            benefit.Property(b => b.Id).ValueGeneratedNever();
+            benefit.Property(b => b.Code).HasMaxLength(30);
+            benefit.Property(b => b.Name).HasMaxLength(80);
+            benefit.Property(b => b.Exclusions).HasMaxLength(200);
+            benefit.Property(b => b.AmountLimit).HasPrecision(19, 2);
+            benefit.HasIndex(b => new { b.PlanVersionId, b.Code }).IsUnique();
+            benefit.HasOne<PlanVersion>().WithMany().HasForeignKey(b => b.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<BenefitUse>(use =>
+        {
+            use.ToTable("benefit_uses", AppSchema);
+            use.Property(u => u.Id).ValueGeneratedNever();
+            use.Property(u => u.BenefitCode).HasMaxLength(30);
+            use.Property(u => u.Amount).HasPrecision(19, 2);
+            use.HasIndex(u => new { u.MemberId, u.InsurerId, u.BenefitCode });
+            use.HasIndex(u => u.ClaimId);
+            use.HasIndex(u => u.DecisionLineId).IsUnique();
+            use.HasOne<PlanBenefit>().WithMany().HasForeignKey(u => u.BenefitId).OnDelete(DeleteBehavior.Restrict);
+            use.HasOne<ClaimDecisionLine>().WithMany().HasForeignKey(u => u.DecisionLineId).OnDelete(DeleteBehavior.Restrict);
+            use.HasOne<Claim>().WithMany().HasForeignKey(u => u.ClaimId).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<PlanService>(service =>
         {
             service.ToTable("plan_services", AppSchema);
@@ -209,6 +235,10 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             service.Property(s => s.Description).HasMaxLength(200);
             service.Property(s => s.Price).HasPrecision(19, 2);
             service.Property(s => s.MemberPercent).HasPrecision(5, 2);
+            service.Property(s => s.MemberFixed).HasPrecision(19, 2);
+            service.Property(s => s.Category).HasDefaultValue(ServiceCategory.Other).HasSentinel(ServiceCategory.Other);
+            // The benefit must belong to the same plan version.
+            service.HasOne<PlanBenefit>().WithMany().HasForeignKey(s => new { s.PlanVersionId, s.BenefitId }).HasPrincipalKey(b => new { b.PlanVersionId, b.Id }).OnDelete(DeleteBehavior.Restrict);
             service.HasIndex(s => new { s.PlanVersionId, s.Code }).IsUnique();
             service.HasOne<PlanVersion>().WithMany().HasForeignKey(s => s.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
         });

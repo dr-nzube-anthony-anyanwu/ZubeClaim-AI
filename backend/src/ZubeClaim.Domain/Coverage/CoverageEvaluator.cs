@@ -19,15 +19,28 @@ public enum CoverageReason
     ServiceNotListed,
     ServiceNotCovered,
     WaitingPeriod,
+
+    /// <summary>The money or the number of pieces is used up. When and where is not said.</summary>
+    BenefitUsedUp,
 }
 
 /// <summary>Everything the decision depends on. A null part means the information is missing.</summary>
 public sealed record CoverageFacts(
     DatePeriod? Contract, EnrollmentFacts? Enrollment, ServiceFacts? Service);
 public sealed record EnrollmentFacts(DatePeriod Period, DateOnly FirstEnrolledOn, DatePeriod PlanPeriod);
-public sealed record ServiceFacts(bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+public sealed record ServiceFacts(bool IsCovered, decimal Price, MemberShare Share, int WaitingDays, BenefitRoom? Benefit = null);
 
-public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Reason, decimal? MemberShare = null);
+/// <summary>What is left of a benefit on the date of service, before this claim. Null means "no such limit".</summary>
+public sealed record BenefitRoom(Guid Id, string Name, int? UnitsLeft, decimal? AmountLeft)
+{
+    public bool IsUsedUp => UnitsLeft <= 0 || AmountLeft <= 0;
+}
+
+public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Reason, decimal? MemberShare = null)
+{
+    /// <summary>Covered, but less than the full price is left. The member may pay more, so no share is promised.</summary>
+    public bool IsPartlyUsed => Outcome is CoverageOutcome.Covered && MemberShare is null;
+}
 
 /// <summary>
 /// The coverage rules. No database, clock or randomness: the same facts always give the same answer,
@@ -35,7 +48,7 @@ public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Re
 /// </summary>
 public static class CoverageEvaluator
 {
-    public const string RuleVersion = "2026.1";
+    public const string RuleVersion = "2026.2";
 
     public static CoverageDecision Evaluate(CoverageFacts facts, DateOnly serviceDate)
     {
@@ -65,10 +78,18 @@ public static class CoverageEvaluator
             return No(CoverageReason.ServiceNotCovered);
         }
 
-        return serviceDate < enrollment.FirstEnrolledOn.AddDays(service.WaitingDays)
-            ? No(CoverageReason.WaitingPeriod)
-            : new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None,
-                Naira.Split(service.Price, service.MemberPercent).Member);
+        if (serviceDate < enrollment.FirstEnrolledOn.AddDays(service.WaitingDays))
+        {
+            return No(CoverageReason.WaitingPeriod);
+        }
+
+        var (member, insurer) = Naira.Split(service.Price, service.Share);
+        return service.Benefit switch
+        {
+            { IsUsedUp: true } => No(CoverageReason.BenefitUsedUp),
+            { AmountLeft: { } left } when insurer > left => new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None),
+            _ => new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None, member),
+        };
     }
 
     private static CoverageDecision No(CoverageReason reason) => new(CoverageOutcome.NotCovered, reason);

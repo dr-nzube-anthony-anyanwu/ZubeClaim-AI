@@ -33,6 +33,7 @@
 | 030 | Follows the plan approved 29 December 2026, changed by the owner the same day | OpenRouter with cheap paid models chosen by difficulty, off by default, money limits in the database | Small costs once switched on; a second approval is needed for that |
 | 031 | Follows the plan approved 29 December 2026 | Eye care positioning and one design system, without new packages | Every page changed at once; business rules, API and database did not |
 | 032 | Follows the plan approved 29 December 2026 | Visitors may request access; only a person approves | First place where strangers can store data; the software cannot prove who they are |
+| 033 | Follows the plan approved 29 December 2026 | Eye care benefits: limits, how often, fixed shares; the database records each use | More rules to explain; past claims are not counted |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -296,6 +297,21 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Alternatives:** automatic accounts (anybody could pretend to be a clinic); a CAPTCHA service (sends visitors' data to another company); a status page (would show who asked).
 - **Limits:** the software cannot prove who somebody is. No email service, so the operator contacts the applicant. One person approves; a second approval can be added before real use. A flood could fill the 100 places and block honest requests until the operator clears them.
 - **Rollback:** switch the form off. The database goes forward only.
+
+## ADR-033: Eye care benefits
+- **Benefit:** a group of services in one plan version that share limits: the most the insurer pays in the plan period, and pieces in a number of months. Both are optional. A service belongs to one benefit or to none. A category, such as frames or medication, only sorts and explains.
+- **Order of calculation:** price limit, member's share, benefit limit, yearly limit. The rule version is now 2026.2. Plans without benefits give exactly the results of 2026.1.
+- **Member's share:** a percentage, or a fixed amount once per service line and never more than the line.
+- **What counts:** the insurer's part counts against the money limit. Pieces count for "how often"; part of a piece counts as a whole one. Every period that includes the date of service must hold, before and after it.
+- **Renewal:** pieces are counted by the benefit's code at the same insurer, also in a new plan version. Money starts again with each version.
+- **First decided, first served.** A reviewer cannot go over a limit.
+- **The database records each use** with a trigger when a decision line is saved, refuses more than what is left (ZC006), and gives it back after a newer decision, a second reviewer's refusal or a reversed payment. Our program can only read uses.
+- **Shared benefits on one claim:** the page suggests amounts in the order of the lines. The reviewer may move money between them; together they must fit.
+- **What the clinic learns:** "used up" or "covered in part", without figures, dates or places. Decisions that wait for a second reviewer are not counted in this answer, because "used up" would reveal them. The answer can therefore be too friendly for a while; the decision itself always counts everything.
+- **Published plans stay final.** To change limits, make a new version; it can be copied from an earlier one.
+- **Alternatives:** counting in our program only (one forgotten place breaks the limit); limits per service only ("glasses" could not share a sum); a rules language for insurers (harder to test and explain).
+- **Limits:** services decided before this change are not counted. A service cannot share a money limit with one group and count pieces in another. "Needs authorization" comes with EC-01c.
+- **Rollback:** publish plans without benefits. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

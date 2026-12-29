@@ -14,15 +14,43 @@ public enum DecisionReason
     Other,
 }
 
-/// <summary>What the plan allows for one line. Zero when the rules do not give a clear yes.</summary>
-public sealed record LineAllowance(ClaimLine Line, CoverageReason Finding, decimal Most, decimal MemberPercent)
+/// <summary>
+/// What the plan allows for one line. Zero when the rules do not give a clear yes. Most is the limit for this line alone;
+/// Suggested also leaves room for the lines before it that share the same benefit.
+/// </summary>
+public sealed record LineAllowance(ClaimLine Line, CoverageReason Finding, decimal Most, MemberShare Share, decimal Suggested, BenefitRoom? Benefit, decimal UnitCap)
 {
-    public static LineAllowance Work(ClaimLine line, CoverageFacts facts, DateOnly serviceDate)
+    public static IReadOnlyList<LineAllowance> WorkAll(IReadOnlyList<(ClaimLine Line, CoverageFacts Facts)> lines, DateOnly serviceDate)
     {
-        var finding = CoverageEvaluator.Evaluate(facts, serviceDate);
-        return finding.Outcome is CoverageOutcome.Covered && facts.Service is { } service
-            ? new LineAllowance(line, finding.Reason, Math.Min(line.UnitPrice, service.Price) * line.Quantity, service.MemberPercent)
-            : new LineAllowance(line, finding.Reason, 0m, 0m);
+        var result = new List<LineAllowance>();
+        foreach (var (line, facts) in lines)
+        {
+            var finding = CoverageEvaluator.Evaluate(facts, serviceDate);
+            if (finding.Outcome is not CoverageOutcome.Covered || facts.Service is not { } service)
+            {
+                result.Add(new LineAllowance(line, finding.Reason, 0m, default, 0m, facts.Service?.Benefit, 0m));
+                continue;
+            }
+
+            var cap = Math.Min(line.UnitPrice, service.Price);
+            var room = service.Benefit;
+            var before = room is null ? [] : result.Where(r => r.Benefit?.Id == room.Id).ToList();
+            var units = before.Sum(b => b.Units(b.Suggested));
+            var paid = before.Sum(b => Naira.Split(b.Suggested, b.Share).Insurer);
+            result.Add(new LineAllowance(line, finding.Reason, Limit(line, cap, service.Share, room?.UnitsLeft, room?.AmountLeft), service.Share,
+                Limit(line, cap, service.Share, room?.UnitsLeft - units, room?.AmountLeft - paid), room, cap));
+        }
+
+        return result;
+    }
+
+    /// <summary>How many pieces an amount stands for. Part of a piece uses up a whole one.</summary>
+    public int Units(decimal allowed) => UnitCap == 0 ? 0 : (int)decimal.Ceiling(allowed / UnitCap);
+
+    private static decimal Limit(ClaimLine line, decimal cap, MemberShare share, int? unitsLeft, decimal? amountLeft)
+    {
+        var most = cap * Math.Min(line.Quantity, Math.Max(unitsLeft ?? line.Quantity, 0));
+        return amountLeft is { } left ? Naira.MostWithin(most, left, share) : most;
     }
 }
 
@@ -61,6 +89,16 @@ public sealed class ClaimDecision
 
         var id = Guid.CreateVersion7(now);
         var lines = allowances.Select(a => ClaimDecisionLine.Create(id, a, chosen[a.Line.Id], now)).ToList();
+        foreach (var shared in allowances.Where(a => a.Benefit is not null).GroupBy(a => a.Benefit!))
+        {
+            // Each line alone may fit; together they must fit as well.
+            if (shared.Sum(a => a.Units(chosen[a.Line.Id])) > shared.Key.UnitsLeft
+                || shared.Sum(a => Naira.Split(chosen[a.Line.Id], a.Share).Insurer) > shared.Key.AmountLeft)
+            {
+                throw new DomainRuleException($"Together this is more than what is left of the benefit \"{shared.Key.Name}\".");
+            }
+        }
+
         var submitted = allowances.Sum(a => a.Line.Amount);
         var allowed = lines.Sum(l => l.Allowed);
         var outcome = allowed == 0 ? ClaimState.Denied : allowed == submitted ? ClaimState.Approved : ClaimState.PartiallyApproved;
@@ -109,7 +147,7 @@ public sealed class ClaimDecisionLine
             throw new DomainRuleException($"{allowance.Line.ServiceCode}: the plan allows at most {allowance.Most:0.00}.");
         }
 
-        var (member, insurer) = Naira.Split(allowed, allowance.MemberPercent);
+        var (member, insurer) = Naira.Split(allowed, allowance.Share);
         return new ClaimDecisionLine
         {
             Id = Guid.CreateVersion7(now),
@@ -121,6 +159,29 @@ public sealed class ClaimDecisionLine
             InsurerPays = insurer,
         };
     }
+}
+
+/// <summary>
+/// One use of a benefit. The database writes it when a decision is saved and ends it when the decision no longer counts;
+/// our program only reads it (ADR-033).
+/// </summary>
+public sealed class BenefitUse
+{
+    private BenefitUse() { }
+
+    public Guid Id { get; private set; }
+    public Guid InsurerId { get; private set; }
+    public Guid MemberId { get; private set; }
+    public Guid BenefitId { get; private set; }
+    public string BenefitCode { get; private set; } = null!;
+    public DateOnly ServiceDate { get; private set; }
+    public int Units { get; private set; }
+    public decimal Amount { get; private set; }
+    public Guid ClaimId { get; private set; }
+    public Guid DecisionId { get; private set; }
+    public Guid DecisionLineId { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? ReleasedAt { get; private set; }
 }
 
 /// <summary>Money set aside from the member's yearly limit. An appeal releases it and sets aside the new amount.</summary>

@@ -58,7 +58,8 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
                 SELECT contract_starts_on AS "ContractStartsOn", contract_ends_on AS "ContractEndsOn", enrollment_id AS "EnrollmentId",
                   enrolled_from AS "EnrolledFrom", enrolled_to AS "EnrolledTo", first_enrolled_on AS "FirstEnrolledOn",
                   plan_name AS "PlanName", plan_starts_on AS "PlanStartsOn", plan_ends_on AS "PlanEndsOn",
-                  is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays"
+                  is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays",
+                  member_fixed AS "MemberFixed", benefit_id AS "BenefitId", units_left AS "UnitsLeft", amount_left AS "AmountLeft"
                 FROM app.coverage_facts({question.InsurerId}, {number}, {question.DateOfBirth}, {question.ServiceDate}, {code})
                 """).SingleOrDefaultAsync(cancellationToken);
             var decision = row is null
@@ -71,7 +72,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
             audit.Add("eligibility.checked", actor.UserId, provider, check.Id, decision.Reason is not CoverageReason.NotConfirmed);
             await database.SaveChangesAsync(cancellationToken);
             return new EligibilityResult(EligibilityStatus.Answered, new EligibilityAnswer(
-                check.Id, decision.Outcome, decision.Reason, row?.PlanName, decision.MemberShare, check.ExpiresAt));
+                check.Id, decision.Outcome, decision.Reason, row?.PlanName, decision.MemberShare, check.ExpiresAt, decision.IsPartlyUsed));
         }, cancellationToken);
     }
 
@@ -83,13 +84,14 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
     private sealed record CoverageRow(
         DateOnly? ContractStartsOn, DateOnly? ContractEndsOn, Guid? EnrollmentId, DateOnly? EnrolledFrom, DateOnly? EnrolledTo,
         DateOnly? FirstEnrolledOn, string? PlanName, DateOnly? PlanStartsOn, DateOnly? PlanEndsOn,
-        bool? IsCovered, decimal? Price, decimal? MemberPercent, int? WaitingDays)
+        bool? IsCovered, decimal? Price, decimal? MemberPercent, int? WaitingDays, decimal? MemberFixed, Guid? BenefitId, int? UnitsLeft, decimal? AmountLeft)
     {
         public CoverageFacts ToFacts() => new(
             ContractStartsOn is { } contract ? new DatePeriod(contract, ContractEndsOn) : null,
             EnrolledFrom is { } from && PlanStartsOn is { } planFrom
                 ? new EnrollmentFacts(new DatePeriod(from, EnrolledTo), FirstEnrolledOn ?? from, new DatePeriod(planFrom, PlanEndsOn))
                 : null,
-            IsCovered is { } covered ? new ServiceFacts(covered, Price!.Value, MemberPercent!.Value, WaitingDays!.Value) : null);
+            IsCovered is { } covered ? new ServiceFacts(covered, Price!.Value, new MemberShare(MemberPercent!.Value, MemberFixed), WaitingDays!.Value,
+                BenefitId is { } benefit ? new BenefitRoom(benefit, string.Empty, UnitsLeft, AmountLeft) : null) : null);
     }
 }

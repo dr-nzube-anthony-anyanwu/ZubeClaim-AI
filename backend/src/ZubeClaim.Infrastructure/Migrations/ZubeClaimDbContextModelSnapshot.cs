@@ -224,6 +224,77 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.ToTable("benefit_reservations", "app");
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Claims.BenefitUse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("BenefitCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("benefit_code");
+
+                    b.Property<Guid>("BenefitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("benefit_id");
+
+                    b.Property<Guid>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("DecisionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_id");
+
+                    b.Property<Guid>("DecisionLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_line_id");
+
+                    b.Property<Guid>("InsurerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurer_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<DateOnly>("ServiceDate")
+                        .HasColumnType("date")
+                        .HasColumnName("service_date");
+
+                    b.Property<int>("Units")
+                        .HasColumnType("integer")
+                        .HasColumnName("units");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BenefitId");
+
+                    b.HasIndex("ClaimId");
+
+                    b.HasIndex("DecisionLineId")
+                        .IsUnique();
+
+                    b.HasIndex("MemberId", "InsurerId", "BenefitCode");
+
+                    b.ToTable("benefit_uses", "app");
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Claims.Claim", b =>
                 {
                     b.Property<Guid>("Id")
@@ -835,11 +906,75 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.ToTable("plans", "app");
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanBenefit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("AmountLimit")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount_limit");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<int?>("EveryMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("every_months");
+
+                    b.Property<string>("Exclusions")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("exclusions");
+
+                    b.Property<Guid>("InsurerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurer_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("PlanVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("plan_version_id");
+
+                    b.Property<int?>("Times")
+                        .HasColumnType("integer")
+                        .HasColumnName("times");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanVersionId", "Code")
+                        .IsUnique();
+
+                    b.ToTable("plan_benefits", "app");
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanService", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("BenefitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("benefit_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("Other")
+                        .HasColumnName("category");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -861,6 +996,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_covered");
 
+                    b.Property<decimal?>("MemberFixed")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("member_fixed");
+
                     b.Property<decimal>("MemberPercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)")
@@ -880,6 +1020,8 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnName("waiting_days");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PlanVersionId", "BenefitId");
 
                     b.HasIndex("PlanVersionId", "Code")
                         .IsUnique();
@@ -2189,6 +2331,27 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Claims.BenefitUse", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanBenefit", null)
+                        .WithMany()
+                        .HasForeignKey("BenefitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ZubeClaim.Domain.Claims.Claim", null)
+                        .WithMany()
+                        .HasForeignKey("ClaimId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ZubeClaim.Domain.Claims.ClaimDecisionLine", null)
+                        .WithMany()
+                        .HasForeignKey("DecisionLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Claims.Claim", b =>
                 {
                     b.HasOne("ZubeClaim.Domain.Coverage.EligibilityCheck", null)
@@ -2344,6 +2507,15 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanBenefit", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanVersion", null)
+                        .WithMany()
+                        .HasForeignKey("PlanVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanService", b =>
                 {
                     b.HasOne("ZubeClaim.Domain.Coverage.PlanVersion", null)
@@ -2351,6 +2523,12 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasForeignKey("PlanVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanBenefit", null)
+                        .WithMany()
+                        .HasForeignKey("PlanVersionId", "BenefitId")
+                        .HasPrincipalKey("PlanVersionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanVersion", b =>

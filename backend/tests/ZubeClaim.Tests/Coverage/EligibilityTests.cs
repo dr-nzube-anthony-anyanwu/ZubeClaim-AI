@@ -21,7 +21,7 @@ public sealed class EligibilityTests
         Assert.Equal("Covered", Text(covered, "outcome"));
         Assert.Equal("1500.00", Text(covered, "memberShare"));
         Assert.Equal("ZC-Fictional Gold", Text(covered, "planName"));
-        Assert.Equal(["checkId", "currency", "memberShare", "outcome", "planName", "reason", "validUntil"],
+        Assert.Equal(["checkId", "currency", "isPartlyUsed", "memberShare", "outcome", "planName", "reason", "validUntil"],
             covered.EnumerateObject().Select(p => p.Name).Order());
         var validFor = covered.GetProperty("validUntil").GetDateTimeOffset() - DateTimeOffset.UtcNow;
         Assert.InRange(validFor, TimeSpan.FromHours(23.9), TimeSpan.FromHours(24.1));
@@ -126,7 +126,7 @@ public sealed class EligibilityTests
 
         await using var database = World.SetupDatabase();
         var check = await database.EligibilityChecks.AsNoTracking().SingleAsync(c => c.Id == id, Cancel);
-        Assert.Equal((insurer.Clinic.Id, insurer.EnrollmentId, 1500.00m, "2026.1"),
+        Assert.Equal((insurer.Clinic.Id, insurer.EnrollmentId, 1500.00m, "2026.2"),
             (check.ProviderId, check.EnrollmentId!.Value, check.MemberShare!.Value, check.RuleVersion));
         Assert.True(await database.AuditEvents.AnyAsync(a => a.SubjectId == id && a.Action == "eligibility.checked", Cancel));
     }

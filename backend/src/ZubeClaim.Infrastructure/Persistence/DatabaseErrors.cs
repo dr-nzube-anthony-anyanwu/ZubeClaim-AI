@@ -17,6 +17,12 @@ public static class DatabaseErrors
     /// <summary>Raised when a strong hint still waits for a reviewer's answer.</summary>
     public const string HintNotAnswered = "ZC005";
 
+    /// <summary>Raised when a decision would use more of a benefit than what is left.</summary>
+    public const string BenefitUsedUp = "ZC006";
+
+    public static bool IsBenefitUsedUp(Exception exception) =>
+        ((exception as DbUpdateException)?.InnerException ?? exception) is PostgresException { SqlState: BenefitUsedUp };
+
     public static bool IsOverLimit(Exception exception) =>
         (exception as DbUpdateException)?.InnerException is PostgresException { SqlState: OverLimit };
 

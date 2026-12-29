@@ -34,6 +34,8 @@ Hints (Phase 07), for reviewers and auditors: `/claims/{id}/hints`; for the revi
 
 Requests for access (UX-02): `POST /access-requests` is public and answers 202, 429, 503 or, when switched off, 404. For the platform operator: `GET /platform/access-requests`, `/{id}/approve` with a `verification`, `/{id}/refuse` with a `reason`, and `/platform/organizations/{id}/invitation` to invite the first administrator again. `POST /organizations` now also needs a `verification`. All addresses with their rules: `access-rules.txt` in the tests.
 
+Benefits (EC-01a): `POST /plan-versions/{id}/benefits`, `DELETE /plan-versions/{id}/benefits/{benefitId}` and `POST /plan-versions/{id}/copy` for the insurer's administrator, only in a draft. Services take an optional `memberFixed`, `category` and `benefitId`. A coverage answer may say `BenefitUsedUp` or `isPartlyUsed`; then it promises no share. For the insurer, claim lines also carry `suggested` and what is left of the `benefit`.
+
 The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

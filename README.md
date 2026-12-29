@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. **Still planned, not built:** limits per eye care benefit, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. **Still planned, not built:** all benefits of a patient on one page, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |
@@ -37,7 +37,7 @@ flowchart LR
 - If the insurer would pay more than NGN 250,000, a second reviewer must agree. The insurer's administrator can change this amount.
 - A different reviewer decides an appeal.
 - Every payment and every reversal needs two officers. Anyone who reviewed the claim cannot pay it.
-- An approval can never exceed the member's yearly limit, even when two reviewers approve at the same moment.
+- An approval can never exceed the member's yearly limit or a benefit's own limit, such as one frame in 24 months, even when two reviewers approve at the same moment.
 
 ## The AI part
 | Part | What it does | What it cannot do |

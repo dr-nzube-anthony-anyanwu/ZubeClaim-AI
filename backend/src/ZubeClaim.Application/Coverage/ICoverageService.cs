@@ -6,11 +6,15 @@ namespace ZubeClaim.Application.Coverage;
 public sealed record PlanView(Guid Id, string Name, IReadOnlyList<PlanVersionView> Versions);
 public sealed record PlanVersionView(
     Guid Id, int Number, PlanVersionStatus Status, DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit,
-    IReadOnlyList<PlanServiceView> Services);
+    IReadOnlyList<PlanServiceView> Services, IReadOnlyList<PlanBenefitView> Benefits);
 public sealed record PlanServiceView(
-    Guid Id, string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+    Guid Id, string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId);
 public sealed record NewPlanService(
-    string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+    string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId);
+public sealed record PlanBenefitView(Guid Id, string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
+public sealed record NewPlanBenefit(string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
 public sealed record PartnerView(Guid Id, string Name);
 public sealed record ContractView(Guid Id, Guid PartnerId, string PartnerName, DateOnly StartsOn, DateOnly? EndsOn);
 public sealed record EnrollmentView(Guid Id, Guid MemberId, string PlanName, int VersionNumber, DateOnly StartsOn, DateOnly EndsOn);
@@ -23,6 +27,11 @@ public interface ICoverageService
     Task<Guid?> AddVersionAsync(Actor actor, Guid planId, DateOnly startsOn, DateOnly endsOn, decimal annualLimit, CancellationToken cancellationToken);
     Task<Guid?> AddServiceAsync(Actor actor, Guid versionId, NewPlanService service, CancellationToken cancellationToken);
     Task<bool> RemoveServiceAsync(Actor actor, Guid versionId, Guid serviceId, CancellationToken cancellationToken);
+    Task<Guid?> AddBenefitAsync(Actor actor, Guid versionId, NewPlanBenefit benefit, CancellationToken cancellationToken);
+    Task<bool> RemoveBenefitAsync(Actor actor, Guid versionId, Guid benefitId, CancellationToken cancellationToken);
+
+    /// <summary>Fills an empty draft with the benefits and services of another version of the same insurer.</summary>
+    Task<bool> CopyVersionAsync(Actor actor, Guid versionId, Guid fromVersionId, CancellationToken cancellationToken);
     Task<bool> PublishAsync(Actor actor, Guid versionId, CancellationToken cancellationToken);
     Task<IReadOnlyList<PartnerView>> ListProvidersAsync(Actor actor, CancellationToken cancellationToken);
     Task<IReadOnlyList<ContractView>> ListContractsAsync(Actor actor, CancellationToken cancellationToken);
@@ -39,7 +48,7 @@ public sealed record EligibilityQuestion(
 
 /// <summary>All a provider learns: the answer, why, the plan's name and what the member pays.</summary>
 public sealed record EligibilityAnswer(
-    Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, decimal? MemberShare, DateTimeOffset ValidUntil);
+    Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, decimal? MemberShare, DateTimeOffset ValidUntil, bool IsPartlyUsed);
 
 public enum EligibilityStatus
 {

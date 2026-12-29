@@ -9,6 +9,7 @@ Generator seed 42, configurable start date, output migration-safe seed data or C
 Referential integrity, no overlaps where disallowed, decimal totals reconcile, no real PII, file scan, known sample counts, explainable synthetic distributions. Seed idempotent in dev/test only; refuse production environment. Provide reset command with confirmation only on named local synthetic DB. Preserve a gold set with expected rules and transitions.
 ## As built (Phase 08)
 - **Demo data** (`scripts/setup-local-db.sh`): one platform, two providers and two insurers, with one published plan, contract and enrolled member; plus a third insurer, ZC-Fictional Demo Mutual, with 30 claims for trying the hints.
+- **Eye care example (EC-01a):** the plan ZC-Fictional Eye Care Plus with 11 services and 5 benefits, and one enrolled member. All values are made up and belong to no real HMO.
 - **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
 - **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
 - There is no reset command. Deleting the local data needs the owner's approval.

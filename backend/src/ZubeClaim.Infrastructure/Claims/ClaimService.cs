@@ -55,7 +55,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             // Only the insurer sees what the plan allows; a clinic would otherwise learn the price list.
             var allowances = ours
                 ? []
-                : (await AllowancesAsync(database, claim, [.. lines], cancellationToken)).ToDictionary(a => a.Line.Id);
+                : await AllowancesByLineAsync(database, claim, lines, cancellationToken);
             var documents = await database.ClaimDocuments.AsNoTracking().Where(d => d.ClaimId == claimId)
                 .OrderBy(d => d.UploadedAt).ToListAsync(cancellationToken);
             var decisions = await database.ClaimDecisions.AsNoTracking().Where(d => d.ClaimId == claimId)
@@ -70,7 +70,8 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 claim.AssignedTo == actor.UserId, ours ? null : await LimitLeftAsync(database, claim, cancellationToken),
                 [.. revisions.Select(r => new ClaimRevisionView(r.Number, r.Note, r.Total, r.SubmittedAt,
                     [.. lines.Where(l => l.RevisionId == r.Id).Select(l => new ClaimLineView(l.Id, l.ServiceCode, l.Description,
-                        l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding, allowances.GetValueOrDefault(l.Id)?.Most))]))],
+                        l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding, allowances.GetValueOrDefault(l.Id)?.Most,
+                        allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit))]))],
                 [.. documents.Select(d => new ClaimDocumentView(d.Id, revisions.Single(r => r.Id == d.RevisionId).Number, d.FileName, d.Size, d.Scan,
                     ours && revisions.Single(r => r.Id == d.RevisionId).SubmittedAt is null))],
                 [.. decisions.Select(d => new ClaimDecisionView(d.Round, d.Outcome, d.Reason, d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.DecidedAt,
@@ -544,12 +545,34 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         var first = await database.Database.SqlQuery<DateOnly>($"SELECT app.first_enrolled_on({enrollment.Id}) AS \"Value\"").SingleAsync(cancellationToken);
         var services = await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == version.Id)
             .ToDictionaryAsync(s => s.Code, cancellationToken);
-        return [.. lines.Select(line => LineAllowance.Work(line, new CoverageFacts(
+        var names = await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == version.Id).ToDictionaryAsync(b => b.Id, b => b.Name, cancellationToken);
+        var rooms = names.Count == 0 ? [] : (await database.Database.SqlQuery<Room>(
+                $"SELECT benefit_id AS \"BenefitId\", units_left AS \"UnitsLeft\", amount_left AS \"AmountLeft\" FROM app.claim_benefits({claim.Id})").ToListAsync(cancellationToken))
+            .ToDictionary(r => r.BenefitId, r => new BenefitRoom(r.BenefitId, names[r.BenefitId], r.UnitsLeft, r.AmountLeft));
+        return LineAllowance.WorkAll([.. lines.Select(line => (line, new CoverageFacts(
             contract is null ? null : new DatePeriod(contract.StartsOn, contract.EndsOn),
             new EnrollmentFacts(new DatePeriod(enrollment.StartsOn, enrollment.EndsOn), first, version.Period),
-            services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays) : null),
-            claim.ServiceDate))];
+            services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.Share, s.WaitingDays,
+                s.BenefitId is { } benefit ? rooms[benefit] : null) : null)))], claim.ServiceDate);
     }
+
+    /// <summary>Each version of a claim is calculated on its own: an old version must not use up a benefit.</summary>
+    private static async Task<Dictionary<Guid, LineAllowance>> AllowancesByLineAsync(
+        ZubeClaimDbContext database, Claim claim, IReadOnlyList<ClaimLine> lines, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<Guid, LineAllowance>();
+        foreach (var version in lines.GroupBy(l => l.RevisionId))
+        {
+            foreach (var allowance in await AllowancesAsync(database, claim, [.. version], cancellationToken))
+            {
+                result.Add(allowance.Line.Id, allowance);
+            }
+        }
+
+        return result;
+    }
+
+    private sealed record Room(Guid BenefitId, int? UnitsLeft, decimal? AmountLeft);
 
     private static async Task<decimal> LimitLeftAsync(ZubeClaimDbContext database, Claim claim, CancellationToken cancellationToken)
     {

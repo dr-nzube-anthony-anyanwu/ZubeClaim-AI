@@ -7,7 +7,7 @@ namespace ZubeClaim.Application.Claims;
 public sealed record ClaimSummary(
     Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, decimal Total, bool IsMine, DateTimeOffset CreatedAt);
 public sealed record ClaimLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
-    CoverageReason? Finding, decimal? Most);
+    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit);
 public sealed record ClaimRevisionView(int Number, string? Note, decimal Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineView> Lines);
 public sealed record ClaimDocumentView(Guid Id, int Revision, string FileName, int Size, ScanStatus Scan, bool CanRemove);
 public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionReason Reason, string? Note,

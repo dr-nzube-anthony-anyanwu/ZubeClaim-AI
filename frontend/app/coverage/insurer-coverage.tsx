@@ -7,16 +7,18 @@ import { Tabs } from "../../components/tabs";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { send, type Contract, type Enrollment, type InsuredMember, type Partner, type Plan, type PlanVersion } from "../../lib/api-client";
+import { benefitRule, categoryText, shareText } from "../../lib/benefit-text";
 import { naira } from "../../lib/coverage-text";
 
 export function InsurerCoverage({ canChange }: { canChange: boolean }) {
   const plans = useList<Plan>("/plans");
+  const others = plans.items?.flatMap((p) => p.versions.filter((v) => v.services.length > 0).map((v) => ({ id: v.id, name: `${p.name} version ${v.number}` }))) ?? [];
   return (
     <Tabs label="Plans and members" tabs={[
       { label: "Plans", content: <div className="panel">
         <h2>Plans</h2>
         <State {...plans} />
-        {plans.items?.map((plan) => <PlanCard key={plan.id} plan={plan} canChange={canChange} onChange={plans.load} />)}
+        {plans.items?.map((plan) => <PlanCard key={plan.id} plan={plan} others={others} canChange={canChange} onChange={plans.load} />)}
         {canChange && (
           <details><summary>Add a plan</summary>
             <Form button="Add plan" onSend={async ({ name }) => { await send("POST", "/plans", { name }); plans.load(); return "Plan added."; }}>
@@ -31,11 +33,11 @@ export function InsurerCoverage({ canChange }: { canChange: boolean }) {
   );
 }
 
-function PlanCard({ plan, canChange, onChange }: { plan: Plan; canChange: boolean; onChange: () => void }) {
+function PlanCard({ plan, others, canChange, onChange }: { plan: Plan; others: OtherVersion[]; canChange: boolean; onChange: () => void }) {
   return (
     <section className="card">
       <h3>{plan.name}</h3>
-      {plan.versions.map((version) => <Version key={version.id} version={version} canChange={canChange} onChange={onChange} />)}
+      {plan.versions.map((version) => <Version key={version.id} version={version} others={others.filter((o) => o.id !== version.id)} canChange={canChange} onChange={onChange} />)}
       {canChange && (
         <details><summary>Add a version<span className="sr-only"> to {plan.name}</span></summary>
           <Form button="Add version" onSend={async (values) => { await send("POST", `/plans/${plan.id}/versions`, values); onChange(); return "Draft added."; }}>
@@ -49,41 +51,85 @@ function PlanCard({ plan, canChange, onChange }: { plan: Plan; canChange: boolea
   );
 }
 
-function Version({ version, canChange, onChange }: { version: PlanVersion; canChange: boolean; onChange: () => void }) {
+interface OtherVersion { id: string; name: string }
+
+function RemoveButton({ name, path, onChange }: { name: string; path: string; onChange: () => void }) {
+  return <Form button={`Remove ${name}`} onSend={async () => { await send("DELETE", path); onChange(); }}><span /></Form>;
+}
+
+function Version({ version, others, canChange, onChange }: { version: PlanVersion; others: OtherVersion[]; canChange: boolean; onChange: () => void }) {
   const draft = version.status === "Draft" && canChange;
   const path = `/plan-versions/${version.id}`;
   return (
     <div className="version">
       <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, yearly limit {naira(version.annualLimit)}{" "}
         <Pill tone={version.status === "Published" ? "good" : "neutral"}>{version.status}</Pill></p>
+      {version.benefits.length > 0 && (
+        <Table label={`Benefits of version ${version.number}`}>
+          <thead><tr><th scope="col">Benefit</th><th scope="col">Limit</th><th scope="col">Not included</th>{draft && <th scope="col">Change</th>}</tr></thead>
+          <tbody>{version.benefits.map((b) => (
+            <tr key={b.id}><td>{b.name}<p className="small-note">{b.code}</p></td><td>{benefitRule(b)}</td><td>{b.exclusions ?? "Nothing noted"}</td>
+              {draft && <td><RemoveButton name={b.name} path={`${path}/benefits/${b.id}`} onChange={onChange} /></td>}</tr>))}</tbody>
+        </Table>
+      )}
       {version.services.length > 0 && (
-        <Table label="Services in this plan">
-          <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
+        <Table label={`Services of version ${version.number}`}>
+          <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Benefit</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.services.map((s) => (
             <tr key={s.id}>
-              <td>{s.code}, {s.description}</td><td>{naira(s.price)}</td>
-              <td>{s.isCovered ? `${s.memberPercent}%` : "Not covered"}</td><td>{s.waitingDays} days</td>
-              {draft && <td><button type="button" className="quiet" onClick={async () => { await send("DELETE", `${path}/services/${s.id}`); onChange(); }}>
-                Remove<span className="sr-only"> {s.code}</span></button></td>}
+              <td>{s.code}, {s.description}<p className="small-note">{categoryText[s.category]}</p></td><td className="amount">{naira(s.price)}</td>
+              <td>{s.isCovered ? shareText(s.memberPercent, s.memberFixed) : "Not covered"}</td>
+              <td>{version.benefits.find((b) => b.id === s.benefitId)?.name ?? "None"}</td><td>{s.waitingDays} days</td>
+              {draft && <td><RemoveButton name={s.code} path={`${path}/services/${s.id}`} onChange={onChange} /></td>}
             </tr>))}</tbody>
         </Table>
       )}
       {draft && (
         <>
+          {version.services.length === 0 && version.benefits.length === 0 && others.length > 0 && (
+            <details><summary>Copy from another version</summary>
+              <Form button="Copy" onSend={async ({ fromVersionId }) => { await send("POST", `${path}/copy`, { fromVersionId }); onChange(); }}>
+                <p>Copies all benefits and services into this empty draft. You can change them before you publish.</p>
+                <label className="field"><span>Version</span><select name="fromVersionId">{others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
+              </Form>
+            </details>
+          )}
+          <details><summary>Add a benefit</summary>
+            <Form button="Add benefit" onSend={async (v) => {
+              await send("POST", `${path}/benefits`, {
+                code: v.code, name: v.name, amountLimit: v.amountLimit || null, times: v.times ? Number(v.times) : null,
+                everyMonths: v.everyMonths ? Number(v.everyMonths) : null, exclusions: v.exclusions || null,
+              });
+              onChange();
+              return "Benefit added.";
+            }}>
+              <p>A benefit is a group of services that share limits. Add it first, then choose it for its services.</p>
+              <Field label="Benefit code" name="code" maxLength={30} hint="Such as FRAMES. Keep the same code when you renew the plan: earlier uses are counted by it." />
+              <Field label="Name" name="name" minLength={2} maxLength={80} />
+              <Field label="Most the insurer pays in this plan period, in naira (optional)" name="amountLimit" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="For example 50000.00" />
+              <Field label="How many pieces (optional)" name="times" type="number" required={false} min={1} max={100} />
+              <Field label="In how many months (optional)" name="everyMonths" type="number" required={false} min={1} max={60} hint="Fill in both, or neither." />
+              <Field label="What is not included (optional)" name="exclusions" required={false} maxLength={200} hint="Clinics are not shown this yet; members are." />
+            </Form>
+          </details>
           <details><summary>Add a service</summary>
             <Form button="Add service" onSend={async (v) => {
               await send("POST", `${path}/services`, {
                 code: v.code, description: v.description, isCovered: v.isCovered === "yes", price: v.price,
-                memberPercent: Number(v.memberPercent), waitingDays: Number(v.waitingDays),
+                memberPercent: v.memberFixed ? 0 : Number(v.memberPercent), waitingDays: Number(v.waitingDays),
+                memberFixed: v.memberFixed || null, category: v.category, benefitId: v.benefitId || null,
               });
               onChange();
               return "Service added.";
             }}>
               <Field label="Code" name="code" maxLength={30} hint="Letters, digits and dashes, such as CONSULT" />
               <Field label="Description" name="description" minLength={2} maxLength={200} />
+              <label className="field"><span>Kind of service</span><select name="category">{Object.entries(categoryText).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
               <label className="field"><span>Covered?</span><select name="isCovered"><option value="yes">Yes</option><option value="no">No</option></select></label>
-              <Field label="Price in naira" name="price" inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="For example 15000.00" />
+              <Field label="Price in naira" name="price" inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="The most the plan accepts for one piece, for example 15000.00" />
               <Field label="Member pays, in percent" name="memberPercent" type="number" min={0} max={100} step="0.01" defaultValue="10" />
+              <Field label="Or a fixed amount in naira (optional)" name="memberFixed" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="Paid once per service line. If you fill this in, the percentage is not used." />
+              <label className="field"><span>Benefit</span><select name="benefitId"><option value="">None, only the yearly limit</option>{version.benefits.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
               <Field label="Waiting period in days" name="waitingDays" type="number" min={0} max={730} defaultValue="0" />
             </Form>
           </details>

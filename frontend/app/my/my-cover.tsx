@@ -6,6 +6,7 @@ import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import type { MyClaimSummary, MyCoverage } from "../../lib/api-client";
+import { benefitRule, categoryText, shareText } from "../../lib/benefit-text";
 import { memberStateText } from "../../lib/claim-text";
 import { naira } from "../../lib/coverage-text";
 import { claimTone } from "../../lib/status-tone";
@@ -38,9 +39,10 @@ function Mine() {
           <div className="limit"><p>Yearly limit {naira(c.annualLimit)}, used {naira(c.used)}.</p>
             <meter min={0} max={Number(c.annualLimit)} value={Number(c.used)} aria-label="Used part of the yearly limit">{naira(c.used)}</meter></div>
           <Table label="Services in my plan">
-            <thead><tr><th scope="col">Service</th><th scope="col">Covered</th><th scope="col">You pay</th><th scope="col">Waiting period</th></tr></thead>
+            <thead><tr><th scope="col">Service</th><th scope="col">Covered</th><th scope="col">You pay</th><th scope="col">Limits</th><th scope="col">Waiting period</th></tr></thead>
             <tbody>{c.services.map((s) => (
-              <tr key={s.description}><td>{s.description}</td><td><Pill tone={s.isCovered ? "good" : "danger"}>{s.isCovered ? "Yes" : "No"}</Pill></td><td>{s.isCovered ? `${s.memberPercent}%` : "All of it"}</td>
+              <tr key={s.description}><td>{s.description}{s.category !== "Other" && <p className="small-note">{categoryText[s.category]}</p>}</td><td><Pill tone={s.isCovered ? "good" : "danger"}>{s.isCovered ? "Yes" : "No"}</Pill></td><td>{s.isCovered ? shareText(s.memberPercent, s.memberFixed) : "All of it"}</td>
+                <td>{s.benefit ? <>{benefitRule(s)}{s.exclusions && <p className="small-note">Not included: {s.exclusions}</p>}</> : "Yearly limit only"}</td>
                 <td>{s.waitingDays === 0 ? "None" : `${s.waitingDays} days`}</td></tr>))}</tbody>
           </Table>
         </div>))}

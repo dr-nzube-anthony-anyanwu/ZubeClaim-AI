@@ -27,7 +27,8 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
 
     private sealed record Span(DateOnly From, DateOnly? To);
     private sealed record EnrollmentRow(DateOnly From, DateOnly To, DateOnly First, DateOnly PlanFrom, DateOnly PlanTo);
-    private sealed record ServiceRow(string Code, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays);
+    private sealed record ServiceRow(string Code, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
+        decimal? MemberFixed, Guid? BenefitId, int? UnitsLeft, decimal? AmountLeft);
     private sealed record HintRow(HintKind Kind, HintStrength Strength, bool Answered);
     private sealed record ValueRow(ValueName Name, ValueStatus Status, string? Value, string? Code, int? Quantity);
     private sealed record DocumentRow(ReadingStatus? Status, IReadOnlyList<ValueRow> Values);
@@ -95,9 +96,10 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
             var service = services.GetValueOrDefault(item.Code);
             var answer = CoverageEvaluator.Evaluate(new CoverageFacts(row.Contract is { } c ? new DatePeriod(c.From, c.To) : null,
                 new EnrollmentFacts(new DatePeriod(row.Enrollment.From, row.Enrollment.To), row.Enrollment.First, new DatePeriod(row.Enrollment.PlanFrom, row.Enrollment.PlanTo)),
-                service is null ? null : new ServiceFacts(service.IsCovered, service.Price, service.MemberPercent, service.WaitingDays)), row.Claim.Day);
+                service is null ? null : new ServiceFacts(service.IsCovered, service.Price, new MemberShare(service.MemberPercent, service.MemberFixed), service.WaitingDays,
+                    service.BenefitId is { } benefit ? new BenefitRoom(benefit, string.Empty, service.UnitsLeft, service.AmountLeft) : null)), row.Claim.Day);
             // A code that is not in the plan was typed by the clinic and could hold anything, so it gets a neutral name.
-            return (item.Code, Line: new SummaryLine(service is null ? $"Unlisted service {++unlisted}" : item.Code, item.Quantity, item.UnitPrice, service?.Price, answer.Outcome, answer.Reason));
+            return (item.Code, Line: new SummaryLine(service is null ? $"Unlisted service {++unlisted}" : item.Code, item.Quantity, item.UnitPrice, service?.Price, answer.Outcome, answer.Reason, service?.UnitsLeft, service?.AmountLeft));
         }).ToList();
         var labels = lines.GroupBy(l => l.Code).ToDictionary(g => g.Key, g => g.First().Line.Label);
         var claimed = new ClaimedValues(row.Claim.Clinic, row.MemberNumber, row.Claim.Day, row.Claim.Total, row.Claim.Items);

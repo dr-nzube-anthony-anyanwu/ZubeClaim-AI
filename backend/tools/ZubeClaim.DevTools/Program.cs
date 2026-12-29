@@ -113,6 +113,7 @@ async Task SeedAsync(string outbox)
 
     await database.SaveChangesAsync();
     await SeedCoverageAsync(now);
+    await SeedEyeCareAsync(now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
@@ -187,4 +188,56 @@ async Task SeedCoverageAsync(DateTimeOffset now)
         Enrollment.Create(insurer.Id, member.Id, version, today.AddDays(-90), today.AddDays(270), now));
     await database.SaveChangesAsync();
     Console.WriteLine($"Try coverage with member {member.MemberNumber}, born {member.DateOfBirth:yyyy-MM-dd}, service CONSULT.");
+}
+
+// A second fictional plan that shows eye care benefits and their limits. The values are made up and belong to no real HMO.
+async Task SeedEyeCareAsync(DateTimeOffset now)
+{
+    const string name = "ZC-Fictional Eye Care Plus";
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    if (await database.Plans.AnyAsync(p => p.InsurerId == insurer.Id && p.Name == name))
+    {
+        return;
+    }
+
+    var today = BusinessCalendar.Today(now);
+    var plan = InsurancePlan.Create(insurer.Id, name, now);
+    var version = PlanVersion.Draft(plan, 1, today.AddDays(-180), today.AddDays(365), 400_000m, now);
+    var tests = PlanBenefit.Create(version, "EYE-TESTS", "Eye tests", null, 2, 12, null, now);
+    var frames = PlanBenefit.Create(version, "FRAMES", "Frames", 50_000m, 1, 24, "No designer frames and no sunglasses", now);
+    var lenses = PlanBenefit.Create(version, "LENSES", "Spectacle lenses", 60_000m, 2, 24, "Tints and coatings only when listed", now);
+    var medicine = PlanBenefit.Create(version, "MEDICINE", "Eye medication", 40_000m, null, null, null, now);
+    var scans = PlanBenefit.Create(version, "SCANS", "Investigations", 80_000m, null, null, null, now);
+    database.Add(plan);
+    database.Add(version);
+    await database.SaveChangesAsync();
+    database.AddRange(tests, frames, lenses, medicine, scans);
+    await database.SaveChangesAsync();
+    PlanService Service(string code, string text, decimal price, decimal percent, ServiceCategory category, PlanBenefit? benefit, decimal? fixedShare = null, bool covered = true) =>
+        PlanService.Create(version, code, text, covered, price, percent, 0, now, fixedShare, category, benefit);
+    database.AddRange(
+        Service("CONSULT", "Eye consultation", 15_000m, 0m, ServiceCategory.Consultation, null, 2_000m),
+        Service("REFRACT", "Eye test for glasses", 9_000m, 0m, ServiceCategory.Refraction, tests),
+        Service("FRAME", "Spectacle frame", 50_000m, 10m, ServiceCategory.Frames, frames),
+        Service("LENS-SV", "Single vision lens", 12_000m, 10m, ServiceCategory.Lenses, lenses),
+        Service("LENS-BIF", "Bifocal lens", 20_000m, 10m, ServiceCategory.Lenses, lenses),
+        Service("LENS-PROG", "Progressive lens", 40_000m, 20m, ServiceCategory.Lenses, lenses),
+        Service("DROPS", "Eye drops, one bottle", 8_000m, 10m, ServiceCategory.Medication, medicine),
+        Service("OCT", "OCT scan", 35_000m, 10m, ServiceCategory.Investigation, scans),
+        Service("FIELDS", "Visual field test", 25_000m, 10m, ServiceCategory.Investigation, scans),
+        Service("FUNDUS", "Fundus photograph", 15_000m, 10m, ServiceCategory.Investigation, scans),
+        Service("CONTACTS", "Contact lenses", 30_000m, 0m, ServiceCategory.ContactLenses, null, covered: false));
+    await database.SaveChangesAsync();
+    version.Publish(11, now);
+    await database.SaveChangesAsync();
+
+    // The first of the insurer's members without any plan, so nobody's existing cover changes.
+    var free = await database.InsuredMembers.OrderBy(m => m.MemberNumber)
+        .FirstOrDefaultAsync(m => m.InsurerId == insurer.Id && !database.Enrollments.Any(e => e.MemberId == m.Id));
+    if (free is not null)
+    {
+        database.Add(Enrollment.Create(insurer.Id, free.Id, version, today.AddDays(-90), today.AddDays(270), now));
+        await database.SaveChangesAsync();
+        Console.WriteLine($"Try eye care benefits with member {free.MemberNumber}, born {free.DateOfBirth:yyyy-MM-dd}, service FRAME.");
+    }
 }

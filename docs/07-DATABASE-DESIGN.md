@@ -31,8 +31,8 @@ The table at the top is the original plan. These are the real tables:
 | Schema | Topic | Tables |
 |---|---|---|
 | `app` | Organizations and people | organizations, staff_memberships, invitations, access_requests, sign_in_resets, insured_members, member_invitations |
-| `app` | Coverage | plans, plan_versions, plan_services, provider_contracts, enrollments, eligibility_checks |
-| `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, notices |
+| `app` | Coverage | plans, plan_versions, plan_benefits, plan_services, provider_contracts, enrollments, eligibility_checks |
+| `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, benefit_uses, notices |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
 | `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |
