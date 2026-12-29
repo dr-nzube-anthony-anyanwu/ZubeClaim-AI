@@ -1,6 +1,6 @@
 # EC-01a: verification report
 
-Date: 29 December 2026. Code tested: commit `f06189b`. Result: **READY_FOR_REVIEW**. The owner has not accepted it yet. EC-01b, EC-01c and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
+Date: 29 December 2026. Code tested: commit `f06189b`. Result: **ACCEPTED by the owner, 29 December 2026**. EC-01b, EC-01c and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -56,3 +56,6 @@ All ten passed.
 
 ## Going back
 Publish plans without benefits. The database only goes forward; the backup is for emergencies.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted EC-01a on 29 December 2026, including the two items under "For your review". The known limits above stay open.
