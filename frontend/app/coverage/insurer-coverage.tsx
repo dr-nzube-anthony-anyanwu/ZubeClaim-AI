@@ -1,6 +1,7 @@
 "use client";
 
 import { Field, Form } from "../../components/form";
+import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { send, type Contract, type Enrollment, type InsuredMember, type Partner, type Plan, type PlanVersion } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
@@ -53,7 +54,7 @@ function Version({ version, canChange, onChange }: { version: PlanVersion; canCh
       <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, {version.status.toLowerCase()},
         yearly limit {naira(version.annualLimit)}</p>
       {version.services.length > 0 && (
-        <div className="table-scroll"><table>
+        <Table label="Services in this plan">
           <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.services.map((s) => (
             <tr key={s.id}>
@@ -62,7 +63,7 @@ function Version({ version, canChange, onChange }: { version: PlanVersion; canCh
               {draft && <td><button type="button" className="quiet" onClick={async () => { await send("DELETE", `${path}/services/${s.id}`); onChange(); }}>
                 Remove<span className="sr-only"> {s.code}</span></button></td>}
             </tr>))}</tbody>
-        </table></div>
+        </Table>
       )}
       {draft && (
         <>

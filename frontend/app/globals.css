@@ -33,11 +33,11 @@ a:focus-visible { outline:3px solid var(--violet); outline-offset:5px; }
 button { font:inherit; font-weight:600; padding:10px 18px; border:0; border-radius:8px; background:var(--violet); color:white; cursor:pointer; justify-self:start; }
 button:disabled { opacity:.6; cursor:wait; }
 button.quiet { background:white; color:var(--navy); border:1px solid #64748b; }
-button.link { background:none; color:var(--violet); padding:0; text-decoration:underline; }
+button.link { text-align:left; background:none; color:var(--violet); padding:0; text-decoration:underline; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid var(--violet); outline-offset:2px; }
 .problem { color:#b42318; } .good { color:var(--teal); } .problem:empty, .good:empty { display:none; }
 /* Names such as "table" and "hidden" belong to Tailwind; using them here would quietly change their meaning. */
-.table-scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid #dce1eb; }
+.table-scroll { overflow-x:auto; position:relative; } .table-scroll:focus-visible { outline:3px solid var(--violet); outline-offset:2px; } table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid #dce1eb; }
 .codes { columns:2; list-style:none; padding:0; } .secret { font-size:18px; letter-spacing:.05em; overflow-wrap:anywhere; }
 .panel-page a:not(.brand) { color:var(--violet); text-decoration:underline; }
 details { margin:14px 0; } summary { cursor:pointer; color:var(--violet); font-weight:600; margin-bottom:12px; } summary:focus-visible { outline:3px solid var(--violet); outline-offset:3px; }

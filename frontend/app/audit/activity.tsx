@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
+import { Table } from "../../components/table";
 import { get, type AuditLine } from "../../lib/api-client";
 import { actionText, areas } from "../../lib/portal-text";
 
@@ -46,11 +47,11 @@ function Lines({ area }: { area: string }) {
   return (
     <>
       {lines.length > 0 && (
-        <div className="table-scroll"><table>
+        <Table label="Activity">
           <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th></tr></thead>
           <tbody>{lines.map((l, i) => (
             <tr key={i}><td>{new Date(l.at).toLocaleString()}</td><td>{actionText(l.action)}{l.detail && `: ${l.detail}`}{!l.succeeded && " (did not succeed)"}</td><td>{l.who}</td></tr>))}</tbody>
-        </table></div>
+        </Table>
       )}
       <p role="status">{status === "loading" ? "Loading" : status === "failed" ? "The service is not available right now." : lines.length === 0 ? "Nothing here yet." : ""}</p>
       {status === "more" && <button type="button" className="quiet" onClick={() => { setStatus("loading"); setBefore(lines[lines.length - 1].at); }}>Show older</button>}

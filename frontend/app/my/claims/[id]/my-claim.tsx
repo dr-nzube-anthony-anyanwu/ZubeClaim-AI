@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Only } from "../../../../components/app-frame";
+import { Table } from "../../../../components/table";
 import { Area, Form } from "../../../../components/form";
 import { ApiError, get, send, type MyClaim } from "../../../../lib/api-client";
 import { memberStateText, reasonText } from "../../../../lib/claim-text";
@@ -31,10 +32,10 @@ function Detail({ id }: { id: string }) {
       <div className="panel">
         <h2>{memberStateText[claim.state]}</h2>
         <p>{claim.clinic}, {claim.serviceDate}. Plan {claim.planName}, {claim.insurer}.</p>
-        <div className="table-scroll"><table>
+        <Table label="Services">
           <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Amount</th></tr></thead>
           <tbody>{mine.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td>{l.quantity}</td><td>{naira(l.amount)}</td></tr>)}</tbody>
-        </table></div>
+        </Table>
         <p>Total {naira(claim.total)}</p>
       </div>
       {mine.decisions.map((d) => (

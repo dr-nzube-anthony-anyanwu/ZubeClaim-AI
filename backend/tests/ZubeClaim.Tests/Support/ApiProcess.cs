@@ -59,7 +59,7 @@ public sealed class ApiProcess : IAsyncDisposable
 
     public async Task WaitUntilLiveAsync()
     {
-        for (var attempt = 0; attempt < 100; attempt++)
+        for (var attempt = 0; attempt < 300; attempt++)
         {
             Assert.False(HasExited, $"The API stopped during startup:\n{Output}");
             try

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Form, Area } from "../../../components/form";
+import { Table } from "../../../components/table";
 import { ApiError, get, send, type Claim, type Me } from "../../../lib/api-client";
 import { actionsFor, findingText, reasonText, stateText } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
@@ -111,12 +112,12 @@ function Revision({ claim, number }: { claim: Claim; number: number }) {
   return (
     <div className="panel">
       <h2>{claim.revisions.length > 1 ? `Version ${revision.number}` : "Services"}</h2>
-      <div className="table-scroll"><table>
+      <Table label="Services">
         <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
         <tbody>{revision.lines.map((l) => (
           <tr key={l.id}><td>{l.serviceCode}, {l.description}</td><td>{l.quantity}</td><td>{naira(l.unitPrice)}</td><td>{naira(l.amount)}</td>
             {forInsurer && <><td>{l.finding && findingText[l.finding]}</td><td>{l.most && naira(l.most)}</td></>}</tr>))}</tbody>
-      </table></div>
+      </Table>
       <p>Total {naira(revision.total)}</p>
       {revision.note && <p>Note: {revision.note}</p>}
     </div>

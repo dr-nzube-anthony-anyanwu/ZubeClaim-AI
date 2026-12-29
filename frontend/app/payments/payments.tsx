@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
+import { Table } from "../../components/table";
 import { Area, Form } from "../../components/form";
 import { State, useList } from "../../components/list";
 import { get, send, type Ledger, type Payable, type Reconciliation, type Settlement } from "../../lib/api-client";
@@ -40,10 +41,10 @@ function Books({ isOfficer }: { isOfficer: boolean }) {
           <h2>Ledger</h2>
           <p>Claims cost {naira(ledger.claimsCost)}, simulated bank {naira(ledger.simulatedBank)}. Together {naira(ledger.total)}: {ledger.total === "0.00" ? "balanced" : "NOT BALANCED"}.</p>
           {ledger.entries.length > 0 && (
-            <div className="table-scroll"><table>
+            <Table label="Ledger">
               <thead><tr><th scope="col">When</th><th scope="col">Account</th><th scope="col">Amount</th></tr></thead>
               <tbody>{ledger.entries.map((e) => <tr key={e.settlementId + e.account}><td>{new Date(e.at).toLocaleString()}</td><td>{e.account === "ClaimsCost" ? "Claims cost" : "Simulated bank"}</td><td>{naira(e.amount)}</td></tr>)}</tbody>
-            </table></div>
+            </Table>
           )}
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
+import { Table } from "../../components/table";
 import { Field, Form } from "../../components/form";
 import { get, send, type Platform } from "../../lib/api-client";
 import { typeText } from "../../lib/portal-text";
@@ -41,7 +42,7 @@ function Desk() {
         <ul className="tiles">{numbers.map(([label, count]) => <li className="tile" key={label}><div><span className="tile-label">{label}</span><strong>{count}</strong></div></li>)}</ul></section>
       <div className="panel">
         <h2>Organizations</h2>
-        <div className="table-scroll"><table>
+        <Table label="Organizations">
           <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Staff</th><th scope="col">Claims</th><th scope="col">Access</th></tr></thead>
           <tbody>{platform.organizations.map((o) => (
             <tr key={o.id}><td>{o.name}{o.status === "Suspended" && <strong> (suspended)</strong>}</td><td>{typeText[o.type]}</td><td>{o.staff}</td><td>{o.claims}</td>
@@ -54,7 +55,7 @@ function Desk() {
                   act(`Reset the sign-in of ${o.name}'s only administrator? First make sure the request is genuine.`, `/platform/organizations/${o.id}/reset-administrator`, {},
                     "A reset link was sent to the administrator. While testing, it is in your private outbox folder.")}>
                   Reset administrator<span className="sr-only"> of {o.name}</span></button>}</>}</td></tr>))}</tbody>
-        </table></div>
+        </Table>
         <p role="status">{message}</p>
         <h3>Add an organization</h3>
         <Form button="Add" onSend={async ({ displayName, type, administratorEmail }) => {

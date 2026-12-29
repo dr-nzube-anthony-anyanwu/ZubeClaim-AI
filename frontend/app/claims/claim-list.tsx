@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Only } from "../../components/app-frame";
+import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { send, type ClaimNotice, type ClaimSummary } from "../../lib/api-client";
 import { stateText } from "../../lib/claim-text";
@@ -39,12 +40,12 @@ function List() {
         <h2>All claims</h2>
         <State {...claims} empty="No claims yet. A clinic starts one after checking a patient's coverage." />
         {claims.items && claims.items.length > 0 && (
-          <div className="table-scroll"><table>
+          <Table label="Claims">
             <thead><tr><th scope="col">Member</th><th scope="col">With</th><th scope="col">Service date</th><th scope="col">Total</th><th scope="col">Status</th></tr></thead>
             <tbody>{claims.items.map((c) => (
               <tr key={c.id}><td><Link href={`/claims/${c.id}`}>{c.memberNumber}</Link></td><td>{c.partner}</td><td>{c.serviceDate}</td>
                 <td>{naira(c.total)}</td><td>{stateText[c.state]}{c.isMine && c.state === "UnderReview" ? " by you" : ""}</td></tr>))}</tbody>
-          </table></div>
+          </Table>
         )}
       </div>
     </>

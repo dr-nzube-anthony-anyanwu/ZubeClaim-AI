@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Field, Form } from "../../components/form";
+import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import { get, rolesFor, send, type InsuredMember, type Me, type Staff } from "../../lib/api-client";
 import { words } from "./account";
@@ -36,7 +37,7 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
       <h2>Staff</h2>
       <State items={items} problem={problem} />
       {items && items.length > 0 && (
-        <div className="table-scroll"><table>
+        <Table label="Staff">
           <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Access</th></tr></thead>
           <tbody>{items.map((person) => (
             <tr key={person.id}>
@@ -47,7 +48,7 @@ export function StaffPanel({ organization }: { organization: NonNullable<Me["org
                 {person.status === "Active" && <button type="button" className="quiet" onClick={() => reset(person)}>
                   Reset sign-in<span className="sr-only"> for {person.displayName}</span></button>}</td>
             </tr>))}</tbody>
-        </table></div>
+        </Table>
       )}
       <p role="status">{message}</p>
       <h3>Invite someone</h3>
