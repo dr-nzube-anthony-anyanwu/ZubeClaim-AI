@@ -58,8 +58,7 @@ def _pdf_lines(content: bytes) -> tuple[list[Line], int, bool]:
 
     try:
         document = PdfReader(io.BytesIO(content), strict=False)
-        locked = document.is_encrypted is True
-        if locked:
+        if document.trailer.get("/Encrypt") is not None:  # protected with a password
             raise Refused("Locked")
         count = len(document.pages)
     except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError) as error:
