@@ -9,8 +9,8 @@ test("documents are scanned, read and compared, and orders inside them do nothin
   test.setTimeout(200_000);
   const operator = await Person.join(browser, process.env.ZUBECLAIM_TEST_OPERATOR!, "Fictional Operator");
   const [adminEmail, clinicEmail, reviewerEmail] = ["insurer", "clinic", "reviewer"].map(newEmail);
-  await operator.send("/organizations", { displayName: `ZC-Fictional Insurer ${Date.now()}`, type: "Insurer", administratorEmail: adminEmail });
-  await operator.send("/organizations", { displayName: "ZC-Fictional Eye Clinic", type: "Provider", administratorEmail: clinicEmail }); // the name on the bills
+  await operator.send("/organizations", { displayName: `ZC-Fictional Insurer ${Date.now()}`, type: "Insurer", administratorEmail: adminEmail, verification: "MetInPerson" });
+  await operator.send("/organizations", { displayName: "ZC-Fictional Eye Clinic", type: "Provider", administratorEmail: clinicEmail, verification: "MetInPerson" }); // the name on the bills
   const admin = await Person.join(browser, adminEmail, "Fictional Admin");
   const clinic = await Person.join(browser, clinicEmail, "Fictional Clinic Admin");
   const organization = async (person: Person) => (await (await person.context.request.get("/api/v1/me")).json()).organization.id as string;

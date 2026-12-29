@@ -1,6 +1,6 @@
 # UX-02: verification report
 
-Date: 29 December 2026. Code tested: commit `8f43fa7`. Result: **READY_FOR_REVIEW**. The owner has not accepted it yet. EC-01 and Phase 09 are not authorized. All people and organizations are made up.
+Date: 29 December 2026. Code tested: commit `8f43fa7`; afterwards only the live test itself was corrected. Result: **READY_FOR_REVIEW**. The owner has not accepted it yet. EC-01 and Phase 09 are not authorized. All people and organizations are made up.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -24,7 +24,7 @@ Date: 29 December 2026. Code tested: commit `8f43fa7`. Result: **READY_FOR_REVIE
 | Python service and training | 42 | 0 | 0 |
 | **Total** | **513** | **0** | **0** |
 
-Two clean builds from fresh copies, each with all five suites: 0 warnings, 0 errors, no files changed. The 16 checks of the sealed reader and the live document test passed too.
+Two clean builds from fresh copies, each with all five suites: 0 warnings, 0 errors, no files changed. The 16 checks of the sealed reader passed too. The **live document test** first failed, because it still added organizations without the verification that is now required. The test was corrected, not the product, and then passed. It runs only locally, so the clean builds had not noticed.
 
 **An earlier attempt failed.** On commit `8f6bd7b` one browser test failed in one of two builds. It led to the first two flaws below. The table is the complete repeat.
 

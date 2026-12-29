@@ -318,6 +318,7 @@ Read the part that matches your task before changing anything there.
 | Semgrep reported a harmless name in Python | It looked like a common mistake | The code reads the file's trailer instead. No exception was added |
 | Four phase reports named one security scan too many | The .NET check prints a second PASS line, and lines were counted | Numbers corrected; no scan was missing. Count results by name |
 | Instructions could have removed other projects' certificates | They named `localhost` | Remove only by the certificate's fingerprint |
+| The live document test broke unnoticed, and the report first said it had passed | It runs only locally, and the report was written in the same step as the test | Run `scripts/test-browser.sh live` after changing an address it uses. **Write a result down only after reading it** |
 | A test with twelve requests at once got strange refusals | All twelve shared one browser's cookies, so their anti-forgery tokens did not match | Each simulated visitor gets its own browser |
 | Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
 
