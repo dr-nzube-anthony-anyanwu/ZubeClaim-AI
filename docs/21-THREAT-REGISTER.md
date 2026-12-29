@@ -63,3 +63,8 @@ Works with docs/10-THREAT-MODEL.md. Review it in every phase. "Tested" means an 
 | TR-55 | The key is leaked | File outside the project, never logged, commit guard, website searched | `OpenRouterGatewayTests`, website tests, Gitleaks | Tested | Whoever controls this Ubuntu account can read it |
 | TR-56 | A question is misunderstood and answered confidently | Fixed list, asks back when unsure, always names what was counted | `SafeQuestionTests`, `QuestionTests` | Tested | A model may still choose the wrong entry; the page asks to check |
 | TR-57 | An AI company keeps or uses the data | Only companies that promise to keep nothing | `OpenRouterGatewayTests` | Partly solved | We cannot verify the promise |
+| TR-58 | Fake requests flood the list | 3 an hour per caller, 100 open in total, one switch to close the form | `AccessRequestTests` | Partly solved | A patient attacker could fill the list and block honest requests; behind one address all visitors share a limit |
+| TR-59 | Somebody pretends to be a real clinic or HMO | A person checks with published contact details and records how; similar names are shown | `AccessRequestTests`, browser tests | Partly solved | The operator can be deceived; one person approves |
+| TR-60 | A request reveals who is registered or asked before | The same answer for everybody | `AccessRequestTests` | Tested | Response times are not studied |
+| TR-61 | A visitor gives themselves rights | No role in the request, no direct access to the table, extra fields ignored | `AccessRequestTests` | Tested | None known |
+| TR-62 | Personal details of applicants stay forever | Deleted after 30 days by the background worker | `AccessRequestTests` | Tested | Backups keep them until they are deleted |

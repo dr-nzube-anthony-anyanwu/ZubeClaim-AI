@@ -78,6 +78,13 @@ export interface Platform {
   health: { signInsToday: number; refusedSignInsToday: number; resetsThisWeek: number; paymentsWithoutAnswer: number; documentsWaiting: number; modelCallsToday: number; modelCallsPerDay: number; modelUsdTotal: number; modelUsdLimit: number };
 }
 
+export type VerificationMethod = "CalledPublicNumber" | "MetInPerson" | "OfficialRegister" | "KnownPartner";
+export type AccessRefusal = "CouldNotVerify" | "NotAnEyeCareOrInsuranceOrganization" | "AlreadyHasAccess" | "Incomplete";
+export interface AccessRequest {
+  id: string; type: OrganizationType; organizationName: string; city: string | null; contactName: string | null; jobTitle: string | null; email: string | null;
+  state: "Waiting" | "Approved" | "Refused" | "Expired"; createdAt: string; decidedAt: string | null; verification: VerificationMethod | null; refusal: AccessRefusal | null; similarName: string | null;
+}
+
 export const rolesFor: Record<OrganizationType, Role[]> = {
   Platform: ["PlatformOperator"],
   Provider: ["ProviderAdmin", "ProviderClerk"],

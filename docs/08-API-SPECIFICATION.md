@@ -32,6 +32,8 @@ Portals (Phase 06): `/my/coverage`, `/my/claims`, `/my/claims/{id}` and its `/ap
 
 Hints (Phase 07), for reviewers and auditors: `/claims/{id}/hints`; for the reviewer who holds the claim: `/hints/{hintId}/answer`, `/readings/{valueId}/correction` and `/hints/retry` below the claim. Assistants (Phase 08): `POST` and `GET /claims/{id}/summary` for reviewers, reading also for auditors; `/questions` and `/questions/measure` for administrators and auditors.
 
+Requests for access (UX-02): `POST /access-requests` is public and answers 202, 429, 503 or, when switched off, 404. For the platform operator: `GET /platform/access-requests`, `/{id}/approve` with a `verification`, `/{id}/refuse` with a `reason`, and `/platform/organizations/{id}/invitation` to invite the first administrator again. `POST /organizations` now also needs a `verification`. All addresses with their rules: `access-rules.txt` in the tests.
+
 The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.
 ## Example
 POST /claims with member enrollment ID, serviceDate, items (serviceCode, quantity, unitAmount decimal string, currency NGN) and optional eligibilityCheckId. Server resolves provider/insurer, validates and derives totals; returns id, draft version, state. No bank account or identifiable data in sample.

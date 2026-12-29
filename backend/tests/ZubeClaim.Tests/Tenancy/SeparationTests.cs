@@ -99,7 +99,7 @@ public sealed class SeparationTests
         await Refused(admin, HttpMethod.Patch, $"{staff}/{adminMembership.Id}", new { role = "ProviderClerk", status = "Active" }, HttpStatusCode.UnprocessableEntity);
         await Refused(admin, HttpMethod.Patch, $"{staff}/{clerkMembership.Id}", new { role = "PlatformOperator", status = "Active" }, HttpStatusCode.UnprocessableEntity);
         await Refused(admin, HttpMethod.Post, $"/api/v1/organizations/{clinic.Id}/invitations", new { email = "x@people.example", role = "PlatformOperator" }, HttpStatusCode.UnprocessableEntity);
-        await Refused(admin, HttpMethod.Post, "/api/v1/organizations", new { type = "Provider", displayName = "Mine", administratorEmail = "x@people.example" }, HttpStatusCode.Forbidden);
+        await Refused(admin, HttpMethod.Post, "/api/v1/organizations", new { type = "Provider", displayName = "Mine", administratorEmail = "x@people.example", verification = "MetInPerson" }, HttpStatusCode.Forbidden);
 
         // A suspension works at once, in the middle of the clerk's session.
         Assert.Equal(HttpStatusCode.OK, await clerk.StatusAsync($"/api/v1/organizations/{clinic.Id}"));
@@ -117,7 +117,7 @@ public sealed class SeparationTests
         var (platformClient, _, _) = await world.StaffAsync(platformOrganization, StaffRole.PlatformOperator);
         using var platform = platformClient;
         var email = $"{Guid.NewGuid():N}@people.example";
-        using var created = await platform.PostAsync("/api/v1/organizations", new { type = "Provider", displayName = "ZC-Fictional New Clinic", administratorEmail = email });
+        using var created = await platform.PostAsync("/api/v1/organizations", new { type = "Provider", displayName = "ZC-Fictional New Clinic", administratorEmail = email, verification = "MetInPerson" });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var clinicId = JsonDocument.Parse(await created.Content.ReadAsStringAsync(Cancel)).RootElement.GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.NotFound, await platform.StatusAsync($"/api/v1/organizations/{clinicId}/staff"));

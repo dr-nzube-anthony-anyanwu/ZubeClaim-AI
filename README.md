@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. **Still planned, not built:** requesting an account online, limits per eye care benefit, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. **Still planned, not built:** limits per eye care benefit, and digital treatment authorization. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |
@@ -18,7 +18,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 | Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
 | Insurer: auditor | Read claims, payments, hints and the activity record, without changing anything |
 | Insured member | See their own cover, claims, decisions and payments, and appeal |
-| Platform operator | Create and suspend organizations and see totals, never private records |
+| Platform operator | Check requests for access, create and suspend organizations and see totals, never private records |
 
 ### How a claim travels
 ```mermaid
@@ -88,6 +88,7 @@ Everything listens on `127.0.0.1` only. Exact versions are in the lock files, an
 ## Security
 - **Closed by default:** every address needs sign-in unless it is on a short, tested list.
 - **Two layers:** the API and the database each check which organization a person belongs to.
+- **Requests for access:** give no rights until a person has checked the organization.
 - **Sign-in:** invitation only, with two-step codes for every role except clinic clerks. Signing out or suspending an organization takes effect on the next request.
 - **Documents:** recognized by content, scanned for viruses, encrypted, and locked until clean.
 - **Records:** decisions, ledger entries and the activity record are added, never edited.

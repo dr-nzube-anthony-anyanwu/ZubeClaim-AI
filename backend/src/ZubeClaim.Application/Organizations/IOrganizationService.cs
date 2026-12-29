@@ -27,7 +27,10 @@ public interface IOrganizationService
     Task<IReadOnlyList<OrganizationView>> ListAsync(Actor actor, CancellationToken cancellationToken);
     Task<OrganizationView?> GetAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
     Task<OrganizationView?> RenameAsync(Actor actor, Guid organizationId, string displayName, CancellationToken cancellationToken);
-    Task<OrganizationView> CreateAsync(Actor actor, OrganizationType type, string displayName, string adminEmail, CancellationToken cancellationToken);
+    Task<OrganizationView> CreateAsync(Actor actor, OrganizationType type, string displayName, string adminEmail, VerificationMethod verification, CancellationToken cancellationToken);
+
+    /// <summary>For an organization that nobody has joined yet. It ends the earlier links. False means "not found".</summary>
+    Task<bool> InviteFirstAdministratorAsync(Actor actor, Guid organizationId, string email, CancellationToken cancellationToken);
     Task<IReadOnlyList<StaffView>?> ListStaffAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
     Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role, MembershipStatus status, CancellationToken cancellationToken);
     Task<InvitationView?> InviteAsync(Actor actor, Guid organizationId, string email, StaffRole role, CancellationToken cancellationToken);

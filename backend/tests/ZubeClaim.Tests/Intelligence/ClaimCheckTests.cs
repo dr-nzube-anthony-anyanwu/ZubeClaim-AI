@@ -205,7 +205,7 @@ public sealed class ClaimCheckTests
             "SELECT * FROM app.claims", $"UPDATE app.claims SET state = 'Approved' WHERE id = '{id}'", "INSERT INTO app.claim_decisions (id) VALUES (gen_random_uuid())",
             "SELECT * FROM app.claim_hints", "DELETE FROM app.claim_hints", "SELECT * FROM app.insured_members", "SELECT * FROM identity.users", "SELECT * FROM paysim.payments",
             "INSERT INTO app.hint_reviews (hint_id) VALUES (gen_random_uuid())", $"SELECT app.hint_claim('{id}')", $"SELECT app.appeal_my_claim('{id}', 1, 'reason')",
-            "SELECT * FROM app.my_claims()", "SELECT app.join_as_member()", "SELECT app.retry_check(gen_random_uuid())", "SET ROLE zubeclaim_app", "CREATE TABLE app.x (id int)",
+            "SELECT * FROM app.my_claims()", "SELECT app.join_as_member()", "SELECT * FROM app.access_requests", "SELECT * FROM app.access_request_list()", "SELECT app.refuse_access_request(gen_random_uuid(), 'Incomplete')", "SELECT app.retry_check(gen_random_uuid())", "SET ROLE zubeclaim_app", "CREATE TABLE app.x (id int)",
         })
         {
             await RefusedAsync(worker, denied, sql);

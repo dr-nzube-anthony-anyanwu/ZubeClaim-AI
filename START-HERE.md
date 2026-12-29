@@ -74,7 +74,7 @@ In your browser, open **https://localhost:3071**. The `s` in `https` matters.
 🎉 ZubeClaim AI is running.
 
 ## Part 3: Get in for the first time
-There is no "Register" button, on purpose. Every person needs an **invitation**, like a ticket that works once.
+Nobody can simply register, on purpose. Every person needs an **invitation**, like a ticket that works once.
 
 ### Who can you be?
 | Email | Who it is |
@@ -109,6 +109,18 @@ These addresses are not real. No email is ever sent.
 **Write down each person's email and password in your password manager.** You will have several people.
 
 **Next time,** open https://localhost:3071, select **Sign in**, and type email, password and the code from the app.
+
+### A new clinic asks for access
+Try it like a real newcomer:
+1. On the home page, select **Create account**, open **Eye clinic or hospital**, and select **Request access**.
+2. Fill in the form with made-up details and an email that ends in `.example`. Select **Send request**.
+
+   ✅ **You should see** "We received your request". This does not open an account yet.
+3. Sign in as `operator@platform.example`. Under **Platform**, open the tab **Requests**.
+4. Choose how you checked the clinic, select **Approve**, then **Yes, approve**.
+5. Get the new administrator's ticket with `scripts/invitation.sh` and the email from step 2, and open the link after signing out.
+
+On your computer, only 3 requests an hour are accepted. Restarting the API starts the count again.
 
 ### Changing from one person to another
 The browser can be only one person at a time. Select **Sign out** at the bottom of the menu, then sign in as the next person. Always sign out before you open another person's invitation link.
@@ -210,7 +222,7 @@ What you see in the menu depends on who you are:
 | **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
 | **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
-| **Platform** | Organizations and system health | Platform operator |
+| **Platform** | Requests for access, organizations and system health | Platform operator |
 | **My cover** | Your own insurance and claims | The patient |
 | **Account** | Sign out, password, phone codes. Administrators also invite staff here | Everyone |
 
@@ -271,6 +283,7 @@ Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together t
 | **This invitation has expired, was already used, or is incomplete** | Tickets last 3 days and work once | Run `scripts/setup-local-db.sh`, then `scripts/invitation.sh` with the email again. If that person already has an account, just sign in |
 | **Those details are not right, or the account is locked for 15 minutes** | Wrong password or code, or 5 wrong tries | Check the email and use a fresh code. Otherwise wait 15 minutes |
 | The phone code is never accepted | The phone's or computer's clock is wrong | Turn on automatic time on both |
+| An organization's first invitation expired or went to a wrong email | Nobody has joined yet | As `operator@platform.example`: **Platform**, **Organizations**, **Nobody has joined**, **Send a new invitation** |
 | You lost a staff member's password or phone | | Sign in as that organization's administrator, open **Account**, select **Reset sign-in**, then use `scripts/invitation.sh` with that person's email |
 | A document stays **Locked** | The scanner is off | `scripts/scanner.sh start`, then **Scan now** on the page |
 | Hints say **Still checking** for a long time | The document reader is off | `scripts/ai-service.sh start`. You can work without waiting |

@@ -32,6 +32,7 @@
 | 029 | Follows the plan approved 29 December 2026 | Assistants in a fixed order on Microsoft Agent Framework; only the writer may use a language model | Eighteen more packages, some already part of .NET; summaries say less than a free model could |
 | 030 | Follows the plan approved 29 December 2026, changed by the owner the same day | OpenRouter with cheap paid models chosen by difficulty, off by default, money limits in the database | Small costs once switched on; a second approval is needed for that |
 | 031 | Follows the plan approved 29 December 2026 | Eye care positioning and one design system, without new packages | Every page changed at once; business rules, API and database did not |
+| 032 | Follows the plan approved 29 December 2026 | Visitors may request access; only a person approves | First place where strangers can store data; the software cannot prove who they are |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -282,6 +283,19 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **No new packages.** The font is one file with its licence. Icons are our own.
 - **Alternatives:** a component library (more code to trust and update); a separate marketing site (a second system to secure).
 - **Rollback:** revert the UX-01 commits. No data is affected.
+
+## ADR-032: Requests for access
+- **Decision:** eye clinics, hospitals, HMOs and insurers can ask for an account on the website. The platform operator checks the organization outside the system and approves or refuses. Approval creates the organization and the usual invitation for its first administrator, all in one transaction. Insured members still need their insurer's invitation.
+- **A request gives nothing.** It has no role, no status and no file. Extra fields are ignored.
+- **The check is a person's work.** The operator must say how it was done, from a fixed list, also when adding an organization without a request. The page warns not to use the contact details typed in the request, and shows an existing organization with a similar name.
+- **Table without access:** the API's database account has no rights on `access_requests` and works only through functions. The visitor's function can add; the others need the platform operator.
+- **Same answer for everybody:** a repeated request and a known email get the same answer as a new one. Only a full list (100 open), too many requests (3 an hour per caller) and a closed form are told, and then nothing was stored.
+- **Personal details** are deleted 30 days after an answer, or after 30 days without one. The background worker does this every hour.
+- **First invitation again:** the operator can send a new one while nobody has joined. It ends the earlier links. The database now refuses an operator's invitation into an organization that already has staff; before, only our program did.
+- **Switch:** `AccessRequests:Enabled`. Off means the form says that requests are closed.
+- **Alternatives:** automatic accounts (anybody could pretend to be a clinic); a CAPTCHA service (sends visitors' data to another company); a status page (would show who asked).
+- **Limits:** the software cannot prove who somebody is. No email service, so the operator contacts the applicant. One person approves; a second approval can be added before real use. A flood could fill the 100 places and block honest requests until the operator clears them.
+- **Rollback:** switch the form off. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

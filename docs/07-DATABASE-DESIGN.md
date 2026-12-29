@@ -30,7 +30,7 @@ The table at the top is the original plan. These are the real tables:
 
 | Schema | Topic | Tables |
 |---|---|---|
-| `app` | Organizations and people | organizations, staff_memberships, invitations, sign_in_resets, insured_members, member_invitations |
+| `app` | Organizations and people | organizations, staff_memberships, invitations, access_requests, sign_in_resets, insured_members, member_invitations |
 | `app` | Coverage | plans, plan_versions, plan_services, provider_contracts, enrollments, eligibility_checks |
 | `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, notices |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
@@ -40,6 +40,6 @@ The table at the top is the original plan. These are the real tables:
 | `identity` | Accounts | users, user_claims, user_logins, user_tokens, sessions, data_protection_keys |
 | `paysim` | The pretend payment company's own books | payments, refusals |
 
-- Every table in `app` except `migrations` has row-level security. The `identity` tables do not, because an account can belong to several organizations (TR-18).
+- Every table in `app` except `migrations` has row-level security. `access_requests` has no policy and no grant at all: the API reaches it only through functions (ADR-032). The `identity` tables do not, because an account can belong to several organizations (TR-18).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** encrypted backups and a restore test. They belong to Phase 10.

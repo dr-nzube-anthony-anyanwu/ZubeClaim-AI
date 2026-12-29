@@ -17,7 +17,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | Slice | Status | Evidence | Owner approval |
 |---|---|---|---|
 | UX-01 Design of the website and all signed-in pages | ACCEPTED | [Verification report](evidence/ux-01/verification-report.md), [learning notes](evidence/ux-01/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| UX-02 Requesting an account | NOT_STARTED | — | — |
+| UX-02 Requesting an account | IN_PROGRESS | — | Building approved 29 December 2026 |
 | EC-01a Eye care benefits and limits | NOT_STARTED | — | — |
 | EC-01b Benefits before care | NOT_STARTED | — | — |
 | EC-01c Digital authorization | NOT_STARTED | — | — |
@@ -25,8 +25,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 29 December 2026: the owner approved the eye care direction and authorized building UX-01 only, with these decisions: five slices with a stop after each; one free font stored in the project.
 - 29 December 2026: UX-01 complete. 489 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all ten security scans passed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 29 December 2026: **UX-01 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: "Create account" only explains the invitation process until UX-02, and Privacy and Terms are not legal documents. The owner also authorized pushing it.
-
-Next: the owner authorizes UX-02 planning. Phase 09 stays closed.
+- 29 December 2026: owner approved the UX-02 plan, including two database migrations after a tested backup, with these decisions: one platform operator approves with a recorded verification; personal details are kept for 30 days; no status page and no email; adding an organization by hand also needs a verification; the form is on by default and can be switched off.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

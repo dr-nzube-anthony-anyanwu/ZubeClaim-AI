@@ -51,21 +51,50 @@ public sealed class OrganizationService(
     }
 
     public async Task<OrganizationView> CreateAsync(Actor actor, OrganizationType type, string displayName,
-        string adminEmail, CancellationToken cancellationToken)
+        string adminEmail, VerificationMethod verification, CancellationToken cancellationToken)
     {
-        if (type is OrganizationType.Platform || actor.Organization?.Role is not StaffRole.PlatformOperator)
+        RequireOperator(actor, type);
+        return await RunAsync(actor, database => AddAsync(database, actor, type, displayName, adminEmail, verification, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Part of a transaction that is already open: the organization, its activity entry and the first invitation.</summary>
+    internal async Task<OrganizationView> AddAsync(ZubeClaimDbContext database, Actor actor, OrganizationType type, string displayName,
+        string adminEmail, VerificationMethod verification, CancellationToken cancellationToken)
+    {
+        RequireOperator(actor, type);
+        if (!Enum.IsDefined(verification))
         {
-            throw new DomainRuleException("Only the platform operator can add providers and insurers.");
+            throw new DomainRuleException("Say how you checked this organization.");
         }
 
+        var organization = Organization.Create(type, displayName, clock.GetUtcNow());
+        database.Organizations.Add(organization);
+        audit.Add("organization.created", actor.UserId, actor.Organization!.Id, organization.Id, detail: verification.ToString());
+        await database.SaveChangesAsync(cancellationToken);
+        await AddInvitationAsync(database, actor, organization, adminEmail, RoleRules.FirstAdministrator(type), cancellationToken);
+        return View(organization);
+    }
+
+    public async Task<bool> InviteFirstAdministratorAsync(Actor actor, Guid organizationId, string email, CancellationToken cancellationToken)
+    {
+        RequireOperator(actor, OrganizationType.Provider);
         return await RunAsync(actor, async database =>
         {
-            var organization = Organization.Create(type, displayName, clock.GetUtcNow());
-            database.Organizations.Add(organization);
-            audit.Add("organization.created", actor.UserId, actor.Organization.Id, organization.Id);
-            await database.SaveChangesAsync(cancellationToken);
-            await AddInvitationAsync(database, actor, organization, adminEmail, RoleRules.FirstAdministrator(type), cancellationToken);
-            return View(organization);
+            var organization = await database.Organizations.SingleOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
+            if (organization is null || organization.Type is OrganizationType.Platform)
+            {
+                return false;
+            }
+
+            var role = RoleRules.FirstAdministrator(organization.Type);
+            if (!await database.Database.SqlQuery<bool>($"SELECT app.awaits_first_administrator({organizationId}, {role.ToString()}) AS \"Value\"").SingleAsync(cancellationToken))
+            {
+                throw new DomainRuleException("This works only for an active organization where nobody has joined yet.");
+            }
+
+            await database.Database.ExecuteSqlAsync($"SELECT app.end_first_invitations({organizationId})", cancellationToken);
+            await AddInvitationAsync(database, actor, organization, email, role, cancellationToken);
+            return true;
         }, cancellationToken);
     }
 
@@ -237,6 +266,14 @@ public sealed class OrganizationService(
         await database.SaveChangesAsync(cancellationToken);
         await delivery.DeliverAsync(invitation.Id, email.Trim(), organization.DisplayName, token, cancellationToken);
         return new InvitationView(invitation.Id, email.Trim(), role, invitation.ExpiresAt);
+    }
+
+    private static void RequireOperator(Actor actor, OrganizationType type)
+    {
+        if (type is OrganizationType.Platform || actor is not { Organization.Role: StaffRole.PlatformOperator, MustSetUpTwoSteps: false })
+        {
+            throw new DomainRuleException("Only the platform operator can add providers and insurers.");
+        }
     }
 
     private static void RequireInsurerAdministrator(Actor actor)

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Only } from "../../components/app-frame";
 import { Table } from "../../components/table";
 import { get, type AuditLine } from "../../lib/api-client";
-import { actionText, areas } from "../../lib/portal-text";
+import { actionText, areas, detailText } from "../../lib/portal-text";
 
 const pageSize = 50;
 
@@ -50,7 +50,7 @@ function Lines({ area }: { area: string }) {
         <Table label="Activity">
           <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th></tr></thead>
           <tbody>{lines.map((l, i) => (
-            <tr key={i}><td>{new Date(l.at).toLocaleString()}</td><td>{actionText(l.action)}{l.detail && `: ${l.detail}`}{!l.succeeded && " (did not succeed)"}</td><td>{l.who}</td></tr>))}</tbody>
+            <tr key={i}><td>{new Date(l.at).toLocaleString()}</td><td>{actionText(l.action)}{l.detail && `: ${detailText(l.detail)}`}{!l.succeeded && " (did not succeed)"}</td><td>{l.who}</td></tr>))}</tbody>
         </Table>
       )}
       <p role="status">{status === "loading" ? "Loading" : status === "failed" ? "The service is not available right now." : lines.length === 0 ? "Nothing here yet." : ""}</p>

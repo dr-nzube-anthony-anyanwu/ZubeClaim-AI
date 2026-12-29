@@ -49,7 +49,7 @@ ZUBECLAIM_SECRETS_DIR="$work" scripts/setup-local-https.sh >/dev/null
 ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__ZubeClaim="$app_database" ConnectionStrings__Worker="$worker_database" \
   KeyProtection__CertificatePath="$certificate" KeyProtection__CertificatePassword="$certificate_password" \
   Invitations__OutboxDirectory="$work/outbox" Documents__Directory="$work/documents" Scanner__Port="$scanner_port" Intelligence__Key="$reader_key" \
-  RateLimits__CredentialsPerMinute=1000 RateLimits__RequestsPerMinute=100000 Kestrel__Endpoints__LocalHttp__Url="http://127.0.0.1:$api_port" \
+  RateLimits__CredentialsPerMinute=1000 RateLimits__RequestsPerMinute=100000 RateLimits__AccessRequestsPerHour=1000 Kestrel__Endpoints__LocalHttp__Url="http://127.0.0.1:$api_port" \
   dotnet "backend/src/ZubeClaim.Api/bin/$configuration/net10.0/ZubeClaim.Api.dll" >"$work/api.log" 2>&1 &
 api_process=$!
 (cd frontend && ZUBECLAIM_SECRETS_DIR="$work" ZUBECLAIM_API_URL="http://127.0.0.1:$api_port" \

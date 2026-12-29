@@ -30,6 +30,7 @@ GET /api/v1/organizations/{id:guid} Staff
 GET /api/v1/organizations/{id:guid}/staff OrganizationAdministrator+Staff
 GET /api/v1/plans InsurerStaff
 GET /api/v1/platform PlatformOperator
+GET /api/v1/platform/access-requests PlatformOperator
 GET /api/v1/providers InsurerAdministrator
 GET /api/v1/settlements FinanceReaders
 GET /api/v1/settlements/payable SettlementOfficer
@@ -37,6 +38,7 @@ PATCH /api/v1/contracts/{id:guid} InsurerAdministrator
 PATCH /api/v1/enrollments/{id:guid} InsurerAdministrator
 PATCH /api/v1/organizations/{id:guid} OrganizationAdministrator+Staff
 PATCH /api/v1/organizations/{id:guid}/staff/{membershipId:guid} OrganizationAdministrator+Staff
+POST /api/v1/access-requests public
 POST /api/v1/auth/accept-invitation public
 POST /api/v1/auth/change-password signed-in
 POST /api/v1/auth/finish-reset public
@@ -78,6 +80,9 @@ POST /api/v1/plan-versions/{id:guid}/publish InsurerAdministrator
 POST /api/v1/plan-versions/{id:guid}/services InsurerAdministrator
 POST /api/v1/plans InsurerAdministrator
 POST /api/v1/plans/{id:guid}/versions InsurerAdministrator
+POST /api/v1/platform/access-requests/{id:guid}/approve PlatformOperator
+POST /api/v1/platform/access-requests/{id:guid}/refuse PlatformOperator
+POST /api/v1/platform/organizations/{id:guid}/invitation PlatformOperator
 POST /api/v1/platform/organizations/{id:guid}/reset-administrator PlatformOperator
 POST /api/v1/platform/organizations/{id:guid}/status PlatformOperator
 POST /api/v1/questions QuestionAskers

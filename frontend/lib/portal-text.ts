@@ -1,3 +1,4 @@
+import { refusalText, verificationText } from "./access-text.ts";
 import type { DashboardKey, OrganizationType, Role } from "./api-client";
 
 export const tileText: Record<DashboardKey, { label: string; href: string }> = {
@@ -37,6 +38,7 @@ const special: Record<string, string> = {
   "claim.appealed_by_member": "Claim appealed by the member",
   "settings.second_approval_changed": "Second-approval amount changed",
   "staff.sign_in_reset_started": "Sign-in reset started",
+  "organization.request_refused": "Request for access refused",
   "organization.administrator_reset_started": "Administrator's sign-in reset started",
   "settlement.reversal_prepared": "Payment reversal prepared",
   "member.account_removed": "Member's account access ended",
@@ -46,6 +48,11 @@ const special: Record<string, string> = {
 export function actionText(action: string): string {
   const text = action.replace(".", " ").replace(/_/g, " ");
   return special[action] ?? text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** One word from a fixed list, or an old and a new setting. */
+export function detailText(detail: string): string {
+  return ({ ...verificationText, ...refusalText } as Record<string, string>)[detail] ?? detail;
 }
 
 export const typeText: Record<OrganizationType, string> = { Platform: "Platform", Provider: "Clinic or hospital", Insurer: "Insurer" };

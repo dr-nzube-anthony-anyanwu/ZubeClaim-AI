@@ -12,7 +12,8 @@ public sealed record RenameRequest([property: Required, StringLength(200, Minimu
 public sealed record CreateOrganizationRequest(
     OrganizationType Type,
     [property: Required, StringLength(200, MinimumLength = 2)] string DisplayName,
-    [property: Required, EmailAddress, StringLength(256)] string AdministratorEmail);
+    [property: Required, EmailAddress, StringLength(256)] string AdministratorEmail,
+    [property: Required, EnumDataType(typeof(VerificationMethod))] VerificationMethod? Verification);
 public sealed record InviteRequest([property: Required, EmailAddress, StringLength(256)] string Email, StaffRole Role);
 public sealed record InviteMemberRequest([property: Required, EmailAddress, StringLength(256)] string Email);
 public sealed record ChangeStaffRequest(StaffRole Role, MembershipStatus Status);
@@ -29,7 +30,7 @@ public sealed class OrganizationEndpoints : IEndpointModule
         organizations.MapPost("/", async (CreateOrganizationRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
         {
             var created = await service.CreateAsync(
-                actors.Current!, request.Type, request.DisplayName, request.AdministratorEmail, cancel);
+                actors.Current!, request.Type, request.DisplayName, request.AdministratorEmail, request.Verification!.Value, cancel);
             return TypedResults.Created($"/api/v1/organizations/{created.Id}", created);
         }).RequireAuthorization(Policies.PlatformOperator);
 

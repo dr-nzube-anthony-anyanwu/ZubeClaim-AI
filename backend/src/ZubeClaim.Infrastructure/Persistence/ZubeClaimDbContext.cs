@@ -62,6 +62,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<SummaryJob> SummaryJobs => Set<SummaryJob>();
     public DbSet<ClaimSummary> ClaimSummaries => Set<ClaimSummary>();
     public DbSet<ModelCall> ModelCalls => Set<ModelCall>();
+    public DbSet<AccessRequest> AccessRequests => Set<AccessRequest>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         configurationBuilder.Properties<Enum>().HaveConversion<string>().HaveMaxLength(40);
@@ -155,6 +156,19 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             reset.HasIndex(r => r.TokenHash).IsUnique();
             reset.HasOne<Organization>().WithMany().HasForeignKey(r => r.OrganizationId).OnDelete(DeleteBehavior.Restrict);
             reset.HasOne<ApplicationUser>().WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AccessRequest>(request =>
+        {
+            request.ToTable("access_requests", AppSchema);
+            request.Property(r => r.Id).ValueGeneratedNever();
+            request.Property(r => r.OrganizationName).HasMaxLength(200);
+            request.Property(r => r.City).HasMaxLength(100);
+            request.Property(r => r.ContactName).HasMaxLength(100);
+            request.Property(r => r.JobTitle).HasMaxLength(100);
+            request.Property(r => r.Email).HasMaxLength(256);
+            request.Property(r => r.NormalizedEmail).HasMaxLength(256);
+            request.HasIndex(r => new { r.State, r.CreatedAt });
+            request.HasOne<Organization>().WithMany().HasForeignKey(r => r.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         });
         ConfigureCoverage(builder);
         ConfigureClaims(builder);

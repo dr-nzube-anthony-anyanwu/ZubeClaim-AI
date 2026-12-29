@@ -35,7 +35,11 @@ public static class DependencyInjection
 
         services.AddOptions<InvitationOptions>().BindConfiguration("Invitations");
         services.AddSingleton<IInvitationDelivery, FileInvitationDelivery>();
-        services.AddScoped<IOrganizationService, OrganizationService>();
+        services.AddScoped<OrganizationService>();
+        services.AddScoped<IOrganizationService>(provider => provider.GetRequiredService<OrganizationService>());
+        services.AddScoped<IAccessRequestService, AccessRequestService>();
+        services.AddSingleton<AccessRequestCleaner>();
+        services.AddHostedService(provider => provider.GetRequiredService<AccessRequestCleaner>());
         services.AddScoped<ICoverageService, CoverageService>();
         services.AddScoped<IEligibilityService, EligibilityService>();
         services.AddOptions<ScannerOptions>().BindConfiguration("Scanner")

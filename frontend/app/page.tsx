@@ -28,7 +28,7 @@ const trust: [IconName, string, string][] = [
   ["scan", "Documents locked first", "Files stay locked until a virus scan is clean, and are stored encrypted."], ["activity", "Nothing disappears", "Decisions, payments and activity are added, never edited."],
 ];
 const questions: [string, string][] = [
-  ["Who can get access?", "Access is by invitation. The platform operator invites a clinic or insurer, its administrator invites the staff, and an insurer invites its members."],
+  ["Who can get access?", "Clinics, hospitals, HMOs and insurers can request access. A person checks each organization before its administrator is invited. The administrator invites the staff, and an insurer invites its members."],
   ["What is prior authorization?", "Some plans ask the insurer to agree before a treatment. It is not the same as being covered, and it is not a decision on the claim. In ZubeClaim AI it is planned and not available yet."],
   ["Do all plans cover frames and lenses?", "No. Each insurer decides what its plan covers. That is why the clinic checks the patient's own plan for the exact service and date."],
   ["Does AI approve claims?", "No. The computer reads documents and gives reviewers hints and summaries. People make every decision about coverage rules, claims and payments."],

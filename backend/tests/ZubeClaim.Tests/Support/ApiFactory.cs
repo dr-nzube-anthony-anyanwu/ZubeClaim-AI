@@ -33,6 +33,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public bool RealDatabase { get; init; }
     public bool RealPasswordCost { get; init; }
     public int CredentialsPerMinute { get; init; } = 1000;
+    public int AccessRequestsPerHour { get; init; } = 1000;
+    public bool AccessRequestsOpen { get; init; } = true;
     public TimeProvider? Clock { get; init; }
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
@@ -51,6 +53,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimits:CredentialsPerMinute", CredentialsPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimits:RequestsPerMinute", "100000");
         builder.UseSetting("RateLimits:UploadsPerMinute", "100000");
+        builder.UseSetting("RateLimits:AccessRequestsPerHour", AccessRequestsPerHour.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        builder.UseSetting("AccessRequests:Enabled", AccessRequestsOpen ? "true" : "false");
         builder.UseSetting("Documents:Directory", DocumentsDirectory);
         builder.UseSetting("ConnectionStrings:Worker", RealDatabase ? TestSettings.WorkerDatabase : string.Empty);
         builder.UseSetting("Invitations:OutboxDirectory", OutboxDirectory);
@@ -67,6 +71,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             // Tests start the background work themselves, one claim at a time, because they share one database.
             services.Remove(services.Single(s => s.ImplementationType == typeof(ClaimCheckWorker)));
             services.Remove(services.Single(s => s.ImplementationType == typeof(SummaryWorker)));
+            services.Remove(services.Single(s => s.ServiceType == typeof(Microsoft.Extensions.Hosting.IHostedService) && s.ImplementationFactory?.Method.ReturnType == typeof(ZubeClaim.Infrastructure.Organizations.AccessRequestCleaner)));
             services.RemoveAll<IModelGateway>();
             services.AddSingleton<IModelGateway>(Model);
             services.RemoveAll<IDocumentReader>();

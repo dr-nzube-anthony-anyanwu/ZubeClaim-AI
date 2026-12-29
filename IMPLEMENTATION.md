@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after UX-01 of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 29 December 2026, after UX-02 of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -29,7 +29,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 |---|---|
 | Phases 00 to 08 | Accepted by the owner |
 | Eye care upgrade, UX-01 design | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| UX-02, EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
+| UX-02, requests for access | Built. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| EC-01a, EC-01b, EC-01c | Planned; each needs its own approval. What is planned must be labelled "Planned" on the website |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after UX-01 | 489 passed, 0 failed, 0 skipped, in two clean builds |
@@ -122,6 +123,7 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | The only code that calls the internet | `Infrastructure/Assistants/OpenRouterGateway.cs` |
 | Roles and policies | `Domain/Organizations/Roles.cs`, `Api/Security/AuthorizationSetup.cs` |
 | Member pages' data | `Infrastructure/Portals/MemberPortal.cs` and the `my_` database functions |
+| Requests for access | `Domain/Organizations/AccessRequest.cs`, `Infrastructure/Organizations/AccessRequestService.cs`, `Api/Endpoints/AccessRequestEndpoints.cs` |
 | Menus per role | `frontend/lib/navigation.ts` |
 | Colours, type and shared styles | `frontend/app/globals.css`; rules in docs/17 |
 | Links of the public website | `frontend/lib/site-links.ts` |
@@ -139,7 +141,7 @@ Two databases: `zubeclaim` for trying things out and `zubeclaim_test` for automa
 | `zubeclaim_admin` | Setup script only | Administrator. The API refuses to start with it |
 | `zubeclaim_migrator` | Migrations and DevTools | Owns the tables |
 | `zubeclaim_app` | The API | Reads and writes under row-level security, owns nothing |
-| `zubeclaim_worker` | Background workers | No table rights. Can only call its prepared functions, named `worker_...` and `settle_call` |
+| `zubeclaim_worker` | Background workers | No table rights. Can only call its prepared functions, named `worker_...`, `settle_call` and `clean_access_requests` |
 
 Our triggers raise their own error codes:
 
@@ -262,6 +264,11 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 - **Decisions (ADR-031):** only the website changed; no new packages; no form that cannot be answered; planned features carry a label.
 - **Proof that nothing broke:** the existing browser journey still runs from coverage check to payment in the new design.
 
+### UX-02: requests for access
+- **Decisions (ADR-032):** a request gives no rights; one operator approves with a recorded check; the same answer for everybody; personal details for 30 days; no email and no status page.
+- **Found on the way:** an organization whose first invitation had expired was a dead end, and the database alone would have let the operator add an administrator to a working organization. Both are solved.
+- **Before the change** the local database was backed up, restored into a scratch database and compared table by table. The backup stays in the private folder.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -309,6 +316,8 @@ Read the part that matches your task before changing anything there.
 | Semgrep reported a harmless name in Python | It looked like a common mistake | The code reads the file's trailer instead. No exception was added |
 | Four phase reports named one security scan too many | The .NET check prints a second PASS line, and lines were counted | Numbers corrected; no scan was missing. Count results by name |
 | Instructions could have removed other projects' certificates | They named `localhost` | Remove only by the certificate's fingerprint |
+| A test with twelve requests at once got strange refusals | All twelve shared one browser's cookies, so their anti-forgery tokens did not match | Each simulated visitor gets its own browser |
+| Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
 
 ### Documents and learned model
 | What went wrong | Cause | Fix and lesson |

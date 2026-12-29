@@ -11,7 +11,7 @@ export default async function SecurityPage() {
       <PageIntro eyebrow="Security" title="How we protect information">These protections exist in the software today and are tested automatically. They are not a certificate.</PageIntro>
       <div className="wide prose">
         <h2>Signing in</h2>
-        <ul><li>Accounts exist only by invitation. A link works once, for 3 days.</li><li>Two-step sign-in is required for members and for every staff role except ordinary clinic staff.</li><li>Signing out, suspending an organization or changing a role takes effect at the next request.</li></ul>
+        <ul><li>Accounts exist only by invitation. A link works once, for 3 days. A request for access gives no rights until a person has checked the organization.</li><li>Two-step sign-in is required for members and for every staff role except ordinary clinic staff.</li><li>Signing out, suspending an organization or changing a role takes effect at the next request.</li></ul>
         <h2>Who sees what</h2>
         <ul><li>Every page is closed unless it is opened on purpose.</li><li>The application and the database each check organization and role.</li><li>The platform operator sees organizations and totals, never claims, members or documents.</li></ul>
         <h2>Documents</h2>

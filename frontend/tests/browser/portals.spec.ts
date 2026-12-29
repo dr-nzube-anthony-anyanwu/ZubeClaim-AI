@@ -26,10 +26,12 @@ test.beforeAll(async ({ browser }) => {
   const { page } = operator;
   await expect(page).toHaveURL(/\/account$/);
   await page.getByRole("link", { name: "Platform" }).click();
+  await page.getByRole("tab", { name: "Organizations" }).click();
   for (const [name, type, email] of [[insurer, "Insurer", adminEmail], [clinic, "Clinic or hospital", clinicEmail]]) {
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByLabel("Type").selectOption(type);
     await page.getByLabel("First administrator's email").fill(email);
+    await page.getByRole("tabpanel", { name: "Organizations" }).getByLabel("How did you check").selectOption("MetInPerson");
     await operator.press("Add");
     await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
   }
@@ -216,6 +218,7 @@ test("the activity record shows who acted, without private details", async () =>
 
 test("suspending an organization works at once", async () => {
   await operator.page.goto("/platform");
+  await operator.page.getByRole("tab", { name: "Organizations" }).click();
   await operator.pressAndAgree(`Suspend ${clinic}`, "All its staff lose access at once", "Yes, continue");
   await operator.sees(`${clinic} is suspended.`);
   await clerk.page.goto("/claims");
@@ -348,10 +351,13 @@ test("every signed-in page is readable, labelled and fits phone, tablet and comp
     await admin.page.getByRole("tab", { name: tab }).click();
     findings.push(...await inspect(admin.page, "/coverage", `insurer ${tab}`));
   }
+  await operator.page.goto("/platform");
+  await operator.page.getByRole("tab", { name: "Organizations" }).click();
+  findings.push(...await inspect(operator.page, "/platform", "operator Organizations"));
   expect(findings).toEqual([]);
 });
 
-const publicPages = ["/", "/create-account", "/sign-in", "/solutions/clinics", "/solutions/insurers", "/solutions/members", "/security", "/privacy", "/terms", "/accessibility", "/invitation", "/reset", "/account", "/missing-page"];
+const publicPages = ["/", "/create-account", "/create-account/request", "/sign-in", "/solutions/clinics", "/solutions/insurers", "/solutions/members", "/security", "/privacy", "/terms", "/accessibility", "/invitation", "/reset", "/account", "/missing-page"];
 
 test("every public page is readable, labelled and fits phone, tablet and computer", async ({ browser }) => {
   test.setTimeout(240_000);
@@ -401,6 +407,53 @@ test("the home page promises nothing that is not there", async () => {
   await visitor.sees("A member number and birth date alone never open an account.");
 });
 
+test("a clinic asks for access, the operator checks it, and its administrator joins", async ({ browser }) => {
+  const { page } = visitor;
+  const name = `ZC-Fictional New Eye Clinic ${run}`, email = newEmail("asks");
+  const ask = async (organization: string, address: string) => {
+    await page.goto("/create-account");
+    await page.getByText("Eye clinic or hospital", { exact: true }).click();
+    await page.getByRole("link", { name: "Request access for Eye clinic or hospital" }).click();
+    await page.getByLabel("Name of the organization").fill(organization);
+    await page.getByLabel("City").fill("Lagos");
+    await page.getByLabel("Your name").fill("Fictional Manager");
+    await page.getByLabel("Your job title").fill("Practice manager");
+    await page.getByLabel("Your work email").fill(address);
+    await page.getByLabel("I may act for this organization.").check();
+    await visitor.press("Send request");
+    await expect(page.getByRole("heading", { name: "We received your request" })).toBeFocused();
+  };
+  await ask(name, email);
+  await visitor.sees("No email is sent from this demonstration");
+  await ask(`${clinic} <b>2</b>`, newEmail("copy")); // looks like the clinic that exists, and carries a piece of a web page
+
+  await operator.page.goto("/platform");
+  const card = (organization: string) => operator.page.getByRole("region", { name: organization, exact: true });
+  await expect(card(name)).toContainText(email);
+  await expect(card(`${clinic} <b>2</b>`)).toContainText(`the name is like the existing organization "${clinic}"`);
+  await expect(card(name).locator("a")).toHaveCount(0);
+  if (process.env.ZUBECLAIM_PICTURES) await operator.page.screenshot({ fullPage: true, timeout: 60_000, path: `${process.env.ZUBECLAIM_PICTURES}/operator_requests-1280.png` });
+  await card(name).getByRole("button", { name: "Approve" }).click(); // without saying how it was checked, nothing happens
+  await expect(operator.page.getByRole("alertdialog")).toBeHidden();
+  await card(name).getByLabel("How did you check").selectOption("CalledPublicNumber");
+  await card(name).getByRole("button", { name: "Approve" }).click();
+  await operator.page.getByRole("alertdialog").getByRole("button", { name: "Yes, approve" }).click();
+  await expect(card(name)).toHaveCount(0);
+  await operator.sees("Approved. Called a publicly listed number");
+  await card(`${clinic} <b>2</b>`).getByText("Refuse", { exact: false }).first().click();
+  await card(`${clinic} <b>2</b>`).getByRole("button", { name: "Refuse request" }).click();
+  await operator.page.getByRole("alertdialog").getByRole("button", { name: "Yes, refuse" }).click();
+  await operator.sees("Refused. Could not be verified");
+
+  const newcomer = await Person.join(browser, email, "Fictional New Administrator");
+  await newcomer.sees(name);
+  expect(await newcomer.status("/platform/access-requests")).toBe(403);
+  await operator.page.getByRole("link", { name: "Activity" }).click();
+  await operator.sees("Organization created: Called a publicly listed number");
+  await expect(operator.page.getByText(email)).toHaveCount(0);
+  expect(newcomer.problems).toEqual([]);
+});
+
 test("menus work on a phone, with keyboard and Escape", async () => {
   const phone = { width: 390, height: 844 };
   const { page } = visitor;
@@ -426,6 +479,7 @@ test("menus work on a phone, with keyboard and Escape", async () => {
 test("a final step can be left without anything happening", async () => {
   const { page } = operator;
   await page.goto("/platform");
+  await page.getByRole("tab", { name: "Organizations" }).click();
   await operator.press(`Suspend ${clinic}`);
   await expect(page.getByRole("button", { name: "Go back" })).toBeFocused();
   await page.keyboard.press("Escape");
