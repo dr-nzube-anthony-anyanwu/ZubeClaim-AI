@@ -287,9 +287,12 @@ public sealed class OpticalLimitTests
         var (reviewer, insurer) = (await MemberPortalTests.UserIdAsync(desk.Reviewer), desk.Insurer.Organization.Id);
         var pairs = await SentAsync(desk, Today, null, new Item("FRAME", 2));
         var coating = await SentAsync(desk, Today, null, new Item("COATING"));
-        Assert.Equal("ZC006", await DirectAsync(desk, pairs, reviewer, "40000")); // two frames
-        Assert.Equal("ZC003", await DirectAsync(desk, coating, reviewer, "3000")); // an extra without a lens, found when the transaction ends
-        Assert.Null(await DirectAsync(desk, pairs, reviewer, "20000"));
+        Assert.Equal("ZC006", await DirectAsync(desk, pairs, reviewer, 40000)); // two frames
+        Assert.Equal("ZC003", await DirectAsync(desk, coating, reviewer, 3000)); // an extra without a lens, found when the transaction ends
+        var withLens = await SentAsync(desk, Today, null, new("COATING"), new("LENS-SV"));
+        Assert.Equal("ZC003", await DirectAsync(desk, withLens, reviewer, 3000, 0)); // the lens is there, but refused
+        Assert.Null(await DirectAsync(desk, withLens, reviewer, 3000, 9000)); // the order of the lines does not matter
+        Assert.Null(await DirectAsync(desk, pairs, reviewer, 20000));
 
         foreach (var sql in new[] { "UPDATE app.benefit_uses SET frames = 0", "UPDATE app.claim_lines SET eye = 'Left'", $"SELECT * FROM app.limit_room('{Guid.Empty}', '{Guid.Empty}', now()::date, NULL, false)" })
         {
@@ -324,9 +327,10 @@ public sealed class OpticalLimitTests
     private static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
 
     /// <summary>Writes a decision with the API's database account, past our program, and says how the database answered.</summary>
-    private static async Task<string?> DirectAsync(ClaimDesk desk, Guid claim, Guid reviewer, string allowed)
+    private static async Task<string?> DirectAsync(ClaimDesk desk, Guid claim, Guid reviewer, params int[] amounts)
     {
-        var line = await AuthorizationDesk.OwnerAsync($"SELECT l.id FROM app.claim_lines l JOIN app.claim_revisions r ON r.id = l.revision_id WHERE r.claim_id = '{claim}'");
+        var allowed = amounts.Sum();
+        var lines = (await AuthorizationDesk.OwnerAsync($"SELECT string_agg(l.id::text, ',' ORDER BY l.position) FROM app.claim_lines l JOIN app.claim_revisions r ON r.id = l.revision_id WHERE r.claim_id = '{claim}'"))!.ToString()!.Split(',');
         var revision = await AuthorizationDesk.OwnerAsync($"SELECT id FROM app.claim_revisions WHERE claim_id = '{claim}'");
         await using var connection = new Npgsql.NpgsqlConnection(TestSettings.AppDatabase);
         await connection.OpenAsync(Cancel);
@@ -345,7 +349,11 @@ public sealed class OpticalLimitTests
             """);
         try
         {
-            await Run($"INSERT INTO app.claim_decision_lines (id, decision_id, line_id, finding, allowed, member_pays, insurer_pays) VALUES (gen_random_uuid(), '{decision}', '{line}', 'None', {allowed}, 0, {allowed})");
+            foreach (var (line, amount) in lines.Zip(amounts))
+            {
+                await Run($"INSERT INTO app.claim_decision_lines (id, decision_id, line_id, finding, allowed, member_pays, insurer_pays) VALUES (gen_random_uuid(), '{decision}', '{line}', 'None', {amount}, 0, {amount})");
+            }
+
             await Run("SET CONSTRAINTS ALL IMMEDIATE");
             return null;
         }
