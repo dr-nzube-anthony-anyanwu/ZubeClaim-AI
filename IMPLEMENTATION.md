@@ -38,9 +38,9 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02, the rest | S2b (parents and guardians) is planned. S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S1 | 659 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-02 S1; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for the EC-02 plan, commit `54b5284`. NOT RUN for S1 until it is pushed |
+| Tests after EC-02 S2a | 664TOTAL passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-02 S2a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Passed for S1 on commit `4ce7a86`, after one failure that is not explained yet (section 11). NOT RUN for S2a until it is pushed |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -253,6 +253,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-01b Before care | All benefits of a confirmed patient on one page | 555 |
 | EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
 | EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
+| EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 664TOTAL |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -383,6 +384,8 @@ Read the part that matches your task before changing anything there.
 
 | The reviewer's page repeated the same long sentence beside every service | The text about what is left grew with S1, and it stood once per service | It stands once per page. Only looking at pictures showed it; all tests had passed |
 
+| The visit page advised "send the claim" while a second approval was still being decided | The advice looked first at whether there was a claim | It now says to wait. Found by the browser journey, which followed a whole visit |
+
 ### Tests and tools
 | What went wrong | Cause | Fix and lesson |
 |---|---|---|
@@ -402,7 +405,11 @@ Read the part that matches your task before changing anything there.
 | The authorization journey failed in one of two clean builds, at two minutes past midnight | The browser test took its date from UTC, the system counts days in Lagos. For one hour each night the test asked for a treatment "yesterday", and the system rightly wanted a reason | The test uses the day in Lagos. **A test that depends on the time of day must use the same calendar as the rule** |
 | The new demo plan was missing after the update, without any message | Its member number was already taken in the demo data, and the setup skipped it silently | The example has its own number, and the setup says when it leaves something out. Found by looking at the database after the update |
 | The whole backend suite gave no result at all | My own ten-minute limit ended it, and the output was kept back until the end | Write the output to a file while it runs. **A run that did not finish is no result, not a good one** |
+| A test about the activity record failed although nothing was wrong with it | It compared the order of two entries, and the clock had jumped back ten seconds between them. The database shows 20 such jumps | The test compares the content. The order is an open item |
 | A summary test failed in one of two clean builds: the job never started | The computer's clock jumped back 20 seconds, so "not before 18:59:22" was still in the future | A new job is ready at once; the time to wait is used only after a failure. A test now recreates the jump. The list for reading documents takes its time from the database and could wait in the same way; it catches up by itself |
+
+| The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
+| Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
 
 ### Documents and learned model
 | What went wrong | Cause | Fix and lesson |

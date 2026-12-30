@@ -384,6 +384,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Referral:** who sent the patient and when, in the claim's note. No medical reason.
 - **Alternatives:** the claim as the visit (no place for work before a claim); several claims for a visit (looks like a split bill); one link per claim with a longer list (the database could not keep "one authorization, one claim").
 - **Migration:** all links were copied into a new table and compared before the old column was removed. If anything differed, the migration would have stopped. Rules for amounts did not change.
+- **Duplicates:** drafts now live longer, so the hint about the same bill twice also compares with claims that were created later but looked at before.
 - **Limits:** care on another day needs a new visit; a service outside the plan is added on the claim; a service forgotten after sending needs another claim, as before.
 - **Rollback:** the button "Start a claim" still works without visits. The database goes forward only.
 

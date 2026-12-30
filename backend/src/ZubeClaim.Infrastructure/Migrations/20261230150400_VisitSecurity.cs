@@ -195,6 +195,21 @@ public sealed class VisitSecurity : Migration
             EXISTS (SELECT FROM app.claim_authorizations k JOIN app.claims c ON c.id = k.claim_id WHERE k.authorization_id = a.id AND k.ended_at IS NULL AND c.state NOT IN ('Draft', 'Cancelled')), a.created_at
           FROM app.authorizations a JOIN app.organizations p ON p.id = a.provider_id JOIN app.organizations i ON i.id = a.insurer_id
           WHERE a.member_id IN (SELECT x.id FROM app.my_members() x) ORDER BY a.created_at DESC LIMIT 200 $$;
+        -- For the hint about the same bill twice: also claims that were already looked at. An old draft may be sent after a newer claim,
+        -- and a clock can jump back, so the time of creation alone would miss them.
+        CREATE OR REPLACE FUNCTION app.worker_facts(p_check uuid, p_lease uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+          DECLARE k app.claim_checks := app.worker_holds(p_check, p_lease); c app.claims;
+          BEGIN
+            SELECT * INTO c FROM app.claims x WHERE x.id = k.claim_id;
+            RETURN jsonb_build_object('claim', app.hint_claim(c.id), 'limit', app.second_approval_above(c.insurer_id)::text,
+              'memberNumber', (SELECT m.member_number FROM app.insured_members m WHERE m.id = c.member_id),
+              'earlier', COALESCE((SELECT jsonb_agg(app.hint_claim(e.id) ORDER BY e.service_date, e.created_at) FROM (
+                SELECT x.id, x.service_date, x.created_at FROM app.claims x WHERE x.insurer_id = c.insurer_id AND x.member_id = c.member_id AND x.id <> c.id
+                  AND (x.created_at <= c.created_at OR EXISTS (SELECT FROM app.claim_checks o WHERE o.claim_id = x.id AND o.state = 'Done')) AND x.state NOT IN ('Draft', 'Cancelled', 'Denied')
+                  AND x.service_date BETWEEN c.service_date - 30 AND c.service_date ORDER BY x.created_at DESC LIMIT 200) e), '[]'),
+              'documents', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', d.id, 'sha256', encode(d.sha256, 'hex')) ORDER BY d.uploaded_at)
+                FROM app.claim_documents d WHERE d.claim_id = c.id AND d.scan = 'Clean' AND NOT EXISTS (SELECT FROM app.document_readings r WHERE r.document_id = d.id)), '[]'));
+          END $$;
         DROP FUNCTION app.authorized_service(uuid, varchar, varchar);
         DROP FUNCTION app.guard_authorization_use();
 

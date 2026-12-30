@@ -7,14 +7,14 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. Its first part, more realistic optical limits, is built and accepted. One connected visit and records for insurers outside ZubeClaim are planned. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. More realistic optical limits are built and accepted. One connected visit is built and waits for the owner's review. Family access, records for insurers outside ZubeClaim and three more parts are planned. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 The eye care upgrade added five things: a new design, requests for access, eye care benefits with limits, a view of all benefits before care, and authorization before treatment.
 
 ## What it does
 | Who | What they can do |
 |---|---|
-| Clinic or hospital | See all eye care benefits of a confirmed patient before care, ask for authorization, create a claim, add documents, answer questions, accept or appeal a decision |
+| Clinic or hospital | Keep one visit together, from coverage check to claim, and type services once; see all eye care benefits of a confirmed patient before care, ask for authorization, create a claim, add documents, answer questions, accept or appeal a decision |
 | Insurer: administrator | Manage plans, prices, contracts, members and staff, and choose which services need authorization |
 | Insurer: claims reviewer | Answer requests before treatment, review claims, ask questions, decide, and get hints and summaries |
 | Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
@@ -36,7 +36,7 @@ flowchart LR
 
 ### Rules the system enforces
 - A claim starts only from a recent coverage check. The check answers yes, no or unknown, and never guesses.
-- Some services need the insurer's agreement before treatment. An approval sets the benefit aside, belongs to one claim and is not a payment. Urgent care never waits for it.
+- Some services need the insurer's agreement before treatment. An approval sets the benefit aside, belongs to one claim and is not a payment. A claim can use several approvals. Urgent care never waits for it.
 - A submitted claim cannot be changed. An answer to a question creates a new version, and old versions stay readable.
 - If the insurer would pay more than NGN 250,000 for a claim or a request before treatment, a second reviewer must agree. The insurer's administrator can change this amount.
 - A different reviewer decides an appeal, and a new request after a refusal.
@@ -159,7 +159,7 @@ Run them one after the other, because they share a test database. After EC-02 S1
 | [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
-| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 36 decision records; one waits for Phase 09 |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 37 decision records; one waits for Phase 09 |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
 | [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
 | [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |

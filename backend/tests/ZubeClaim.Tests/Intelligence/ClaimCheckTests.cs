@@ -53,6 +53,21 @@ public sealed class ClaimCheckTests
     }
 
     [Fact]
+    public async Task Old_draft_that_is_sent_after_the_same_bill_is_noticed_too()
+    {
+        await using var factory = new ApiFactory { RealDatabase = true };
+        using var desk = await ClaimDesk.OpenAsync(factory);
+        var old = await desk.DraftAsync();
+        var newer = await desk.SubmittedAsync();
+        await CheckAsync(factory, newer);
+        Assert.Empty(Hints(await HintsAsync(desk.Reviewer, newer))); // a draft is the clinic's own business
+        await ClaimDesk.ExpectAsync(desk.Clerk, $"{old}/submit", new { revision = 1 });
+        await CheckAsync(factory, old);
+        var hint = Assert.Single(Hints(await HintsAsync(desk.Reviewer, old)));
+        Assert.Equal(("SameBillTwice", newer), (hint.GetProperty("kind").GetString(), hint.GetProperty("relatedClaimId").GetGuid()));
+    }
+
+    [Fact]
     public async Task Hints_are_for_the_insurers_reviewers_and_auditors_only()
     {
         await using var factory = new ApiFactory { RealDatabase = true };

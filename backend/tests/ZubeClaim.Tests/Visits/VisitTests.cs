@@ -212,6 +212,9 @@ public sealed class VisitTests
         using var desk = await AuthorizationDesk.OpenAsync(factory);
         var visit = await V.OpenedAsync(desk, null, Lens);
         var asked = await V.ApprovedAsync(desk, visit, "20000.00", 0);
+        var dropped = await V.ClaimAsync(desk.Clerk, visit);
+        await StepAsync(desk.Clerk, asked, "cancel", Conflict); // the draft uses it
+        await ClaimDesk.StepAsync(desk.Clerk, dropped, "cancel"); // and gives it back
         Assert.Equal((Conflict, 1), (await V.StepAsync(desk.Clerk, visit, "close"), (await CountedAsync(desk)).Holds));
         await StepAsync(desk.Clerk, asked, "cancel");
         var claim = await V.ClaimAsync(desk.Clerk, visit);
@@ -264,6 +267,7 @@ public sealed class VisitTests
         var claim = await V.ClaimAsync(desk.Clerk, visit);
         var second = await ClaimAsync(desk, Today, ("LENS", 1, "20000.00"));
         var yesterday = await ClaimAsync(desk, Today.AddDays(-1), ("LENS", 1, "20000.00"));
+        var spare = await ApprovedAsync(desk); // good from today, not for yesterday
         const string bump = "version = version + 1";
         string Link(Guid to, Guid what) => $"INSERT INTO app.claim_authorizations (id, claim_id, authorization_id, linked_at) VALUES (gen_random_uuid(), '{to}', '{what}', now())";
         foreach (var (state, sql) in new[]
@@ -279,7 +283,7 @@ public sealed class VisitTests
                 INSERT INTO app.claims (id, provider_id, insurer_id, member_id, enrollment_id, eligibility_check_id, creation_key, service_date, state, current_revision, version, created_by, created_at, visit_id)
                   SELECT gen_random_uuid(), provider_id, insurer_id, member_id, enrollment_id, eligibility_check_id, gen_random_uuid(), service_date, 'Draft', 1, 1, '{clerk}', now(), '{visit}' FROM app.claims WHERE id = '{yesterday}'
                 """), // a claim of another day
-            ("23505", Link(second, approved)), ("ZC003", $"UPDATE app.claim_authorizations SET ended_at = NULL WHERE authorization_id = '{approved}'"),
+            ("23505", Link(second, approved)), ("ZC003", Link(yesterday, spare)), ("ZC003", $"UPDATE app.claim_authorizations SET ended_at = NULL WHERE authorization_id = '{approved}'"),
         })
         {
             await MemberPortalTests.RefusedAsync(clerk, clinic, state, sql);
