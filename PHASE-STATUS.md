@@ -50,7 +50,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 |---|---|---|---|
 | EC-02 research and plan | ACCEPTED | [Research](evidence/ec-02/01-product-and-industry-research.md), [gaps](evidence/ec-02/03-gap-analysis.md), [roadmap](evidence/ec-02/08-implementation-roadmap.md) | Accepted by the owner, 30 December 2026 |
 | S1 Honest optical limits | ACCEPTED | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Accepted by the owner, 30 December 2026 |
-| S2a One visit | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Plan approved 30 December 2026; the result is not accepted yet |
+| S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S2b Parents and guardians | NOT_STARTED | — | Plan approved 30 December 2026; building needs its own authorization |
 | S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
@@ -70,7 +70,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 30 December 2026: owner approved the EC-02 S2 plan, including two database migrations after a tested backup for each step, with decisions G1 to G8: S2a (visit) and S2b (parents and guardians) with a stop between them; the clinic types its own price once and no plan price is filled in; a visit is usable until 14 days after care, and each new check is recorded and shown to the patient; only the clinic sees visits; a parent or guardian must be insured with the same insurer and have an account with two-step sign-in; one insurer administrator verifies the link; a parent may appeal for the child, marked as such; Phase 09 comes after all S parts. The owner also authorized pushing the change and fix for the failed run. S2a itself needs a separate yes.
 - 30 December 2026: EC-02 S2a complete. 681 tests passed in each of two clean builds, none failed or skipped; ten security scans passed; 13 deliberate faults were caught. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
-Next: the owner reviews EC-02 S2a. S2b, S3 to S6 and Phase 09 stay closed.
+- 31 December 2026: **EC-02 S2a accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: every clinic employee sees all visits of the clinic until S4, and a clinic can ask about cover again without the birth date while a visit is open. The owner also authorized pushing it.
+
+Next: the owner authorizes the building of S2b, parents and guardians, or something else. S2b, S3 to S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

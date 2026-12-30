@@ -1,6 +1,6 @@
 # EC-02 S2a: verification report
 
-Date: 30 December 2026. Code tested: commit `400a418`. Result: **READY_FOR_REVIEW**. S2b, S3 to S6 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
+Date: 30 December 2026. Code tested: commit `400a418`. Result: **ACCEPTED by the owner on 31 December 2026**, including the two review items below. S2b, S3 to S6 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md). Number 5, about parents and children, belongs to S2b: **NOT BUILT**.
