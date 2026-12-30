@@ -33,7 +33,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-02 S1, honest optical limits | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s1/verification-report.md) |
+| EC-02 S1, honest optical limits | Accepted by the owner. See [the report](evidence/ec-02-s1/verification-report.md) |
 | EC-02, the rest | Plan accepted, not built. S2 and S3 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after EC-02 S3 at the earliest |
 | Phase 10, hardening and portfolio | Not started |

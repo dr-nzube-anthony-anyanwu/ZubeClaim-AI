@@ -1,6 +1,6 @@
 # EC-02 S1: verification report
 
-Date: 30 December 2026. Code tested: commit `fc3bb3b`, and `2b1fba0` with one more test. Result: **READY_FOR_REVIEW**. S2 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
+Date: 30 December 2026. Code tested: commit `fc3bb3b`, and `2b1fba0` with one more test. Result: **ACCEPTED by the owner, 30 December 2026**. S2 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md). Number 4 was corrected after the owner's remark.
@@ -72,3 +72,6 @@ Two migrations were rehearsed on a copy and on an empty database. Both structure
 
 ## Going back
 Publish plan versions without the new settings. The database only goes forward; the backup is for emergencies.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted EC-02 S1 on 30 December 2026, including the two items under "For your review". The known limits above stay open.

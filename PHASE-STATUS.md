@@ -49,7 +49,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | Part | Status | Evidence | Owner approval |
 |---|---|---|---|
 | EC-02 research and plan | ACCEPTED | [Research](evidence/ec-02/01-product-and-industry-research.md), [gaps](evidence/ec-02/03-gap-analysis.md), [roadmap](evidence/ec-02/08-implementation-roadmap.md) | Accepted by the owner, 30 December 2026 |
-| S1 Honest optical limits | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Plan approved 30 December 2026; the result is not accepted yet |
+| S1 Honest optical limits | ACCEPTED | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Accepted by the owner, 30 December 2026 |
 | S2 One visit | NOT_STARTED | — | — |
 | S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED, optional | — | The owner decides after S3 |
@@ -63,7 +63,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - The owner's notes for later, nothing built: S2 verified parent or guardian access to eligible dependants; S3 telephone authorizations without a document, with visible verification status and source; S4 and S5 to be looked at again after S3 and before Phase 09; Phase 09 stays .NET MAUI.
 - 30 December 2026: EC-02 S1 complete. 659 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all ten security scans passed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
-Next: the owner reviews EC-02 S1. S2 and Phase 09 stay closed.
+- 30 December 2026: **EC-02 S1 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: some rules, such as a partly paid lens counting as used, are our own choice until an insurer confirms them, and one insurer administrator can start a limit again on purpose. The owner also authorized pushing it.
+
+Next: the owner authorizes planning of EC-02 S2. Phase 09 stays closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
