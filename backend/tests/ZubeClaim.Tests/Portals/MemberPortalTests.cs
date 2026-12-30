@@ -202,7 +202,7 @@ public sealed class MemberPortalTests
         await using (var database = World.SetupDatabase())
         {
             var late = await MemberDesk.InviteAsync(factory, insurer.Admin, insurer.MemberId, person.Email);
-            await ExecuteAsync(TestSettings.MigrationDatabase, $"UPDATE app.member_invitations SET expires_at = now() - interval '1 second' WHERE member_id = '{insurer.MemberId}'");
+            await ExecuteAsync(TestSettings.MigrationDatabase, $"UPDATE app.member_invitations SET expires_at = now() - interval '1 hour' WHERE member_id = '{insurer.MemberId}'");
             Assert.Equal(HttpStatusCode.NotFound, await MemberDesk.AcceptAsync(right, late));
         }
     }

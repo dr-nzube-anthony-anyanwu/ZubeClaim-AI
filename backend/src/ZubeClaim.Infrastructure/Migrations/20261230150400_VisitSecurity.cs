@@ -210,6 +210,15 @@ public sealed class VisitSecurity : Migration
               'documents', COALESCE((SELECT jsonb_agg(jsonb_build_object('id', d.id, 'sha256', encode(d.sha256, 'hex')) ORDER BY d.uploaded_at)
                 FROM app.claim_documents d WHERE d.claim_id = c.id AND d.scan = 'Clean' AND NOT EXISTS (SELECT FROM app.document_readings r WHERE r.document_id = d.id)), '[]'));
           END $$;
+        -- A new check is ready at once, whatever a jumping clock says. The time to wait matters only after a failure.
+        CREATE OR REPLACE FUNCTION app.add_check() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+          BEGIN
+            IF NEW.state IN ('Submitted', 'Resubmitted') THEN
+              INSERT INTO app.claim_checks (id, claim_id, insurer_id, revision, state, attempts, not_before, created_at)
+                VALUES (gen_random_uuid(), NEW.id, NEW.insurer_id, NEW.current_revision, 'Waiting', 0, 'epoch', now()) ON CONFLICT DO NOTHING;
+            END IF;
+            RETURN NULL;
+          END $$;
         DROP FUNCTION app.authorized_service(uuid, varchar, varchar);
         DROP FUNCTION app.guard_authorization_use();
 

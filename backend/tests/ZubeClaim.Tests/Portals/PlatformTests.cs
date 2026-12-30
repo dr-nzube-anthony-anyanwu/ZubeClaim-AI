@@ -82,7 +82,7 @@ public sealed class PlatformTests
             Assert.Equal(HttpStatusCode.NoContent, started.StatusCode); // no email, no name, no link in the answer
         }
 
-        var letter = await File.ReadAllTextAsync(new DirectoryInfo(factory.OutboxDirectory).GetFiles().OrderBy(f => f.LastWriteTimeUtc).Last().FullName, TestContext.Current.CancellationToken);
+        var letter = await File.ReadAllTextAsync(factory.NewestLetter(), TestContext.Current.CancellationToken);
         Assert.Contains(admin.Email, letter, StringComparison.Ordinal);
         using var anyone = new SecureClient(factory);
         Assert.Equal(HttpStatusCode.NoContent, await SendAsync(anyone, "/api/v1/auth/finish-reset",

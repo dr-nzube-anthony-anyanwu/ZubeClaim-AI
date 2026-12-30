@@ -61,7 +61,7 @@ public sealed class ClaimLifeTests
         Assert.Equal(JsonValueKind.Null, final.GetProperty("limitLeft").ValueKind);
 
         await using var database = World.SetupDatabase();
-        var held = await database.BenefitReservations.AsNoTracking().Where(r => r.ClaimId == id).OrderBy(r => r.CreatedAt).ToListAsync(Cancel);
+        var held = await database.BenefitReservations.AsNoTracking().Where(r => r.ClaimId == id).OrderBy(r => r.Amount).ToListAsync(Cancel);
         Assert.Equal([(9000m, true), (13500m, false)], held.Select(r => (r.Amount, r.ReleasedAt is not null)));
         Assert.True(await database.AuditEvents.CountAsync(a => a.SubjectId == id, Cancel) >= 9);
     }

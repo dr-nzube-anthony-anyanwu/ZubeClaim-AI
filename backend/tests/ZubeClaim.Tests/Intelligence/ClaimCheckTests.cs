@@ -53,6 +53,17 @@ public sealed class ClaimCheckTests
     }
 
     [Fact]
+    public async Task New_check_is_ready_at_once_even_when_the_clock_jumps_back()
+    {
+        await using var factory = new ApiFactory { RealDatabase = true };
+        using var desk = await ClaimDesk.OpenAsync(factory);
+        var id = await desk.SubmittedAsync();
+        await using var source = NpgsqlDataSource.Create(TestSettings.MigrationDatabase);
+        await using var command = source.CreateCommand($"SELECT not_before < now() - interval '1 day' FROM app.claim_checks WHERE claim_id = '{id}'");
+        Assert.True((bool)(await command.ExecuteScalarAsync(Cancel))!);
+    }
+
+    [Fact]
     public async Task Old_draft_that_is_sent_after_the_same_bill_is_noticed_too()
     {
         await using var factory = new ApiFactory { RealDatabase = true };
@@ -138,7 +149,7 @@ public sealed class ClaimCheckTests
 
         factory.Reader.Score = new LearnedScore("test-model", 0.9, true, ["priceRatio"]);
         factory.Reader.Answer = Read(new ReadValue(ValueName.Total, ValueStatus.Found, "15000.00", 1, "Total: 15,000.00", 1));
-        await ExecuteAsync($"UPDATE app.claim_checks SET not_before = now() WHERE claim_id = '{id}'");
+        await ExecuteAsync($"UPDATE app.claim_checks SET not_before = 'epoch' WHERE claim_id = '{id}'");
         await CheckAsync(factory, id);
         var done = await HintsAsync(desk.Reviewer, id);
         Assert.Equal(("Done", 0), (done.GetProperty("state").GetString(), done.GetProperty("documentsWaiting").GetInt32()));
@@ -187,7 +198,7 @@ public sealed class ClaimCheckTests
         await using var worker = NpgsqlDataSource.Create(TestSettings.WorkerDatabase);
         var (check, lease) = await TakeAsync(worker, crashed);
         Assert.False(await CheckAsync(factory, crashed)); // somebody holds it
-        await ExecuteAsync($"UPDATE app.claim_checks SET lease_until = now() - interval '1 second' WHERE claim_id = '{crashed}'");
+        await ExecuteAsync($"UPDATE app.claim_checks SET lease_until = now() - interval '1 hour' WHERE claim_id = '{crashed}'");
         await RefusedAsync(worker, "ZC003", $"SELECT app.worker_finish('{check}', '{lease}', 'Done')"); // too late
         Assert.True(await CheckAsync(factory, crashed));
         Assert.Equal("Done", (await HintsAsync(desk.Reviewer, crashed)).GetProperty("state").GetString());
@@ -195,7 +206,7 @@ public sealed class ClaimCheckTests
         var failing = await desk.SubmittedAsync();
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await ExecuteAsync($"UPDATE app.claim_checks SET not_before = now() WHERE claim_id = '{failing}'");
+            await ExecuteAsync($"UPDATE app.claim_checks SET not_before = 'epoch' WHERE claim_id = '{failing}'");
             var (c, l) = await TakeAsync(worker, failing);
             await RunAsync(worker, $"SELECT app.worker_finish('{c}', '{l}', 'Error')");
         }

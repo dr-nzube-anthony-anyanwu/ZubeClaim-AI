@@ -79,8 +79,7 @@ public sealed class World(ApiFactory factory)
 
     public async Task<string> LastInvitationTokenAsync(char after = '#')
     {
-        var file = new DirectoryInfo(factory.OutboxDirectory).GetFiles().OrderBy(f => f.LastWriteTimeUtc).Last();
-        var text = await File.ReadAllTextAsync(file.FullName, Cancel);
+        var text = await File.ReadAllTextAsync(factory.NewestLetter(), Cancel);
         return text[(text.IndexOf(after, StringComparison.Ordinal) + 1)..].Split('\n')[0].Trim();
     }
 

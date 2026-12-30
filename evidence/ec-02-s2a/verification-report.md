@@ -39,7 +39,8 @@ Two migrations were rehearsed on a copy and on an empty database. Both structure
 - The visit page advised to send the claim while a second approval was still open. The browser journey found it.
 - **The hint about the same bill twice could miss a duplicate,** since Phase 07: when an old draft was sent after a newer claim, or when the clock jumped back between two claims. Both are now noticed, and the first has its own test. A person decided every claim in any case.
 - Opening a visit that was too old gave an unclear message.
-- One older test compared the order of two activity entries and failed, because this computer's clock had jumped back.
+- **This computer's clock jumps back 10 to 20 seconds every few minutes.** Older tests that compared times or orders too tightly were corrected. The list for checking claims now starts new work at once, whatever the clock says.
+- One older test counted "too busy" as "limit reached". It now checks the limit itself.
 
 ## The failed check on GitHub
 S1 failed once on GitHub, in the browser tests, and passed in the next run with the same program and tests. **The cause is still unknown.** It did not happen in any local run. A failed browser test now shows its reason on the page of the run.

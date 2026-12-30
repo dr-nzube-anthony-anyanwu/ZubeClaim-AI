@@ -154,7 +154,7 @@ public sealed class SummaryTests : IAsyncLifetime
         }
 
         Assert.Equal("Waiting", (await StatusAsync(desk.Reviewer, id)).GetProperty("state").GetString());
-        await OwnerAsync($"UPDATE app.summary_jobs SET not_before = now() WHERE claim_id = '{id}'");
+        await OwnerAsync($"UPDATE app.summary_jobs SET not_before = 'epoch' WHERE claim_id = '{id}'");
         await RunAsync(factory, id);
         Assert.Equal("test/model", (await StatusAsync(desk.Reviewer, id)).GetProperty("summary").GetProperty("model").GetString());
         Assert.Single(factory.Model.Seen);

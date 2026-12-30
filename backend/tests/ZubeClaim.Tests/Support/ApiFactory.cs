@@ -38,6 +38,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public int OverviewsPerHour { get; init; } = 100;
     public bool OverviewOpen { get; init; } = true;
     public TimeProvider? Clock { get; init; }
+    private readonly HashSet<string> _seenLetters = [];
+    private string? _newestLetter;
+
+    /// <summary>
+    /// The letter that was not there before. Not the newest by time: this computer's clock can jump back between two letters.
+    /// Only if several arrived since the last look does time decide.
+    /// </summary>
+    public string NewestLetter()
+    {
+        var added = Directory.GetFiles(OutboxDirectory).Where(f => !_seenLetters.Contains(f)).OrderBy(File.GetLastWriteTimeUtc).ToList();
+        _seenLetters.UnionWith(added);
+        return _newestLetter = added.LastOrDefault() ?? _newestLetter ?? throw new InvalidOperationException("No letter was written.");
+    }
+
     public string OutboxDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-outbox-").FullName;
     public string DocumentsDirectory { get; } = Directory.CreateTempSubdirectory("zubeclaim-documents-").FullName;
     public StubScanner Scanner { get; } = new();

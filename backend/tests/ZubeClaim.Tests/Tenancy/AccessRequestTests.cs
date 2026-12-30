@@ -161,9 +161,21 @@ public sealed class AccessRequestTests : IAsyncLifetime
             return await SendAsync(visitor, Ask, Form(name, email));
         }));
 
-        Assert.Equal(5, all.Count(s => s is HttpStatusCode.Accepted));
-        Assert.Equal(string.Join(",", Enumerable.Repeat("503", 7)), string.Join(",", all.Where(s => s is not HttpStatusCode.Accepted).Select(s => (int)s).Order())); // told honestly, never a false success
-        Assert.Equal(100L, await OwnerAsync("SELECT count(*) FROM app.access_requests WHERE state = 'Waiting'"));
+        const string waiting = "SELECT count(*) FROM app.access_requests WHERE state = 'Waiting'";
+        var accepted = all.Count(s => s is HttpStatusCode.Accepted);
+        Assert.All(all.Where(s => s is not HttpStatusCode.Accepted), s => Assert.Equal(HttpStatusCode.ServiceUnavailable, s)); // told honestly, never a false success
+        Assert.Equal(95L + accepted, await OwnerAsync(waiting)); // every "accepted" was kept, and nothing else
+        Assert.InRange(accepted, 1, 5);
+
+        // "Full" and "too busy" look the same from outside. On an overloaded computer some of the twelve were only too busy, so the rest is filled one by one.
+        for (var place = accepted; place <= 5; place++)
+        {
+            using var visitor = new SecureClient(factory);
+            var (name, email) = Fresh();
+            Assert.Equal(place < 5 ? HttpStatusCode.Accepted : HttpStatusCode.ServiceUnavailable, await SendAsync(visitor, Ask, Form(name, email)));
+        }
+
+        Assert.Equal(100L, await OwnerAsync(waiting));
     }
 
     [Fact]
