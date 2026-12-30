@@ -10,7 +10,8 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   forbidOnly: true,
   retries: 0, // a test that fails now and then is a finding, not noise
-  reporter: "list",
+  // On GitHub a failure also appears on the run's page, because its log needs a login. The run holds only made-up data.
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list",
   use: {
     actionTimeout: 15_000,
     navigationTimeout: 20_000,
