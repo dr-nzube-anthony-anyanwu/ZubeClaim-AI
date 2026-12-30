@@ -38,7 +38,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02, the rest | S2b (parents and guardians) is planned. S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S2a | 664TOTAL passed, 0 failed, 0 skipped, in two clean builds |
+| Tests after EC-02 S2a | 681 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S2a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for S1 on commit `4ce7a86`, after one failure that is not explained yet (section 11). NOT RUN for S2a until it is pushed |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
@@ -253,7 +253,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-01b Before care | All benefits of a confirmed patient on one page | 555 |
 | EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
 | EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
-| EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 664TOTAL |
+| EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -449,6 +449,7 @@ Read the part that matches your task before changing anything there.
 | The benefit pages and the clinic's reasons need a legal review | TR-80, ADR-034 | Before real data |
 | The browser tests failed once on GitHub (commit `196782e`) and passed in the next run with the same program and tests. Cause unknown. A failure now shows its reason on the run's page | S1 | Look at it when it returns; do not add retries |
 | The activity page sorts by time. If a computer's clock jumps back, two entries can stand in the wrong order; the entries themselves are right. A running number in the table would solve it | S2a | Phase 10, or earlier if the owner wants |
+| One claim-check test (`Work_is_done_once_survives_a_crash_and_stops_after_five_failures`) failed once in a deliberate-fault run and not in eight repeats. Likely cause, not proven: "try again" starts from the current time, and the clock jumped back. The check would only wait some seconds longer | S2a | With the next database change to the check queue |
 | Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |
 | ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
 | Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
