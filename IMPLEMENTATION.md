@@ -414,7 +414,7 @@ Read the part that matches your task before changing anything there.
 - A claim can use only one authorization (S2).
 - Limits inside limits, money per number of months, and one pair of glasses counted once are not possible (S1).
 - Services are typed again on the claim (S2), and every insurer must use ZubeClaim (S3).
-- Prices per clinic: the owner does not know whether HMOs use them. Ask somebody who works with HMO contracts before building it.
+- **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
 The complete list of 98 threats, 18 of them planned with EC-02, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 

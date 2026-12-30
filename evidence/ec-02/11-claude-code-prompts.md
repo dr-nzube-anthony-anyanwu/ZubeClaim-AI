@@ -15,6 +15,7 @@ Read CLAUDE.md, IMPLEMENTATION.md sections 2, 3, 10 and 11, PHASE-STATUS.md and 
 Check the code before you believe a document. Plan only: no edits, no migrations, no packages, no push.
 Preserve accepted phases, the design system, tenant separation, RLS, two-step sign-in and the rule that people decide.
 Made-up data and pretend money only. Never use a real HMO's name in example data.
+Include fictional examples for testing and demonstrations, with steps in START-HERE.md.
 Present: what changes for people, gaps, threats with a test that must fail safely, files, two migrations after a backup
 restored as a test, checks, decisions with your recommendation, limits, going back. Plain English, short tables.
 Stop and wait for my approval. After building: two clean builds, all tests, ten scans, live test, deliberate faults,
@@ -26,7 +27,7 @@ report and learning notes, READY_FOR_REVIEW, then stop. Never accept your own wo
 I authorize planning of EC-02 S1 only: nested limits, money per number of months, one pair counted once, and the eye
 on claim and request lines. Use evidence/ec-02/09, part S1, and draft ADR-036. Threats TR-81 to TR-83.
 Every existing plan must calculate exactly as before; prove it. Plan an independent calculation, and a race between
-two different clinics. Prices per clinic are left out (decision D3). Follow the common rules.
+two different clinics. Assume the same price for every clinic (decision D3). Follow the common rules.
 ```
 
 ## S2 – One visit

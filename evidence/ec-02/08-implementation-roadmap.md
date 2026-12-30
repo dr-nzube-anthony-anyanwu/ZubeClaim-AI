@@ -50,6 +50,7 @@ flowchart LR
 - A backup that was restored as a test; two migrations rehearsed on a copy and on an empty database.
 - All earlier tests stay and pass; two clean builds, ten scans, live document test, at least eight deliberate faults.
 - Browser journey, five screen widths, accessibility, pictures looked at.
+- **Fictional data for testing and demonstrations:** each part adds its own example people and plans to `scripts/setup-local-db.sh`, and steps to START-HERE.md.
 - No new packages, no cost, made-up data, learning notes, report, then stop.
 - **Rollback:** the new rules are empty or the pages are switched off. The database goes forward only.
 
@@ -67,7 +68,7 @@ flowchart LR
 | D9 | Clock, if S4 is built | One hour by default, set by the insurer; late requests 14 days by default |
 | D10 | Words on the website | "AI-assisted", not "AI-powered": people decide and models are off by default. And do not say that all HMOs still work by phone |
 
-**Decided by the owner, 30 December 2026:** D1, D2 and D4 to D7 as recommended. D3: the owner is unsure, so prices per clinic are left out and stay an open question. D8 to D10 are open.
+**Decided by the owner, 30 December 2026:** D1, D2 and D4 to D7 as recommended. D3: build on the assumption that every clinic gets the same price; change it later if it proves wrong. D8 to D10 are open.
 
 ## Proposed changes to existing documents
 Made on 30 December 2026 after the approval, except the lines marked "with each part" and the wording of D10, which is still open.

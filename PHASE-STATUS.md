@@ -56,6 +56,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
 - 30 December 2026: **EC-02 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with these decisions: D1 build S1, S2 and S3, then decide again; D2 Phase 09 starts after S3 at the earliest; D3 the owner is unsure whether HMOs pay clinics different prices, so prices per clinic are left out; D4 clinics may record outside insurers, labelled and with made-up data only; D5 a second person compares the proof, without blocking care; D6 parents see children under 18 only; D7 no prescription values. D8 to D10 are open. Building is not authorized.
+- 30 December 2026: the owner decided D3: build on the **assumption that an insurer pays every clinic the same price** for the same service. It is unconfirmed and can be changed later. The owner also asked for fictional data for testing and demonstrations.
 
 Next: the owner authorizes planning of EC-02 S1. Phase 09 stays closed.
 

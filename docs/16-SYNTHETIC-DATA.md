@@ -13,4 +13,5 @@ Referential integrity, no overlaps where disallowed, decimal totals reconcile, n
 - **Authorization example (EC-01c):** the plan ZC-Fictional Eye Care Complete, where progressive lenses, OCT scans and laser treatment need the insurer's agreement first, and its member SYN-EYE-0001, born 1979-03-15. Laser treatment is large enough for a second reviewer.
 - **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
 - **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
+- **Demonstrations (owner's wish, 30 December 2026):** each part of EC-02 adds fictional examples with steps in START-HERE.md. One complete demonstration story with a script belongs to Phase 10.
 - There is no reset command. Deleting the local data needs the owner's approval.

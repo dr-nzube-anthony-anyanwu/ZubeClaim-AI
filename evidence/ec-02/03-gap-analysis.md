@@ -54,7 +54,7 @@
 | Money limit per number of months | Missing (L3) | Portfolio | **S1** |
 | "One pair of glasses" counted once | Missing (L4) | Portfolio | **S1** |
 | Right eye, left eye, both | Missing (L5) | Portfolio | **S1** |
-| Different price for each clinic | Missing (L6) | Commercial | Left out. The owner is unsure whether HMOs do this (D3) |
+| Different price for each clinic | Missing (L6) | Commercial | Left out. Owner's assumption: the same price for every clinic (D3). Can be added later |
 | Waiting period per service | Built | Portfolio | — |
 | Limit shared by a family | Missing | — | **Avoid.** Published plans give limits per person |
 | Import of a real HMO's plan | Missing | Commercial | **Avoid** without that HMO's permission |
