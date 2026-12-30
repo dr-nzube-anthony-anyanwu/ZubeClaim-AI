@@ -32,7 +32,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | UX-02, requests for access | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-01c, authorization before treatment | Built, waiting for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md) |
+| EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-01c | 591 passed, 0 failed, 0 skipped, in two clean builds |

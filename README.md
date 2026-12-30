@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. An eye care upgrade is in progress before Phase 09, the Android app. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. Its fifth part, digital authorization before treatment, is built and waits for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted. The eye care upgrade before Phase 09, the Android app, is complete and accepted. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. Its fifth part, digital authorization before treatment, lets a clinic ask on screen and a reviewer answer. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 ## What it does
 | Who | What they can do |

@@ -1,6 +1,6 @@
 # EC-01c: verification report
 
-Date: 30 December 2026. Code tested: commit `14667d4`. Result: **READY_FOR_REVIEW**. Phase 09 is not authorized. All people, plans and amounts are made up, and all money is simulated.
+Date: 30 December 2026. Code tested: commit `14667d4`. Result: **ACCEPTED by the owner, 30 December 2026**. Phase 09 is not authorized. All people, plans and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -57,3 +57,6 @@ All ten passed.
 
 ## Going back
 Publish plan versions without such services. The database only goes forward; the backup is for emergencies.
+
+## Owner acceptance
+Dr. Anthony Anyanwu accepted EC-01c on 30 December 2026, including the two items under "For your review". The known limits above stay open.

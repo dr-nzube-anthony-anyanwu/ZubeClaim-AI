@@ -20,7 +20,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | UX-02 Requesting an account | ACCEPTED | [Verification report](evidence/ux-02/verification-report.md), [learning notes](evidence/ux-02/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | EC-01a Eye care benefits and limits | ACCEPTED | [Verification report](evidence/ec-01a/verification-report.md), [learning notes](evidence/ec-01a/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | EC-01b Benefits before care | ACCEPTED | [Verification report](evidence/ec-01b/verification-report.md), [learning notes](evidence/ec-01b/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| EC-01c Digital authorization | READY_FOR_REVIEW | [Verification report](evidence/ec-01c/verification-report.md), [learning notes](evidence/ec-01c/learning-notes.md) | — |
+| EC-01c Digital authorization | ACCEPTED | [Verification report](evidence/ec-01c/verification-report.md), [learning notes](evidence/ec-01c/learning-notes.md) | Accepted by the owner, 30 December 2026 |
 
 - 29 December 2026: the owner approved the eye care direction and authorized building UX-01 only, with these decisions: five slices with a stop after each; one free font stored in the project.
 - 29 December 2026: UX-01 complete. 489 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all ten security scans passed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
@@ -40,8 +40,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 29 December 2026: CI passed for EC-01b on commit `17da6eb`.
 - 29 December 2026: owner approved the EC-01c plan, including two database migrations after a tested backup, with decisions E1 to E9: the existing claims reviewers decide; the same reviewer may decide the later claim; approvals last 30 days, adjustable from 7 to 90; the second-approval limit of claims applies; late requests up to 14 days after treatment, never automatic; an unused hold ends 14 days after the last day; after a refusal another reviewer decides; no attached files; without a needed authorization the plan allows nothing.
 - 30 December 2026: EC-01c complete. 591 tests passed, 0 failed, 0 skipped, in two clean builds, after an earlier build failed one browser test that used the wrong calendar day just after midnight. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+- 30 December 2026: **EC-01c accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an unused approval can block a benefit for up to 44 days, or 104 with the longest setting, and an insurer needs a second reviewer after a refusal or for a large amount. The owner also authorized pushing it. All five slices of the eye care upgrade are accepted.
 
-Next: the owner reviews EC-01c. Phase 09 stays closed.
+Next: the owner authorizes Phase 09 planning. Phase 09 stays closed until then.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
