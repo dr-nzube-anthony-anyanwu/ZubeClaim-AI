@@ -236,15 +236,16 @@ two different clinics. Assume the same price for every clinic (decision D3). Fol
 ### S2 – One visit
 ```text
 I authorize planning of EC-02 S2 only: an insurance visit that connects check, authorizations and claim, services taken
-over instead of typed again, several authorizations for one claim, children under 18 linked by the insurer, and an
-optional referral note. Drafts ADR-037 and 038, threats TR-84 to TR-86. Show how existing links move without loss.
+over instead of typed again, several authorizations for one claim, verified parent or guardian access to eligible
+dependants under 18, linked by the insurer, and an optional referral note. Drafts ADR-037 and 038, threats TR-84 to TR-86. Show how existing links move without loss.
 No medical notes and no prescription values. A claim without a visit must still work. Follow the common rules.
 ```
 
 ### S3 – Insurers outside ZubeClaim
 ```text
 I authorize planning of EC-02 S3 only: clinics record outside insurers and their approvals with person, time, way and
-proof; a second person compares; one list for all work. Draft ADR-039, threats TR-87 to TR-89. ZubeClaim must never call
+proof; a second person compares; one list for all work. A telephone authorization may be recorded without a document,
+but its verification status and where it came from must always be visible. Draft ADR-039, threats TR-87 to TR-89. ZubeClaim must never call
 such a record approved, and the database must refuse any link to decisions, payments or the ledger. No connection to a
 real insurer. Follow the common rules.
 ```

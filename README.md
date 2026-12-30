@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. Next is EC-02, an accepted plan in small parts: more realistic optical limits, one connected visit, and records for insurers outside ZubeClaim. Nothing of it is built yet. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. Its first part, more realistic optical limits, is built and waits for the owner's review. One connected visit and records for insurers outside ZubeClaim are planned. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 The eye care upgrade added five things: a new design, requests for access, eye care benefits with limits, a view of all benefits before care, and authorization before treatment.
 
@@ -41,7 +41,8 @@ flowchart LR
 - If the insurer would pay more than NGN 250,000 for a claim or a request before treatment, a second reviewer must agree. The insurer's administrator can change this amount.
 - A different reviewer decides an appeal, and a new request after a refusal.
 - Every payment and every reversal needs two officers. Anyone who reviewed the claim cannot pay it.
-- An approval can never exceed the member's yearly limit or a benefit's own limit, such as one frame in 24 months, even when two reviewers approve at the same moment.
+- An approval can never exceed the member's yearly limit or a benefit's own limit, even when two reviewers approve at the same moment.
+- A pair of glasses is one frame and two lenses, counted over all claims and clinics. Limits can stand inside a larger limit, and a plan renewal cannot start them again by accident.
 
 ## The AI part
 | Part | What it does | What it cannot do |
@@ -142,12 +143,13 @@ scripts/test-ai-service.sh       # tries to break out of the sealed container
 scripts/install-scanners.sh      # security scanners, first time only
 scripts/scan.sh                  # all security scans
 ```
-Run them one after the other, because they share a test database. After EC-01c, 591 tests passed with none failed or skipped: 443 backend, 48 website code, 35 built website, 23 browser and 42 Python. GitHub runs the same checks on every push to `main`.
+Run them one after the other, because they share a test database. After EC-02 S1, 659 tests passed with none failed or skipped: 507 backend, 51 website code, 35 built website, 24 browser and 42 Python. GitHub runs the same checks on every push to `main`.
 
 ## Known limits
 - No real data, insurer connection, payment service or email service.
 - A member who loses password, phone and recovery codes cannot be reset, and a mistyped email could invite the wrong person. Both must be solved before real people use the system.
 - The hints and the document reader were tested only on made-up data.
+- The rules for partly paid glasses and for sharing out a limit are our own. An insurer must confirm them.
 - Response times have not been measured.
 - Browser tests use Chromium only, and nobody has tested the pages with a screen reader yet.
 
@@ -157,7 +159,7 @@ Run them one after the other, because they share a test database. After EC-01c, 
 | [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
-| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 35 decision records; one waits for Phase 09 |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 36 decision records; one waits for Phase 09 |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
 | [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
 | [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |

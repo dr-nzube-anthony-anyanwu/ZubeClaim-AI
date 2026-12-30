@@ -49,7 +49,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | Part | Status | Evidence | Owner approval |
 |---|---|---|---|
 | EC-02 research and plan | ACCEPTED | [Research](evidence/ec-02/01-product-and-industry-research.md), [gaps](evidence/ec-02/03-gap-analysis.md), [roadmap](evidence/ec-02/08-implementation-roadmap.md) | Accepted by the owner, 30 December 2026 |
-| S1 Honest optical limits | NOT_STARTED | — | — |
+| S1 Honest optical limits | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Plan approved 30 December 2026; the result is not accepted yet |
 | S2 One visit | NOT_STARTED | — | — |
 | S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED, optional | — | The owner decides after S3 |
@@ -58,7 +58,12 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 30 December 2026: **EC-02 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with these decisions: D1 build S1, S2 and S3, then decide again; D2 Phase 09 starts after S3 at the earliest; D3 the owner is unsure whether HMOs pay clinics different prices, so prices per clinic are left out; D4 clinics may record outside insurers, labelled and with made-up data only; D5 a second person compares the proof, without blocking care; D6 parents see children under 18 only; D7 no prescription values. D8 to D10 are open. Building is not authorized.
 - 30 December 2026: the owner decided D3: build on the **assumption that an insurer pays every clinic the same price** for the same service. It is unconfirmed and can be changed later. The owner also asked for fictional data for testing and demonstrations.
 
-Next: the owner authorizes planning of EC-02 S1. Phase 09 stays closed.
+- 30 December 2026: CI passed for the EC-02 plan on commit `54b5284`.
+- 30 December 2026: owner approved the EC-02 S1 plan, including two database migrations after a tested backup, with decisions F1 to F7: glasses are counted by the parts of a pair, over all claims and clinics; unused parts may be used later; two levels of limits and the yearly limit; the larger limit counts money only; staff name the eye only when the plan asks; a new larger limit starts at zero while the use of the same benefit continues; same price for every clinic, unconfirmed. Added by the owner: possible double billing is pointed out without accusing anyone; no prescription values; a partly paid piece is used and a piece paid by the patient alone is not, as our own product rule; plain words for the eyes; no accidental reset by a new name; at least 150 random cases, two clinics at once, exact dates; no push without separate authorization.
+- The owner's notes for later, nothing built: S2 verified parent or guardian access to eligible dependants; S3 telephone authorizations without a document, with visible verification status and source; S4 and S5 to be looked at again after S3 and before Phase 09; Phase 09 stays .NET MAUI.
+- 30 December 2026: EC-02 S1 complete. 659 tests passed, 0 failed, 0 skipped, in two clean builds; seal test, live document test and all ten security scans passed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+
+Next: the owner reviews EC-02 S1. S2 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

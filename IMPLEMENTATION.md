@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 30 December 2026, after EC-01c of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 30 December 2026, after EC-02 S1. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,9 +18,9 @@ Last updated: 30 December 2026, after EC-01c of the eye care upgrade. It holds n
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Start the next part | I authorize EC-02 S1 planning. Prepare the plan. |
-| Allow building | I approve the EC-02 S1 plan with your recommendations. Start building. |
 | Finish a part | I accept EC-02 S1. |
+| Start the next part | I authorize EC-02 S2 planning. Prepare the plan. |
+| Allow building | I approve the EC-02 S2 plan with your recommendations. Start building. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -33,12 +33,13 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| EC-02, product expansion | Plan accepted, nothing built. S1, S2 and S3 come first, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| EC-02 S1, honest optical limits | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s1/verification-report.md) |
+| EC-02, the rest | Plan accepted, not built. S2 and S3 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after EC-02 S3 at the earliest |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-01c | 591 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-01c; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for the EC-01c commit `4bbc081` |
+| Tests after EC-02 S1 | 659 passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-02 S1; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Passed for the EC-02 plan, commit `54b5284`. NOT RUN for S1 until it is pushed |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -120,7 +121,8 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 |---|---|
 | Claim steps | `Domain/Claims/ClaimState.cs` |
 | Claim actions | `Infrastructure/Claims/ClaimService.cs` |
-| Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `benefit_room` and `use_benefit` |
+| Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `limit_room`, `benefit_room` and `use_benefit` |
+| Pairs of glasses, the eye, renewals | `GlassesParts` and `RenewalCheck` in `PlanBenefit.cs`, `Eyes` in `ClaimContent.cs`, and the database functions `glasses_parts` and `eye_fits` |
 | Authorization before treatment | `Domain/Authorizations/TreatmentAuthorization.cs`, `Infrastructure/Authorizations/AuthorizationService.cs`, and the database functions `active_holds`, `authorized_service` and `hold_benefit` |
 | Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
@@ -186,7 +188,13 @@ The steps are in `TreatmentAuthorization.cs` and in the database function `guard
 Add it to a `my_` function in a new migration. Never give members access to a table. Ask whether a number could reveal something hidden.
 
 ### Change a money or benefit rule
-Change `Naira`, `CoverageEvaluator` or `LineAllowance` and raise `RuleVersion`. The database has its own copy in `benefit_room`, `use_benefit` and `insurer_part`; change it in a new migration. Keep `Plans_without_benefits_calculate_exactly_as_before` passing, and let the independent calculation in `BenefitLimitTests` agree. Calculate each version of a claim on its own.
+Change `Naira`, `CoverageEvaluator` or `LineAllowance` and raise `RuleVersion`. The database has its own copy in `limit_room`, `benefit_room`, `use_benefit`, `hold_benefit` and `insurer_part`; change it in a new migration. Keep `Plans_without_benefits_calculate_exactly_as_before` and `Plans_without_the_new_settings_calculate_exactly_as_before` passing, and let the independent calculations in `BenefitLimitTests` and `OpticalCalculationTests` agree. Calculate each version of a claim on its own.
+
+### Understand what is left of a benefit
+1. `limit_room` looks at one limit alone. It adds up decisions and approvals of the same benefit code, or of a code it continues, inside the period. For a larger limit it also adds what the benefits below it used.
+2. `benefit_room` joins the benefit with its larger limit. Every page, check and trigger asks this function.
+3. `LineAllowance.WorkAll` divides what is left among the services of a claim: top to bottom, extras last. The triggers check the reviewer's amounts again.
+4. A pair is one frame and two lenses. The count is by parts, never by claim.
 
 ### Change a hint rule
 Change the C# and the Python rule and raise the version. Then run `scripts/ai-service.sh evaluate` and both test suites. Write the bar for success into Git before running an evaluation.
@@ -240,6 +248,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-01a Benefits | Limits, how often, fixed shares | 541 |
 | EC-01b Before care | All benefits of a confirmed patient on one page | 555 |
 | EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
+| EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -307,6 +316,12 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **Learned:** published plans limit glasses inside eye care, per person, often per two years. HMOs must answer within one hour, according to the press. Several use portals, so the phone is no longer the whole problem.
 - **Rule for every part:** an outside insurer's answer is never called approved, and never touches decisions, payments or the ledger.
 
+### EC-02 S1: honest optical limits
+- **Decisions (ADR-036):** pairs counted by one frame and two lenses over all claims; one larger limit, money only; money for a number of months; a renewal must say what it continues; the eye is a label; same price for every clinic, still unconfirmed.
+- **Our own product rules:** a partly paid piece is used, a piece paid by the patient alone is not. Money goes from top to bottom, extras last. An insurer must confirm both.
+- **Nothing old changed:** new settings are empty by default, and 150 random cases gave the same answers as the old function.
+- **Kept simple:** one level above, no free rules, no prescription values.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -327,6 +342,9 @@ Read the part that matches your task before changing anything there.
 |---|---|---|
 | A claim can use only one authorization, although a doctor may order more during the visit | EC-01c was designed around one request per claim, and no test followed a whole visit | Open, planned for S2. **Walk through a real working day before fixing a data model** |
 | "Covered" although the yearly limit was used up | The limit arrived in Phase 04, and nobody went back to the check from Phase 03 | The check includes it. **When a new limit is added, look at every place that promises something** |
+
+| My first design counted one claim as one use of "a pair of glasses" | I looked at one ordinary claim and not at a person's year. Five pairs on one claim would have been one use, and one pair in two visits two | The owner noticed it in the plan. Now parts are counted over all claims. **Test a counting rule with odd bundles before writing it down** |
+| The demo's insured member was invited for the wrong patient on a new installation | The setup took the first enrolled number in alphabetical order, and `SYN-EYE` comes before `SYN-MEM`. Since EC-01c | It now looks only at the numbers `SYN-MEM-`. Found by running the setup against a copy of the database |
 
 ### API and build
 | What went wrong | Cause | Fix and lesson |
@@ -352,6 +370,8 @@ Read the part that matches your task before changing anything there.
 | The new sign-out button would have looked successful even when it failed | It always went to the sign-in page | It says "You are still signed in" when the request fails |
 | The first home page text said AI helps to "read faster and miss less" | Nobody ever measured that | Reworded. Claims on the website need evidence, too |
 
+| The reviewer's page repeated the same long sentence beside every service | The text about what is left grew with S1, and it stood once per service | It stands once per page. Only looking at pictures showed it; all tests had passed |
+
 ### Tests and tools
 | What went wrong | Cause | Fix and lesson |
 |---|---|---|
@@ -363,6 +383,7 @@ Read the part that matches your task before changing anything there.
 | Four phase reports named one security scan too many | The .NET check prints a second PASS line, and lines were counted | Numbers corrected; no scan was missing. Count results by name |
 | Instructions could have removed other projects' certificates | They named `localhost` | Remove only by the certificate's fingerprint |
 | The live document test broke unnoticed, and the report first said it had passed | It runs only locally, and the report was written in the same step as the test | Run `scripts/test-browser.sh live` after changing an address it uses. **Write a result down only after reading it** |
+| One of twelve deliberate faults was not caught: a coating paid while its lens is refused | The rule was right, but the test had only a claim without any lens | The case is now tested. **This is what deliberate faults are for: they test the tests** |
 | Two deliberate faults seemed to be caught, but by the wrong test | The broken code did not compile, so the tests ran on the build before | Check that a deliberate fault compiles, and that the **right** test fails. Run an unbroken version for comparison |
 | A test with twelve requests at once got strange refusals | All twelve shared one browser's cookies, so their anti-forgery tokens did not match | Each simulated visitor gets its own browser |
 | Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
@@ -412,14 +433,20 @@ Read the part that matches your task before changing anything there.
 
 **Limits of today's functions,** found for EC-02 and listed as L1 to L15 in [evidence/ec-02/02-existing-capabilities.md](evidence/ec-02/02-existing-capabilities.md). The most important:
 - A claim can use only one authorization (S2).
-- Limits inside limits, money per number of months, and one pair of glasses counted once are not possible (S1).
+- Solved by S1: L2 (limits inside limits), L3 (money that starts again), L4 (pieces) and L5 (the eye).
+- **Open after S1:** use under another plan or an unnamed code is not found when a plan is renewed; an administrator can start a limit again on purpose, which is recorded; frame and lenses become free again on their own dates; nobody knows whether glasses were handed over.
 - Services are typed again on the claim (S2), and every insurer must use ZubeClaim (S3).
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 98 threats, 18 of them planned with EC-02, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 101 threats, 15 of them planned with EC-02 S2 to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+
+**The owner's notes for later parts (nothing built):**
+- S2: verified access for a parent or guardian to dependants who may be seen.
+- S3: an authorization by telephone may be recorded without a document. Its verification status and its source must always be visible.
+- S4 and S5: look at them again after S3 is accepted and before Phase 09.
 
 ## 12. Before Phase 09
-EC-02 S1 to S3 come first, so that the app can show the visit from the start.
+EC-02 S1 to S3 come first, so that the app can show the visit from the start. Phase 09 stays .NET MAUI.
 
 These are questions for the plan, not decisions:
 - **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
