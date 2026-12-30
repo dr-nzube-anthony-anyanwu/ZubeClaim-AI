@@ -1,5 +1,5 @@
 {
- "rules": "hints-1",
+ "rules": "hints-2",
  "limit": "250000",
  "cases": [
   {
@@ -2048,6 +2048,405 @@
     "daysSinceSameService": 3,
     "sameDaySameService": 0,
     "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Right"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-30",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "OCT",
+       "quantity": 1,
+       "unitPrice": "9000.00",
+       "planPrice": "10000",
+       "eye": "Left"
+      }
+     ]
+    }
+   ],
+   "hints": {},
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Right"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-30",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "OCT",
+       "quantity": 1,
+       "unitPrice": "9000.00",
+       "planPrice": "10000",
+       "eye": "Right"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Right"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-30",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "OCT",
+       "quantity": 1,
+       "unitPrice": "9000.00",
+       "planPrice": "10000",
+       "eye": "Both"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "SameBillTwice": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 1,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 0,
+    "sameDaySameService": 1,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Right"
+     },
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Left"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 2,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Right"
+     },
+     {
+      "code": "OCT",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Both"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "MayOverlap": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 2,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "SPECS",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "part": "CompleteGlasses"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-30",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "FRAME",
+       "quantity": 1,
+       "unitPrice": "9000.00",
+       "planPrice": "10000",
+       "part": "Frame"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "MayOverlap": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "FRAME",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "part": "Frame"
+     }
+    ]
+   },
+   "earlier": [
+    {
+     "clinic": "ZC-Fictional Clinic 01",
+     "day": "2026-06-30",
+     "expected": "8100.00",
+     "items": [
+      {
+       "code": "SPECS",
+       "quantity": 1,
+       "unitPrice": "9000.00",
+       "planPrice": "10000",
+       "part": "CompleteGlasses"
+      }
+     ]
+    }
+   ],
+   "hints": {
+    "MayOverlap": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 1,
+    "clinicMemberClaimsLast7Days": 1,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "FRAME",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "part": "Frame"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "SPECS",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "part": "CompleteGlasses"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {},
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 1,
+    "largestQuantity": 1
+   }
+  },
+  {
+   "claim": {
+    "clinic": "ZC-Fictional Clinic 01",
+    "day": "2026-06-30",
+    "expected": "8100.00",
+    "items": [
+     {
+      "code": "SPECS",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "part": "CompleteGlasses"
+     },
+     {
+      "code": "LENS",
+      "quantity": 1,
+      "unitPrice": "9000.00",
+      "planPrice": "10000",
+      "eye": "Both",
+      "part": "Lens"
+     }
+    ]
+   },
+   "earlier": [],
+   "hints": {
+    "MayOverlap": "Strong"
+   },
+   "features": {
+    "priceRatio": 0.9,
+    "shareOfApprovalLimit": 0.0324,
+    "sameServiceLast30Days": 0,
+    "memberClaimsLast30Days": 0,
+    "clinicMemberClaimsLast7Days": 0,
+    "daysSinceSameService": 90,
+    "sameDaySameService": 0,
+    "lines": 2,
     "largestQuantity": 1
    }
   }

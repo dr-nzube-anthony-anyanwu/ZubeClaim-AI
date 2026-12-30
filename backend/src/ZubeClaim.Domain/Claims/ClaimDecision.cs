@@ -16,61 +16,108 @@ public enum DecisionReason
 
 /// <summary>
 /// What the plan allows for one line. Zero when the rules do not give a clear yes. Most is the limit for this line alone;
-/// Suggested also leaves room for the lines before it that share the same benefit.
+/// Suggested also leaves room for the lines before it. Money goes to the lines in their order, extras last; the reviewer may move it.
 /// </summary>
 public sealed record LineAllowance(IPricedLine Line, CoverageReason Finding, decimal Most, MemberShare Share, decimal Suggested, BenefitRoom? Benefit, decimal UnitCap,
-    AuthorizedService? Authorized = null)
+    AuthorizedService? Authorized = null, GlassesPart Part = GlassesPart.None)
 {
-    public static IReadOnlyList<LineAllowance> WorkAll(IReadOnlyList<(IPricedLine Line, CoverageFacts Facts)> lines, DateOnly serviceDate)
+    /// <summary>A claim pays an extra only with a lens. A request before treatment may hold only the services that need one.</summary>
+    public static IReadOnlyList<LineAllowance> WorkAll(IReadOnlyList<(IPricedLine Line, CoverageFacts Facts)> lines, DateOnly serviceDate, bool isClaim = true)
     {
-        var result = new List<LineAllowance>();
-        foreach (var (line, facts) in lines)
+        var worked = new Dictionary<Guid, LineAllowance>();
+        foreach (var (line, facts) in lines.OrderBy(l => l.Facts.Service is { Part: GlassesPart.Extra, Benefit.CountsPairs: true }))
         {
-            var finding = CoverageEvaluator.Evaluate(facts, serviceDate);
-            if (finding.Outcome is not CoverageOutcome.Covered || facts.Service is not { } service)
-            {
-                result.Add(new LineAllowance(line, finding.Reason, 0m, default, 0m, facts.Service?.Benefit, 0m));
-                continue;
-            }
-
-            var authorized = service.Authorized;
-            var cap = Math.Min(Math.Min(line.UnitPrice, service.Price), authorized?.UnitCap ?? decimal.MaxValue);
-            var room = service.Benefit;
-            var before = room is null ? [] : result.Where(r => r.Benefit?.Id == room.Id).ToList();
-            var units = before.Sum(b => b.Units(b.Suggested));
-            var paid = before.Sum(b => Naira.Split(b.Suggested, b.Share).Insurer);
-            var same = authorized is null ? [] : result.Where(r => r.Authorized?.LineId == authorized.LineId).ToList();
-            var agreedUnits = authorized?.Units - same.Sum(b => b.Units(b.Suggested));
-            var agreedAmount = authorized?.Amount - same.Sum(b => b.Suggested);
-            result.Add(new LineAllowance(line, finding.Reason,
-                Limit(line, cap, service.Share, Fewest(room?.UnitsLeft, authorized?.Units), room?.AmountLeft, authorized?.Amount), service.Share,
-                Limit(line, cap, service.Share, Fewest(room?.UnitsLeft - units, agreedUnits), room?.AmountLeft - paid, agreedAmount), room, cap, authorized));
+            worked.Add(line.Id, Work(line, facts, serviceDate, worked.Values, isClaim));
         }
 
-        return result;
+        return [.. lines.Select(l => worked[l.Line.Id])];
     }
 
-    /// <summary>How many pieces an amount stands for. Part of a piece uses up a whole one.</summary>
-    public int Units(decimal allowed) => UnitCap == 0 ? 0 : (int)decimal.Ceiling(allowed / UnitCap);
+    private static LineAllowance Work(IPricedLine line, CoverageFacts facts, DateOnly serviceDate, IReadOnlyCollection<LineAllowance> before, bool isClaim)
+    {
+        LineAllowance Nothing(CoverageReason why) => new(line, why, 0m, default, 0m, facts.Service?.Benefit, 0m, Part: facts.Service?.Part ?? GlassesPart.None);
+        var finding = CoverageEvaluator.Evaluate(facts, serviceDate);
+        if (finding.Outcome is not CoverageOutcome.Covered || facts.Service is not { } service)
+        {
+            return Nothing(finding.Reason);
+        }
+
+        var room = service.Benefit;
+        if (isClaim && room is { CountsPairs: true } && service.Part is GlassesPart.Extra && !before.Any(b => b.HasLens && b.Most > 0))
+        {
+            return Nothing(CoverageReason.ExtraWithoutLens);
+        }
+
+        var authorized = service.Authorized;
+        var cap = Math.Min(Math.Min(line.UnitPrice, service.Price), authorized?.UnitCap ?? decimal.MaxValue);
+        var same = authorized is null ? [] : before.Where(r => r.Authorized?.LineId == authorized.LineId).ToList();
+        var agreedUnits = authorized?.Units - same.Sum(b => b.Pieces(b.Suggested));
+        var agreedAmount = authorized?.Amount - same.Sum(b => b.Suggested);
+        var rest = room is null ? null : Take(room, before, b => b.Suggested);
+        return new LineAllowance(line, finding.Reason,
+            Limit(line, cap, service.Share, Fewest(service.PiecesLeft, authorized?.Units), room?.MoneyLeft, authorized?.Amount), service.Share,
+            Limit(line, cap, service.Share, Fewest(rest?.PiecesLeft(service.Part), agreedUnits), rest?.MoneyLeft, agreedAmount), room, cap, authorized, service.Part);
+    }
+
+    private bool HasLens => Part.Contains().Lenses > 0;
+
+    /// <summary>What remains of a benefit after some lines. A negative rest means that they do not fit together.</summary>
+    private static BenefitRoom Take(BenefitRoom room, IEnumerable<LineAllowance> lines, Func<LineAllowance, decimal> amount)
+    {
+        var all = lines.Where(l => l.Benefit is not null).ToList();
+        var own = all.Where(l => l.Benefit!.Id == room.Id).ToList();
+        decimal Paid(IEnumerable<LineAllowance> some) => some.Sum(l => Naira.Split(amount(l), l.Share).Insurer);
+        return room with
+        {
+            UnitsLeft = room.UnitsLeft - own.Sum(l => l.Units(amount(l))),
+            FramesLeft = room.FramesLeft - own.Sum(l => l.Units(amount(l)) * l.Part.Contains().Frames),
+            LensesLeft = room.LensesLeft - own.Sum(l => l.Units(amount(l)) * l.Part.Contains().Lenses),
+            // A larger limit also gives to the benefits below it.
+            AmountLeft = room.AmountLeft - Paid(all.Where(l => l.Benefit!.Id == room.Id || l.Benefit.Larger?.Id == room.Id)),
+            // Another benefit below the same larger limit takes from it, too. So does a service directly in the larger one.
+            Larger = room.Larger is { } above ? above with { AmountLeft = above.AmountLeft - Paid(all.Where(l => l.Benefit!.Larger?.Id == above.Id || l.Benefit.Id == above.Id)) } : null,
+        };
+    }
+
+    /// <summary>
+    /// How many pieces an amount stands for. Part of a piece uses up a whole one. For pairs of glasses, a piece that the insurer
+    /// does not pay at all uses nothing (our own rule, ADR-036).
+    /// </summary>
+    public int Units(decimal allowed) => Benefit is { CountsPairs: true } && Naira.Split(allowed, Share).Insurer == 0 ? 0 : Pieces(allowed);
+
+    /// <summary>The same without that exception: how many pieces an authorization covers.</summary>
+    public int Pieces(decimal allowed) => UnitCap == 0 ? 0 : (int)decimal.Ceiling(allowed / UnitCap);
 
     /// <summary>The lines must also fit together, not only one by one.</summary>
-    public static void RequireRoomForAll(IReadOnlyList<LineAllowance> allowances, IReadOnlyDictionary<Guid, decimal> chosen)
+    public static void RequireRoomForAll(IReadOnlyList<LineAllowance> allowances, IReadOnlyDictionary<Guid, decimal> chosen, bool isClaim = true)
     {
-        foreach (var shared in allowances.Where(a => a.Benefit is not null).GroupBy(a => a.Benefit!))
+        decimal Chosen(LineAllowance a) => chosen[a.Line.Id];
+        foreach (var room in allowances.Select(a => a.Benefit).OfType<BenefitRoom>().DistinctBy(b => b.Id))
         {
-            if (shared.Sum(a => a.Units(chosen[a.Line.Id])) > shared.Key.UnitsLeft
-                || shared.Sum(a => Naira.Split(chosen[a.Line.Id], a.Share).Insurer) > shared.Key.AmountLeft)
+            var rest = Take(room, allowances, Chosen);
+            if (rest.UnitsLeft < 0 || rest.FramesLeft < 0 || rest.LensesLeft < 0 || rest.AmountLeft < 0)
             {
-                throw new DomainRuleException($"Together this is more than what is left of the benefit \"{shared.Key.Name}\".");
+                throw new DomainRuleException($"Together this is more than what is left of the benefit \"{room.Name}\".");
+            }
+
+            if (rest.Larger is { AmountLeft: < 0 } above)
+            {
+                throw new DomainRuleException($"Together this is more than what is left of the larger limit \"{above.Name}\".");
             }
         }
 
         foreach (var agreed in allowances.Where(a => a.Authorized is not null).GroupBy(a => a.Authorized!))
         {
-            if (agreed.Sum(a => a.Units(chosen[a.Line.Id])) > agreed.Key.Units || agreed.Sum(a => chosen[a.Line.Id]) > agreed.Key.Amount)
+            if (agreed.Sum(a => a.Pieces(Chosen(a))) > agreed.Key.Units || agreed.Sum(Chosen) > agreed.Key.Amount)
             {
                 throw new DomainRuleException($"{agreed.First().Line.ServiceCode}: together this is more than what was authorized.");
             }
+        }
+
+        if (isClaim && allowances.FirstOrDefault(a => a is { Benefit.CountsPairs: true, Part: GlassesPart.Extra } && Chosen(a) > 0) is { } extra
+            && !allowances.Any(a => a.HasLens && Chosen(a) > 0))
+        {
+            throw new DomainRuleException($"{extra.Line.ServiceCode} is an extra. It is paid only together with a lens.");
         }
     }
 
@@ -197,6 +244,9 @@ public sealed class BenefitUse
     public DateOnly ServiceDate { get; private set; }
     public int Units { get; private set; }
     public decimal Amount { get; private set; }
+    public int Frames { get; private set; }
+    public int Lenses { get; private set; }
+    public Guid? LargerId { get; private set; }
     public Guid ClaimId { get; private set; }
     public Guid DecisionId { get; private set; }
     public Guid DecisionLineId { get; private set; }

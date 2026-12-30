@@ -38,6 +38,8 @@ Benefits (EC-01a): `POST /plan-versions/{id}/benefits`, `DELETE /plan-versions/{
 
 Benefits before care (EC-01b): `POST /eligibility/benefits` for clinic staff with two-step sign-in, `GET /my/cover-checks` for the insured person, and `benefits` inside `GET /my/coverage`. A coverage answer may now also say `YearlyLimitUsedUp`.
 
+Optical limits (EC-02 S1): benefits take an optional `counting` (Pieces, Pairs), `moneyMonths`, `largerId`, `isLarger`, `continuesEarlierUse` and `continues`; services take `part` and `asksEye`; lines of claims and requests take `eye`. What is left also carries `framesLeft`, `lensesLeft` and `larger`. `GET /plan-versions/{id}/restarts` lists limits that a renewal would start again; `POST /plan-versions/{id}/publish` refuses then, unless it says `acceptRestarts`. Everything is optional, so older requests still work.
+
 Authorizations (EC-01c): `GET /authorizations`, `GET /authorizations/{id}`, `GET /authorizations/services/{checkId}`, `POST /authorizations` with an `Idempotency-Key`, and the steps `answer`, `cancel`, `take`, `ask`, `decisions`, `confirm` and `release`. For a claim: `GET /claims/{id}/authorizations` and `POST /claims/{id}/authorization`. For the insurer: `GET` and `POST /insurer-settings/authorization-days`. For the insured person: `GET /my/authorizations`. Changes need the version the person has seen; an older one gets 409.
 
 The reading service has its own internal addresses `/v1/read` and `/v1/score` on port 8072 and is never reachable through the website.

@@ -44,5 +44,6 @@ The table at the top is the original plan. These are the real tables:
 - Every table in `app` except `migrations` has row-level security. `access_requests` has no policy and no grant at all: the API reaches it only through functions (ADR-032). The `identity` tables do not, because an account can belong to several organizations (TR-18).
 - `eligibility_checks` without a service code are questions for all benefits (ADR-034).
 - `notices` are about a claim or about an authorization, never both. `active_holds` is the one place that says which holds count (ADR-035).
+- `plan_benefits` may count pairs, run its money for a number of months, stand below one larger limit, and name earlier codes it continues. `benefit_uses` and `authorization_holds` record frames and lenses. `benefit_room` is the one place that says what is left (ADR-036).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

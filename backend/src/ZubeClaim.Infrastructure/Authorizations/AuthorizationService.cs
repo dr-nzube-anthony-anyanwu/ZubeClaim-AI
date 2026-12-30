@@ -8,6 +8,7 @@ using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Authorizations;
@@ -20,7 +21,6 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
 {
     private sealed record Label(Guid AuthorizationId, string Partner, string MemberNumber, string PlanName);
     private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
-    private sealed record Room(Guid BenefitId, int? UnitsLeft, decimal? AmountLeft);
 
     // ---------------------------------------------------------------- reading
 
@@ -59,14 +59,16 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             return new AuthorizationView(Summarize(actor, request, label, claim is not null), label.PlanName, request.Version, request.Reason, request.LateReason, request.ValidFrom,
                 claim, ours ? null : await ScalarAsync<decimal>(database, $"SELECT app.authorization_limit_left({authorizationId}) AS \"Value\"", cancellationToken),
                 [.. lines.Select(l => new AuthorizationLineView(l.Id, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding,
-                    allowances.GetValueOrDefault(l.Id)?.Most, allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit))],
+                    allowances.GetValueOrDefault(l.Id)?.Most, allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit,
+                    l.Eye, allowances.GetValueOrDefault(l.Id)?.Part))],
                 [.. decisions.Select(d => new AuthorizationDecisionView(d.Round, d.Outcome, d.Note, d.InsurerPays, d.DecidedAt, !ours && d.NeedsSecondApproval,
                     confirmations.GetValueOrDefault(d.Id)?.Agreed, confirmations.GetValueOrDefault(d.Id)?.Note, d.DecidedBy == actor.UserId,
                     [.. amounts[d.Id].Select(l => new AuthorizedLineView(l.LineId, l.Units, l.Allowed, l.MemberPays, l.InsurerPays))]))],
                 // The clinic does not learn that a second reviewer is being asked.
                 [.. history.Where(e => !ours || (e.To is not AuthorizationState.AwaitingSecondApproval
                         && (e.From is not AuthorizationState.AwaitingSecondApproval || e.To is not AuthorizationState.UnderReview)))
-                    .Select(e => new AuthorizationEventView(e.To, e.Note, ours == IsClinicStep(e.To), e.At))]);
+                    .Select(e => new AuthorizationEventView(e.To, e.Note, ours == IsClinicStep(e.To), e.At))],
+                ours ? [] : await OverlapsAsync(database, request, lines, cancellationToken));
         }, cancellationToken);
 
     // ---------------------------------------------------------------- the clinic's steps
@@ -104,9 +106,15 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             }
 
             var known = (await ServicesAsync(database, request.EligibilityCheckId, cancellationToken)).ToDictionary(s => s.Code);
-            if (request.Services.DistinctBy(s => s.ServiceCode).Count() != request.Services.Count || request.Services.Any(s => !known.ContainsKey(s.ServiceCode)))
+            if (request.Services.Any(s => !known.ContainsKey(s.ServiceCode))
+                || request.Services.Where((one, i) => request.Services.Skip(i + 1).Any(o => o.ServiceCode == one.ServiceCode && o.Eye.Overlaps(one.Eye))).Any())
             {
-                throw new DomainRuleException("Choose each service once, and only services of this plan that need an authorization.");
+                throw new DomainRuleException("Choose each service once, or once for the right and once for the left eye, and only services of this plan that need an authorization.");
+            }
+
+            if (request.Services.FirstOrDefault(s => known[s.ServiceCode].AsksEye && !s.Eye.IsNamed()) is { } unnamed)
+            {
+                throw new DomainRuleException($"Say which eye: {unnamed.ServiceCode}. The plan asks for it.");
             }
 
             var now = clock.GetUtcNow();
@@ -116,7 +124,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             database.Authorizations.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             database.AuthorizationLines.AddRange(request.Services.Select((s, i) =>
-                AuthorizationLine.Create(added.Id, i + 1, s.ServiceCode, known[s.ServiceCode].Description, s.Quantity, s.UnitPrice, now)));
+                AuthorizationLine.Create(added.Id, i + 1, s.ServiceCode, known[s.ServiceCode].Description, s.Quantity, s.UnitPrice, now, s.Eye)));
             Record(database, actor, added, null, "authorization.requested", null);
             await database.SaveChangesAsync(cancellationToken);
             return added.Id;
@@ -280,14 +288,36 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
         var first = await ScalarAsync<DateOnly>(database, $"SELECT app.first_enrolled_on({enrollment.Id}) AS \"Value\"", cancellationToken);
         var services = await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == version.Id).ToDictionaryAsync(s => s.Code, cancellationToken);
         var names = await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == version.Id).ToDictionaryAsync(b => b.Id, b => b.Name, cancellationToken);
-        var rooms = (await database.Database.SqlQuery<Room>(
-                $"SELECT benefit_id AS \"BenefitId\", units_left AS \"UnitsLeft\", amount_left AS \"AmountLeft\" FROM app.authorization_room({request.Id})").ToListAsync(cancellationToken))
-            .ToDictionary(r => r.BenefitId, r => new BenefitRoom(r.BenefitId, names[r.BenefitId], r.UnitsLeft, r.AmountLeft));
+        var rooms = (await database.Database.SqlQuery<RoomRow>(
+                $"SELECT benefit_id AS \"BenefitId\", units_left AS \"UnitsLeft\", amount_left AS \"AmountLeft\", frames_left AS \"FramesLeft\", lenses_left AS \"LensesLeft\", larger_id AS \"LargerId\", larger AS \"Larger\", larger_left AS \"LargerLeft\" FROM app.authorization_room({request.Id})").ToListAsync(cancellationToken))
+            .ToDictionary(r => r.BenefitId, r => r.ToRoom(names[r.BenefitId]));
         return LineAllowance.WorkAll([.. lines.Select(line => ((IPricedLine)line, new CoverageFacts(
             contract is null ? null : new DatePeriod(contract.StartsOn, contract.EndsOn),
             new EnrollmentFacts(new DatePeriod(enrollment.StartsOn, enrollment.EndsOn), first, version.Period),
-            services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.Share, s.WaitingDays, s.BenefitId is { } benefit ? rooms[benefit] : null) : null)))],
-            request.TreatmentDate);
+            services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.Share, s.WaitingDays, s.BenefitId is { } benefit ? rooms[benefit] : null, Part: s.Part) : null)))],
+            request.TreatmentDate, isClaim: false);
+    }
+
+    /// <summary>Other open or approved requests for the same person within 30 days: the same service for an eye that overlaps, or glasses and their parts.</summary>
+    private static async Task<IReadOnlyList<AuthorizationOverlap>> OverlapsAsync(ZubeClaimDbContext database, TreatmentAuthorization request, IReadOnlyList<AuthorizationLine> lines,
+        CancellationToken cancellationToken)
+    {
+        var (from, to) = (request.TreatmentDate.AddDays(-30), request.TreatmentDate.AddDays(30));
+        var others = await (from a in database.Authorizations.AsNoTracking()
+                            join l in database.AuthorizationLines on a.Id equals l.AuthorizationId
+                            join e in database.Enrollments on a.EnrollmentId equals e.Id
+                            join s in database.PlanServices on new { e.PlanVersionId, Code = l.ServiceCode } equals new { s.PlanVersionId, s.Code }
+                            where a.MemberId == request.MemberId && a.TreatmentDate >= @from && a.TreatmentDate <= to
+                                && a.State != AuthorizationState.Refused && a.State != AuthorizationState.Cancelled
+                            select new { a.Id, a.TreatmentDate, l.ServiceCode, l.Eye, s.Part }).ToListAsync(cancellationToken);
+        var mine = others.Where(o => o.Id == request.Id).ToList();
+        static bool Glasses(GlassesPart one, GlassesPart other) => one is GlassesPart.CompleteGlasses && other is GlassesPart.Frame or GlassesPart.Lens;
+        var elsewhere = from m in mine
+                        from o in others
+                        where o.Id != request.Id && ((o.ServiceCode == m.ServiceCode && o.Eye.Overlaps(m.Eye)) || Glasses(o.Part, m.Part) || Glasses(m.Part, o.Part))
+                        select new AuthorizationOverlap(m.ServiceCode, o.Id, o.TreatmentDate);
+        var within = mine.Where(m => mine.Any(o => Glasses(m.Part, o.Part))).Select(m => new AuthorizationOverlap(m.ServiceCode, null, null));
+        return [.. within.Concat(elsewhere).Distinct()];
     }
 
     private static async Task<AuthorizationTerm> TermAsync(ZubeClaimDbContext database, TreatmentAuthorization request, DateTimeOffset now, CancellationToken cancellationToken)
@@ -306,7 +336,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
 
     private static Task<List<AuthorizableService>> ServicesAsync(ZubeClaimDbContext database, Guid checkId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<AuthorizableService>(
-            $"SELECT code AS \"Code\", description AS \"Description\", price AS \"Price\" FROM app.authorizable_services({checkId})").ToListAsync(cancellationToken);
+            $"SELECT code AS \"Code\", description AS \"Description\", price AS \"Price\", asks_eye AS \"AsksEye\" FROM app.authorizable_services({checkId})").ToListAsync(cancellationToken);
 
     private static Task<Dictionary<Guid, Label>> LabelsAsync(ZubeClaimDbContext database, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<Label>($"""

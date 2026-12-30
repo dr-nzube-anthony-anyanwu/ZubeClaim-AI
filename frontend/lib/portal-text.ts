@@ -51,6 +51,7 @@ const special: Record<string, string> = {
   "organization.request_refused": "Request for access refused",
   "organization.administrator_reset_started": "Administrator's sign-in reset started",
   "settlement.reversal_prepared": "Payment reversal prepared",
+  "plan.restart_accepted": "Plan published although earlier use will not count",
   "member.account_removed": "Member's account access ended",
 };
 

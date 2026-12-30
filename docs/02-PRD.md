@@ -29,14 +29,14 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | EC-01a | Benefits with a money limit, pieces per months, and fixed shares | The database never allows more than what is left |
 | EC-01b | A clinic sees all benefits of one confirmed patient before care | Recorded first; no dates or places of earlier care; the patient sees who asked |
 | EC-01c | The insurer can ask to agree before treatment | A person decides; the benefit is set aside; one approval, one claim; urgent care never waits |
+| EC-02 S1 | Limits inside limits, money per number of months, a pair of glasses counted by one frame and two lenses, right or left eye | Every page gives the same numbers; old plans calculate as before; a renewal never forgets use by accident |
 
 FR-16, the Android app, is the only requirement above that has not been started.
-## Planned: EC-02 (plan accepted 30 December 2026, nothing built)
+## Planned: the rest of EC-02 (plan accepted 30 December 2026, not built)
 | Part | Requirement |
 |---|---|
-| S1 | Limits inside limits, money per number of months, one pair of glasses counted once, right or left eye |
-| S2 | One visit connects check, authorizations and claim; nothing is typed twice; parents see children under 18 |
-| S3 | Clinics record outside insurers' answers with proof, never shown as approved by ZubeClaim |
+| S2 | One visit connects check, authorizations and claim; nothing is typed twice; verified parents or guardians see eligible dependants |
+| S3 | Clinics record outside insurers' answers, never shown as approved by ZubeClaim. An answer by telephone may have no document; its source and whether anybody verified it are then always visible |
 | S4 to S6 | Optional: desk and clock, quotation, money for clinics |
 
 Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.

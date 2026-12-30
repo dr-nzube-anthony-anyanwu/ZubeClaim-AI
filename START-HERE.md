@@ -225,6 +225,50 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### Glasses: one frame and two lenses
+The plan **Clear Sight** pays for one pair of glasses in 24 months, up to NGN 60,000.00. A pair is **one frame and two lenses**. All eye care together has a larger limit of NGN 150,000.00. Everything is made up.
+
+Three patients show three situations:
+
+| Member number | Born | Situation |
+|---|---|---|
+| `SYN-GLASS-0001` | 20 January 1988 | Nothing used yet |
+| `SYN-GLASS-0002` | 20 February 1988 | Got a pair four months ago, under last year's version of the plan |
+| `SYN-GLASS-0003` | 20 March 1988 | One lens was replaced ten days before this example was added |
+
+**See what is left.** As `admin@eye-clinic.example`, check each patient with today's date and leave **Service code** empty. Look at **Left of the benefit** beside "Spectacle frame".
+
+✅ **You should see**
+- 0001: "Glasses: 1 frame, 2 lenses and NGN 60,000.00. All eye care: NGN 150,000.00"
+- 0002: "Benefit used up", with 0 frames and 0 lenses. The renewal did not start the limit again.
+- 0003: "Glasses: 1 frame, 1 lens and NGN 51,000.00. All eye care: NGN 141,000.00"
+
+**Try a claim.** For each row below, start a new claim for `SYN-GLASS-0001`, add the services, select **Save** and submit it. Then take it as a reviewer and look at the suggested amounts. **Do not record a decision,** so that the next row starts from the full benefit again.
+
+| Situation | Services: code, eye, quantity, price for one | Suggested |
+|---|---|---|
+| A complete new pair | `FRAME` 1 at `20000` · `LENS-SV` both eyes 2 at `9000` · `COATING` 2 at `4000` | 20,000 · 18,000 · 8,000 |
+| The patient keeps their own frame | `LENS-SV` right 1 at `9000` · `LENS-SV` left 1 at `9000` | 9,000 · 9,000 |
+| Glasses for distance and for reading | `FRAME` 2 at `20000` · `LENS-SV` both eyes 4 at `9000` | 20,000 · 18,000. The plan pays one pair only |
+| Two different kinds of lens | `LENS-SV` right 1 at `9000` · `LENS-BIF` left 1 at `16000` | 9,000 · 16,000 |
+| Complete glasses, and their frame again | `SPECS` 1 at `38000` · `FRAME` 1 at `20000` | 38,000 · 0. The page also says "Two services may be the same thing" |
+| Not enough money for everything | `FRAME` 1 at `20000` · `LENS-BIF` both eyes 2 at `16000` · `COATING` 3 at `4000` | 20,000 · 32,000 · 8,000. Extras come last |
+| A coating alone | `COATING` 1 at `4000` | 0, "Only together with a paid lens" |
+
+Choose the eye under **Which eye?** The plan asks for it only for lenses and scans. Because you send several claims for one patient on one day, the reviewer also gets marked hints, such as "Looks like the same bill twice". That is right: a person should look. Answer them first, for example "No, there is a normal reason" and `Trying the examples`. Then the suggested amounts appear.
+
+| Try this too | What happens |
+|---|---|
+| `LENS-SV` without an eye | When you submit: "Say which eye: LENS-SV" |
+| `LENS-SV` for the right eye twice | Refused when you save |
+| `FRAME` and two `LENS-SV` for `SYN-GLASS-0003` | The frame and only one lens are suggested |
+| Record the decision for the complete pair, then check the patient again | 0 frames and 0 lenses are left. An appeal that ends in a refusal, or a reversed payment, gives them back |
+| Ask for authorization for `LENS-SPEC`, right eye. After approval, use it on a claim for the left eye | "Something is missing": an approval for one eye does not fit the other |
+
+**A renewal that would forget.** As `admin@health-plan.example`, open **Plans and members**, find **Clear Sight** and add a version that begins after the last one ends. Open **Add a benefit**: code `SPECTACLES`, any name, 1 in 24 months, counted in pairs. Then select **Publish**.
+
+✅ **You should see** "Not published" and a list of limits that would start again. Leave it as a draft.
+
 ### Ask before treatment
 The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-EYE-0001`, born 15 March 1979.
 

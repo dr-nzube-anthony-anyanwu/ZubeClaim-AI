@@ -6,8 +6,8 @@ A part is ready for your review only if **every** line passes and the common rul
 1. Plan: eye care 15,000 a year; inside it, glasses 5,000 and once in 24 months. A pair of glasses for 38,000 gives: insurer **5,000**, patient 33,000. Eye care left: **10,000**.
 2. An eye test for 12,000 afterwards gives: insurer 10,000.
 3. Money "per 24 months" does **not** start again when the plan is renewed after 12 months.
-4. One frame and two lenses on one claim count as **one** use.
-5. Two OCT scans, right and left eye, are two different lines and give no "same bill" warning. The same eye twice does.
+4. One frame and two lenses count as **one** pair, whether they are on one claim or on several, at one clinic or two. Two pairs on one claim are two pairs. *(Corrected on 30 December 2026: the first text, "one claim is one use", was wrong.)*
+5. Two OCT scans, right and left eye, are two different lines and give no "same bill" warning. The same eye twice is refused on one claim, and gives a warning on two.
 6. Check, overview, authorization, claim and patient page give the same numbers.
 7. All existing plans calculate exactly as before.
 8. Two **clinics** at the same moment: only one gets the last benefit.

@@ -8,6 +8,7 @@ export const hintText: Record<HintKind, { title: string; why: string }> = {
   ManyVisits: { title: "Many visits", why: "This member had eight or more other claims in the last 30 days. A course of treatment is a common reason." },
   JustBelowSecondApproval: { title: "Just below the second approval", why: "The amount is slightly under the limit that needs a second reviewer." },
   SplitBill: { title: "May be one bill in parts", why: "Together with claims from the same clinic within 7 days, the amount passes the second-approval limit." },
+  MayOverlap: { title: "Two services may be the same thing", why: "For example both eyes and one eye, or complete glasses and their parts, on the same day. There can be a good reason, such as a second pair, so please look." },
   DocumentDiffers: { title: "Document and claim differ", why: "Compare the values below." },
   DocumentNotReadable: { title: "A document could not be read", why: "Please read it yourself." },
   UnusualPattern: { title: "Unusual combination of numbers", why: "A learned model noticed this. It has seen only made-up claims, so treat it as a weak hint." },

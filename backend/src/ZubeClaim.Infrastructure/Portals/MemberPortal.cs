@@ -15,12 +15,13 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
     private sealed record CoverageRow(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
         DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, decimal Held);
     private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays,
-        decimal? MemberFixed, string Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization);
+        decimal? MemberFixed, string Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization, string? Counting, int? MoneyMonths);
     private sealed record AuthorizationRow(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, string State, string? Code, DateOnly? ValidUntil, string? Note, bool IsUsed,
         DateTimeOffset RequestedAt);
-    private sealed record AuthorizationLineRow(Guid AuthorizationId, string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays);
+    private sealed record AuthorizationLineRow(Guid AuthorizationId, string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, string Eye);
+    private sealed record ClaimLineRow(string Description, int Quantity, decimal Amount, string Eye);
     private sealed record BenefitRow(Guid EnrollmentId, string Name, decimal? AmountLimit, decimal? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
-        DateOnly? FreeAgainOn, string? Exclusions);
+        DateOnly? FreeAgainOn, string? Exclusions, string Counting, int? MoneyMonths, bool IsLarger, int? FramesLeft, int? LensesLeft, string? Larger);
     private sealed record ClaimRow(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, string State, int Version, decimal Total, bool ClinicAccepted);
     private sealed record DecisionRow(int Number, string Outcome, string Reason, string? Note, decimal Submitted, decimal Allowed,
         decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
@@ -40,19 +41,23 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
             var services = (await database.Database.SqlQuery<ServiceRow>($"""
                 SELECT enrollment_id AS "EnrollmentId", description AS "Description", is_covered AS "IsCovered", member_percent AS "MemberPercent",
                   waiting_days AS "WaitingDays", member_fixed AS "MemberFixed", category AS "Category", benefit AS "Benefit", amount_limit AS "AmountLimit",
-                  times AS "Times", every_months AS "EveryMonths", exclusions AS "Exclusions", needs_authorization AS "NeedsAuthorization" FROM app.my_services()
+                  times AS "Times", every_months AS "EveryMonths", exclusions AS "Exclusions", needs_authorization AS "NeedsAuthorization",
+                  counting AS "Counting", money_months AS "MoneyMonths" FROM app.my_services()
                 """).ToListAsync(cancellationToken)).ToLookup(s => s.EnrollmentId);
             var benefits = (await database.Database.SqlQuery<BenefitRow>($"""
                 SELECT enrollment_id AS "EnrollmentId", name AS "Name", amount_limit AS "AmountLimit", amount_left AS "AmountLeft", times AS "Times", every_months AS "EveryMonths",
-                  units_left AS "UnitsLeft", free_again_on AS "FreeAgainOn", exclusions AS "Exclusions" FROM app.my_benefits()
+                  units_left AS "UnitsLeft", free_again_on AS "FreeAgainOn", exclusions AS "Exclusions", counting AS "Counting", money_months AS "MoneyMonths",
+                  is_larger AS "IsLarger", frames_left AS "FramesLeft", lenses_left AS "LensesLeft", larger AS "Larger" FROM app.my_benefits()
                 """).ToListAsync(cancellationToken)).ToLookup(b => b.EnrollmentId);
             return [.. rows.OrderByDescending(r => r.StartsOn).Select(r => new MyCoverageView(r.EnrollmentId, r.Insurer, r.MemberNumber, r.MemberName,
                 r.PlanName, r.StartsOn, r.EndsOn, r.AnnualLimit, r.Used, r.Held,
                 [.. services[r.EnrollmentId].OrderBy(s => s.Description, StringComparer.Ordinal)
                     .Select(s => new MyServiceView(s.Description, s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed,
-                        Enum.Parse<ServiceCategory>(s.Category), s.Benefit, s.AmountLimit, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization))],
+                        Enum.Parse<ServiceCategory>(s.Category), s.Benefit, s.AmountLimit, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization,
+                        s.Counting is null ? null : Enum.Parse<BenefitCounting>(s.Counting), s.MoneyMonths))],
                 [.. benefits[r.EnrollmentId].OrderBy(b => b.Name, StringComparer.Ordinal)
-                    .Select(b => new MyBenefitView(b.Name, b.AmountLimit, b.AmountLeft, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions))]))];
+                    .Select(b => new MyBenefitView(b.Name, b.AmountLimit, b.AmountLeft, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions,
+                        Enum.Parse<BenefitCounting>(b.Counting), b.MoneyMonths, b.IsLarger, b.FramesLeft, b.LensesLeft, b.Larger))]))];
         }, cancellationToken);
 
     public Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, CancellationToken cancellationToken) =>
@@ -69,11 +74,11 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                 """).ToListAsync(cancellationToken);
             var lines = (await database.Database.SqlQuery<AuthorizationLineRow>($"""
                 SELECT authorization_id AS "AuthorizationId", description AS "Description", quantity AS "Quantity", units AS "Units", allowed AS "Allowed",
-                  member_pays AS "MemberPays" FROM app.my_authorization_lines()
+                  member_pays AS "MemberPays", eye AS "Eye" FROM app.my_authorization_lines()
                 """).ToListAsync(cancellationToken)).ToLookup(l => l.AuthorizationId);
             return [.. rows.OrderByDescending(r => r.RequestedAt).Select(r => new MyAuthorizationView(r.Id, r.Clinic, r.Insurer, r.TreatmentDate, Enum.Parse<AuthorizationState>(r.State),
                 r.Code, r.ValidUntil, r.Note, r.IsUsed, r.RequestedAt,
-                [.. lines[r.Id].Select(l => new MyAuthorizationLineView(l.Description, l.Quantity, l.Units, l.Allowed, l.MemberPays))]))];
+                [.. lines[r.Id].Select(l => new MyAuthorizationLineView(l.Description, l.Quantity, l.Units, l.Allowed, l.MemberPays, Enum.Parse<EyeSide>(l.Eye)))]))];
         }, cancellationToken);
 
     public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken) =>
@@ -88,8 +93,8 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                 return null;
             }
 
-            var lines = await database.Database.SqlQuery<MyClaimLineView>(
-                $"SELECT description AS \"Description\", quantity AS \"Quantity\", amount AS \"Amount\" FROM app.my_claim_lines({claimId})").ToListAsync(cancellationToken);
+            var lines = await database.Database.SqlQuery<ClaimLineRow>(
+                $"SELECT description AS \"Description\", quantity AS \"Quantity\", amount AS \"Amount\", eye AS \"Eye\" FROM app.my_claim_lines({claimId})").ToListAsync(cancellationToken);
             var decisions = await database.Database.SqlQuery<DecisionRow>($"""
                 SELECT number AS "Number", outcome AS "Outcome", reason AS "Reason", note AS "Note", submitted AS "Submitted", allowed AS "Allowed",
                   member_pays AS "MemberPays", insurer_pays AS "InsurerPays", at AS "At" FROM app.my_claim_decisions({claimId})
@@ -98,7 +103,7 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                 $"SELECT is_reversal AS \"IsReversal\", amount AS \"Amount\", at AS \"At\" FROM app.my_claim_payments({claimId})").ToListAsync(cancellationToken);
             var steps = await database.Database.SqlQuery<StepRow>(
                 $"SELECT step AS \"Position\", state AS \"State\", by_me AS \"ByMe\", at AS \"At\" FROM app.my_claim_steps({claimId})").ToListAsync(cancellationToken);
-            return new MyClaimView(claim, lines,
+            return new MyClaimView(claim, [.. lines.Select(l => new MyClaimLineView(l.Description, l.Quantity, l.Amount, Enum.Parse<EyeSide>(l.Eye)))],
                 [.. decisions.OrderBy(d => d.Number).Select(d => new MyDecisionView(d.Number, Enum.Parse<ClaimState>(d.Outcome), Enum.Parse<DecisionReason>(d.Reason),
                     d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.At))],
                 [.. payments.OrderBy(p => p.At)],

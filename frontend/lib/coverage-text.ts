@@ -12,6 +12,7 @@ const reasons: Record<Eligibility["reason"], string> = {
   BenefitUsedUp: "The member has already used up this benefit of the plan.",
   YearlyLimitUsedUp: "Nothing is left of the member's yearly limit.",
   AuthorizationMissing: "The plan asks for an authorization first.",
+  ExtraWithoutLens: "The plan pays for this extra only together with a lens on the same claim.",
 };
 
 /** Formats without converting to a number, so no kobo can be lost. */

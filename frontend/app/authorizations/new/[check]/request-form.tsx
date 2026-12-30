@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Only } from "../../../../components/app-frame";
+import { EyeField } from "../../../../components/eye-field";
 import { Area, Field, Form } from "../../../../components/form";
 import { State, useList } from "../../../../components/list";
 import { send, type AuthorizableService } from "../../../../lib/api-client";
@@ -34,7 +35,7 @@ function Ask({ check }: { check: string }) {
           <Form button="Send to the insurer" onSend={async (values) => {
             const { id } = await send<{ id: string }>("POST", "/authorizations", {
               eligibilityCheckId: check, reason: values.reason, lateReason: values.lateReason || null,
-              services: rows.map((r) => ({ serviceCode: values[`code-${r}`], quantity: Number(values[`quantity-${r}`]), unitPrice: values[`price-${r}`] })),
+              services: rows.map((r) => ({ serviceCode: values[`code-${r}`], quantity: Number(values[`quantity-${r}`]), unitPrice: values[`price-${r}`], eye: values[`eye-${r}`] ?? "NotStated" })),
             }, { "Idempotency-Key": key });
             router.push(`/authorizations/${id}`);
           }}>
@@ -46,10 +47,11 @@ function Ask({ check }: { check: string }) {
                 <Field label="How many pieces" name={`quantity-${row}`} type="number" min={1} max={100} defaultValue={1} />
                 <Field key={pick(row).code} label="Your price for one, in naira" name={`price-${row}`} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" defaultValue={pick(row).priceLimit}
                   hint={`The plan accepts up to ${naira(pick(row).priceLimit)}.`} />
+                {pick(row).asksEye && <EyeField key={`eye-${pick(row).code}`} name={`eye-${row}`} />}
                 {rows.length > 1 && <button type="button" className="quiet" onClick={() => setRows(rows.filter((r) => r !== row))}>Remove<span className="sr-only"> service {index + 1}</span></button>}
               </fieldset>
             ))}
-            {rows.length < Math.min(all.length, 10) && <button type="button" className="quiet" onClick={() => setRows([...rows, Math.max(...rows) + 1])}>Add another service</button>}
+            {rows.length < Math.min(all.reduce((most, s) => most + (s.asksEye ? 2 : 1), 0), 10) && <button type="button" className="quiet" onClick={() => setRows([...rows, Math.max(...rows) + 1])}>Add another service</button>}
             <Area label="Why does the patient need this?" name="reason" hint="Short and only what the insurer needs. The patient does not see this text here." />
             <Area label="Only if treatment already happened: why could you not ask before?" name="lateReason" required={false} />
           </Form>

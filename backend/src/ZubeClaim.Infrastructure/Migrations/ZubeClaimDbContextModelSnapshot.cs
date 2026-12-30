@@ -384,6 +384,10 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("decision_line_id");
 
+                    b.Property<int>("Frames")
+                        .HasColumnType("integer")
+                        .HasColumnName("frames");
+
                     b.Property<DateOnly?>("HeldUntil")
                         .HasColumnType("date")
                         .HasColumnName("held_until");
@@ -395,6 +399,14 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.Property<Guid?>("KeptBy")
                         .HasColumnType("uuid")
                         .HasColumnName("kept_by");
+
+                    b.Property<Guid?>("LargerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("larger_id");
+
+                    b.Property<int>("Lenses")
+                        .HasColumnType("integer")
+                        .HasColumnName("lenses");
 
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uuid")
@@ -427,6 +439,8 @@ namespace ZubeClaim.Infrastructure.Migrations
 
                     b.HasIndex("KeptBy");
 
+                    b.HasIndex("LargerId");
+
                     b.HasIndex("MemberId");
 
                     b.HasIndex("PlanVersionId");
@@ -455,6 +469,14 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("description");
 
+                    b.Property<string>("Eye")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("NotStated")
+                        .HasColumnName("eye");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
@@ -476,7 +498,7 @@ namespace ZubeClaim.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorizationId", "ServiceCode")
+                    b.HasIndex("AuthorizationId", "ServiceCode", "Eye")
                         .IsUnique();
 
                     b.ToTable("authorization_lines", "app");
@@ -676,9 +698,21 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("decision_line_id");
 
+                    b.Property<int>("Frames")
+                        .HasColumnType("integer")
+                        .HasColumnName("frames");
+
                     b.Property<Guid>("InsurerId")
                         .HasColumnType("uuid")
                         .HasColumnName("insurer_id");
+
+                    b.Property<Guid?>("LargerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("larger_id");
+
+                    b.Property<int>("Lenses")
+                        .HasColumnType("integer")
+                        .HasColumnName("lenses");
 
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uuid")
@@ -704,6 +738,8 @@ namespace ZubeClaim.Infrastructure.Migrations
 
                     b.HasIndex("DecisionLineId")
                         .IsUnique();
+
+                    b.HasIndex("LargerId");
 
                     b.HasIndex("MemberId", "InsurerId", "BenefitCode");
 
@@ -1059,6 +1095,14 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("description");
 
+                    b.Property<string>("Eye")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("NotStated")
+                        .HasColumnName("eye");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
@@ -1355,6 +1399,25 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("code");
 
+                    b.PrimitiveCollection<string[]>("Continues")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("continues")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("Counting")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("Pieces")
+                        .HasColumnName("counting");
+
+                    b.Property<DateOnly?>("CountsFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("counts_from");
+
                     b.Property<int?>("EveryMonths")
                         .HasColumnType("integer")
                         .HasColumnName("every_months");
@@ -1367,6 +1430,20 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.Property<Guid>("InsurerId")
                         .HasColumnType("uuid")
                         .HasColumnName("insurer_id");
+
+                    b.Property<bool>("IsLarger")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_larger");
+
+                    b.Property<Guid?>("LargerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("larger_id");
+
+                    b.Property<int?>("MoneyMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("money_months");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -1387,6 +1464,8 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.HasIndex("PlanVersionId", "Code")
                         .IsUnique();
 
+                    b.HasIndex("PlanVersionId", "LargerId");
+
                     b.ToTable("plan_benefits", "app");
                 });
 
@@ -1395,6 +1474,12 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<bool>("AsksEye")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("asks_eye");
 
                     b.Property<Guid?>("BenefitId")
                         .HasColumnType("uuid")
@@ -1441,6 +1526,14 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.Property<bool>("NeedsAuthorization")
                         .HasColumnType("boolean")
                         .HasColumnName("needs_authorization");
+
+                    b.Property<string>("Part")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasDefaultValue("None")
+                        .HasColumnName("part");
 
                     b.Property<Guid>("PlanVersionId")
                         .HasColumnType("uuid")
@@ -2818,6 +2911,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasForeignKey("KeptBy")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanBenefit", null)
+                        .WithMany()
+                        .HasForeignKey("LargerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ZubeClaim.Domain.Coverage.PlanVersion", null)
                         .WithMany()
                         .HasForeignKey("PlanVersionId")
@@ -2907,6 +3005,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasForeignKey("DecisionLineId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanBenefit", null)
+                        .WithMany()
+                        .HasForeignKey("LargerId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Claims.Claim", b =>
@@ -3080,6 +3183,12 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasForeignKey("PlanVersionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ZubeClaim.Domain.Coverage.PlanBenefit", null)
+                        .WithMany()
+                        .HasForeignKey("PlanVersionId", "LargerId")
+                        .HasPrincipalKey("PlanVersionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Coverage.PlanService", b =>

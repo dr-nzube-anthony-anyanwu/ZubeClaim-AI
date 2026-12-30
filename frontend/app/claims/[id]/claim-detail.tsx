@@ -8,8 +8,8 @@ import { confirmFirst } from "../../../components/confirm";
 import { Pill } from "../../../components/pill";
 import { Table } from "../../../components/table";
 import { ApiError, get, send, type Claim, type Hints as Found, type Me } from "../../../lib/api-client";
-import { actionsFor, findingText, reasonText, stateText } from "../../../lib/claim-text";
-import { leftText } from "../../../lib/benefit-text";
+import { actionsFor, eyeNote, findingText, reasonText, stateText } from "../../../lib/claim-text";
+import { roomsLeft } from "../../../lib/benefit-text";
 import { naira } from "../../../lib/coverage-text";
 import { needsAnswer } from "../../../lib/hint-text";
 import { newestOnly } from "../../../lib/newest-only";
@@ -149,9 +149,10 @@ function Revision({ claim, number }: { claim: Claim; number: number }) {
       <Table label="Services">
         <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
         <tbody>{revision.lines.map((l) => (
-          <tr key={l.id}><td>{l.serviceCode}, {l.description}{l.benefit && <p className="small-note">{leftText(l.benefit)}</p>}</td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
+          <tr key={l.id}><td>{l.serviceCode}, {l.description}{eyeNote(l.eye) && <p className="small-note">{eyeNote(l.eye)}</p>}</td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
             {forInsurer && <><td>{l.finding && <Pill tone={l.finding === "None" ? "good" : "warning"}>{findingText[l.finding]}</Pill>}</td><td className="amount">{l.most && naira(l.most)}</td></>}</tr>))}</tbody>
       </Table>
+      {roomsLeft(revision.lines).map((text) => <p className="small-note" key={text}>{text}</p>)}
       <p>Total {naira(revision.total)}</p>
       {revision.note && <p>Note: {revision.note}</p>}
     </div>

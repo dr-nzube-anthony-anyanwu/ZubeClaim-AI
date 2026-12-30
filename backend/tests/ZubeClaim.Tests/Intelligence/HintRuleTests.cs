@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using ZubeClaim.Domain.Claims;
+using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Tests.Support;
 
@@ -30,7 +32,7 @@ public sealed class HintRuleTests
         }
 
         var kinds = cases.SelectMany(c => c.GetProperty("hints").EnumerateObject().Select(h => h.Name)).ToHashSet();
-        Assert.Equal(6, kinds.Count); // every rule appears at least once
+        Assert.Equal(7, kinds.Count); // every rule appears at least once
     }
 
     [Fact]
@@ -76,7 +78,8 @@ public sealed class HintRuleTests
     private static HintClaim Read(JsonElement claim) => new(Guid.NewGuid(), claim.GetProperty("clinic").GetString()!,
         DateOnly.ParseExact(claim.GetProperty("day").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture), Amount(claim.GetProperty("expected")),
         [.. claim.GetProperty("items").EnumerateArray().Select(i => new HintItem(i.GetProperty("code").GetString()!, i.GetProperty("quantity").GetInt32(),
-            Amount(i.GetProperty("unitPrice")), Amount(i.GetProperty("planPrice"))))]);
+            Amount(i.GetProperty("unitPrice")), Amount(i.GetProperty("planPrice")),
+            i.TryGetProperty("eye", out var eye) ? Enum.Parse<EyeSide>(eye.GetString()!) : EyeSide.NotStated, i.TryGetProperty("part", out var part) ? Enum.Parse<GlassesPart>(part.GetString()!) : GlassesPart.None))]);
 
     private static decimal Amount(JsonElement text) => decimal.Parse(text.GetString()!, CultureInfo.InvariantCulture);
 }

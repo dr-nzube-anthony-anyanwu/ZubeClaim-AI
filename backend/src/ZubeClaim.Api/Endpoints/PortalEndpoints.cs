@@ -16,15 +16,16 @@ public sealed record MyCoverageResponse(Guid EnrollmentId, string Insurer, strin
     DateOnly StartsOn, DateOnly EndsOn, string AnnualLimit, string Used, string Held, IReadOnlyList<MyServiceResponse> Services,
     IReadOnlyList<MyBenefitResponse> Benefits);
 public sealed record MyBenefitResponse(string Name, string? AmountLimit, string? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
-    DateOnly? FreeAgainOn, string? Exclusions);
+    DateOnly? FreeAgainOn, string? Exclusions, BenefitCounting Counting, int? MoneyMonths, bool IsLarger, int? FramesLeft, int? LensesLeft, string? Larger);
 public sealed record MyServiceResponse(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays, string? MemberFixed,
-    ServiceCategory Category, string? Benefit, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization);
-public sealed record MyAuthorizationLineResponse(string Description, int Quantity, int? Units, string? Allowed, string? MemberPays);
+    ServiceCategory Category, string? Benefit, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization,
+    BenefitCounting? Counting, int? MoneyMonths);
+public sealed record MyAuthorizationLineResponse(string Description, int Quantity, int? Units, string? Allowed, string? MemberPays, EyeSide Eye);
 public sealed record MyAuthorizationResponse(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
     string? Note, bool IsUsed, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineResponse> Lines);
 public sealed record MyClaimSummaryResponse(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, string Total, bool ClinicAccepted, bool MayAppeal);
-public sealed record MyClaimLineResponse(string Description, int Quantity, string Amount);
+public sealed record MyClaimLineResponse(string Description, int Quantity, string Amount, EyeSide Eye);
 public sealed record MyDecisionResponse(int Number, ClaimState Outcome, DecisionReason Reason, string? Note, string Submitted,
     string Allowed, string MemberPays, string InsurerPays, DateTimeOffset At);
 public sealed record MyPaymentResponse(bool IsReversal, string Amount, DateTimeOffset At);
@@ -42,20 +43,21 @@ public sealed class PortalEndpoints : IEndpointModule
             TypedResults.Ok((await portal.ListCoverageAsync(actors.Current!, cancel)).Select(c => new MyCoverageResponse(c.EnrollmentId, c.Insurer,
                 c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), Money.Write(c.Held), [.. c.Services.Select(s => new MyServiceResponse(s.Description,
                     s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.Benefit,
-                    s.AmountLimit is { } limit ? Money.Write(limit) : null, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization))],
+                    s.AmountLimit is { } limit ? Money.Write(limit) : null, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization, s.Counting, s.MoneyMonths))],
                 [.. c.Benefits.Select(b => new MyBenefitResponse(b.Name, b.AmountLimit is { } most ? Money.Write(most) : null,
-                    b.AmountLeft is { } left ? Money.Write(left) : null, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions))]))));
+                    b.AmountLeft is { } left ? Money.Write(left) : null, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions,
+                    b.Counting, b.MoneyMonths, b.IsLarger, b.FramesLeft, b.LensesLeft, b.Larger))]))));
         my.MapGet("/cover-checks", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok(await portal.ListChecksAsync(actors.Current!, cancel)));
         my.MapGet("/authorizations", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListAuthorizationsAsync(actors.Current!, cancel)).Select(a => new MyAuthorizationResponse(a.Id, a.Clinic, a.Insurer, a.TreatmentDate, a.State,
                 a.Code, a.ValidUntil, a.Note, a.IsUsed, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
-                    l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null))]))));
+                    l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null, l.Eye))]))));
         my.MapGet("/claims", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, cancel)).Select(Describe)));
         my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             await portal.GetClaimAsync(actors.Current!, id, cancel) is not { } c ? TypedResults.NotFound() : TypedResults.Ok(new MyClaimResponse(Describe(c.Claim),
-                [.. c.Lines.Select(l => new MyClaimLineResponse(l.Description, l.Quantity, Money.Write(l.Amount)))],
+                [.. c.Lines.Select(l => new MyClaimLineResponse(l.Description, l.Quantity, Money.Write(l.Amount), l.Eye))],
                 [.. c.Decisions.Select(d => new MyDecisionResponse(d.Number, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
                     Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.At))],
                 [.. c.Payments.Select(p => new MyPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.At))], c.Steps)));

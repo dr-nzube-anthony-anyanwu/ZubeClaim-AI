@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ClaimState } from "../lib/api-client.ts";
-import { actionsFor, stateText } from "../lib/claim-text.ts";
+import { actionsFor, eyeNote, eyeText, stateText } from "../lib/claim-text.ts";
 
 const states = Object.keys(stateText) as ClaimState[];
 
@@ -35,4 +35,10 @@ test("finished claims and other roles have no actions", () => {
   for (const role of ["Auditor", "SettlementOfficer", "PlatformOperator", ""]) {
     for (const state of states) assert.deepEqual(actionsFor(role, state, true), []);
   }
+});
+
+test("the eye is named in plain words first, and left out where it does not matter", () => {
+  assert.deepEqual(Object.values(eyeText), ["Not stated", "Right eye (OD)", "Left eye (OS)", "Both eyes (OU)", "Not applicable"]);
+  assert.equal(eyeNote("Left"), "Left eye (OS)");
+  assert.equal(eyeNote("NotStated") + eyeNote("NotApplicable"), "");
 });

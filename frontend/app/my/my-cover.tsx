@@ -7,8 +7,8 @@ import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
 import type { MyAuthorization, MyClaimSummary, MyCoverage, MyCoverCheck } from "../../lib/api-client";
 import { authorizationText, authorizationTone, myUseText } from "../../lib/authorization-text";
-import { benefitRule, categoryText, myLeft, shareText } from "../../lib/benefit-text";
-import { memberStateText } from "../../lib/claim-text";
+import { benefitRule, categoryText, isUsedUp, myLeft, shareText } from "../../lib/benefit-text";
+import { eyeNote, memberStateText } from "../../lib/claim-text";
 import { naira } from "../../lib/coverage-text";
 import { claimTone } from "../../lib/status-tone";
 
@@ -41,7 +41,7 @@ function Mine() {
           {requests.items.map((a) => (
             <section className="card" key={a.id}>
               <div className="card-head"><h3>{a.clinic}, {a.treatmentDate}</h3><Pill tone={authorizationTone[a.state]}>{authorizationText[a.state]}</Pill></div>
-              <ul>{a.lines.map((l) => <li key={l.description}>{l.description}{l.allowed === null ? `, ${l.quantity} asked` : l.units === 0 ? ", not approved" : `, ${l.units} of ${l.quantity} approved. You pay ${naira(l.memberPays!)}`}</li>)}</ul>
+              <ul>{a.lines.map((l) => <li key={`${l.description}-${l.eye}`}>{l.description}{eyeNote(l.eye) && `, ${eyeNote(l.eye)}`}{l.allowed === null ? `, ${l.quantity} asked` : l.units === 0 ? ", not approved" : `, ${l.units} of ${l.quantity} approved. You pay ${naira(l.memberPays!)}`}</li>)}</ul>
               {a.note && <p>Your insurer says: {a.note}</p>}
               {a.code && a.state !== "Cancelled" && <p>Code {a.code}</p>}
               <p>{myUseText(a)}</p>
@@ -59,7 +59,7 @@ function Mine() {
             <Table label="What is left of my benefits">
               <thead><tr><th scope="col">Benefit</th><th scope="col">Left today</th><th scope="col">Rule</th></tr></thead>
               <tbody>{c.benefits.map((b) => (
-                <tr key={b.name}><td>{b.name}</td><td>{b.unitsLeft === 0 ? <><Pill tone="warning">{myLeft(b)}</Pill>{b.freeAgainOn && <p className="small-note">Free again from {b.freeAgainOn}</p>}</> : myLeft(b)}</td><td>{benefitRule(b)}</td></tr>))}</tbody>
+                <tr key={b.name}><td>{b.name}{b.larger && <p className="small-note">Also counts in {b.larger}</p>}{b.isLarger && <p className="small-note">A larger limit over other benefits</p>}</td><td>{isUsedUp(b) ? <><Pill tone="warning">{myLeft(b)}</Pill>{b.freeAgainOn && <p className="small-note">Free again from {b.freeAgainOn}</p>}</> : myLeft(b)}</td><td>{benefitRule(b)}</td></tr>))}</tbody>
             </Table>
           )}
           <Table label="Services in my plan">

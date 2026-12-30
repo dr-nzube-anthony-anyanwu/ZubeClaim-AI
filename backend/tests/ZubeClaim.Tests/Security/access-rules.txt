@@ -36,6 +36,7 @@ GET /api/v1/notices InsurerOrProviderStaff
 GET /api/v1/organizations Staff
 GET /api/v1/organizations/{id:guid} Staff
 GET /api/v1/organizations/{id:guid}/staff OrganizationAdministrator+Staff
+GET /api/v1/plan-versions/{id:guid}/restarts InsurerAdministrator
 GET /api/v1/plans InsurerStaff
 GET /api/v1/platform PlatformOperator
 GET /api/v1/platform/access-requests PlatformOperator

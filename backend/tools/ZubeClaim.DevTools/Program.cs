@@ -115,6 +115,7 @@ async Task SeedAsync(string outbox)
     await SeedCoverageAsync(now);
     await SeedEyeCareAsync(now);
     await SeedAuthorizationAsync(now);
+    await DemoGlasses.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
@@ -129,7 +130,7 @@ async Task SeedAsync(string outbox)
     // The enrolled member can sign in too, and sees only their own cover and claims.
     const string memberEmail = "member@people.example";
     var enrolled = await database.InsuredMembers.OrderBy(m => m.MemberNumber)
-        .FirstAsync(m => database.Enrollments.Any(e => e.MemberId == m.Id) && database.Organizations.Any(o => o.Id == m.InsurerId && o.DisplayName == "ZC-Fictional Health Plan"));
+        .FirstAsync(m => m.MemberNumber.StartsWith("SYN-MEM-") && database.Enrollments.Any(e => e.MemberId == m.Id) && database.Organizations.Any(o => o.Id == m.InsurerId && o.DisplayName == "ZC-Fictional Health Plan"));
     if (enrolled.UserId is null)
     {
         var (token, hash) = InvitationTokens.Create();

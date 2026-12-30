@@ -16,5 +16,7 @@ Mobile and desktop widths 360/768/1440, accessible names, contrast, keyboard flo
 - **Files:** `site.css` for public pages, `workspace.css` for signed-in pages. The security policy refuses inline styles, so depth and movement come from CSS classes only.
 - **Shared parts** in `frontend/components`: `Brand`, `Icon`, `Pill`, `Tabs`, `Table`, `Form`, `Notices`, `confirmFirst`, `AppFrame`, `SiteFrame`, `AuthFrame`.
 - **Honest wording:** what is not built must be called "planned". Since EC-01c the website shows nothing that is not built. Examples are called examples. No invented customers, numbers, reviews or certificates. Clinics have no list of patients (ADR-019).
+- **Eyes** are named in plain words first: Right eye (OD), Left eye (OS), Both eyes (OU), Not applicable. Never ask for prescription values.
+- **Say a limit once:** what is left of a benefit stands once per page, not beside every service.
 - **Pictures:** the clinic photo and the eye mark were generated for this project; the people do not exist. The photo is cropped so that no real place can be recognized. The originals are not in Git.
 - **Checked widths:** 360, 390, 768, 1280 and 1440. To take pictures of every page, set `ZUBECLAIM_PICTURES` to a folder when running `scripts/test-browser.sh`.

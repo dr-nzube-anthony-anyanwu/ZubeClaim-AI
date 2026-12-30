@@ -1,13 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { Field, Form } from "../../components/form";
 import { Pill } from "../../components/pill";
 import { confirmFirst } from "../../components/confirm";
 import { Tabs } from "../../components/tabs";
 import { Table } from "../../components/table";
 import { State, useList } from "../../components/list";
-import { send, type Contract, type Enrollment, type InsuredMember, type Partner, type Plan, type PlanVersion } from "../../lib/api-client";
-import { benefitRule, categoryText, shareText } from "../../lib/benefit-text";
+import { get, send, type Contract, type Enrollment, type InsuredMember, type Partner, type Plan, type PlanVersion } from "../../lib/api-client";
+import { benefitRule, categoryText, partText, shareText } from "../../lib/benefit-text";
 import { naira } from "../../lib/coverage-text";
 
 export function InsurerCoverage({ canChange }: { canChange: boolean }) {
@@ -60,6 +61,8 @@ function RemoveButton({ name, path, onChange }: { name: string; path: string; on
 function Version({ version, others, canChange, onChange }: { version: PlanVersion; others: OtherVersion[]; canChange: boolean; onChange: () => void }) {
   const draft = version.status === "Draft" && canChange;
   const path = `/plan-versions/${version.id}`;
+  const larger = version.benefits.filter((b) => b.isLarger);
+  const [forgets, setForgets] = useState<string[]>([]);
   return (
     <div className="version">
       <p><strong>Version {version.number}</strong>, {version.startsOn} to {version.endsOn}, yearly limit {naira(version.annualLimit)}{" "}
@@ -68,7 +71,9 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
         <Table label={`Benefits of version ${version.number}`}>
           <thead><tr><th scope="col">Benefit</th><th scope="col">Limit</th><th scope="col">Not included</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.benefits.map((b) => (
-            <tr key={b.id}><td>{b.name}<p className="small-note">{b.code}</p></td><td>{benefitRule(b)}</td><td>{b.exclusions ?? "Nothing noted"}</td>
+            <tr key={b.id}><td>{b.name}<p className="small-note">{b.code}{b.isLarger && ". Larger limit"}</p></td>
+              <td>{benefitRule(b)}{b.largerId && <p className="small-note">Also counts in {version.benefits.find((x) => x.id === b.largerId)?.name}</p>}
+                {b.countsFrom && <p className="small-note">Counts care from {b.countsFrom}</p>}{b.continues.length > 0 && <p className="small-note">Continues {b.continues.join(", ")}</p>}</td><td>{b.exclusions ?? "Nothing noted"}</td>
               {draft && <td><RemoveButton name={b.name} path={`${path}/benefits/${b.id}`} onChange={onChange} /></td>}</tr>))}</tbody>
         </Table>
       )}
@@ -77,7 +82,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
           <thead><tr><th scope="col">Service</th><th scope="col">Price</th><th scope="col">Member pays</th><th scope="col">Benefit</th><th scope="col">Wait</th>{draft && <th scope="col">Change</th>}</tr></thead>
           <tbody>{version.services.map((s) => (
             <tr key={s.id}>
-              <td>{s.code}, {s.description}<p className="small-note">{categoryText[s.category]}{s.needsAuthorization && ". Needs authorization before treatment"}</p></td><td className="amount">{naira(s.price)}</td>
+              <td>{s.code}, {s.description}<p className="small-note">{categoryText[s.category]}{s.needsAuthorization && ". Needs authorization before treatment"}{s.part !== "None" && `. ${partText[s.part]}`}{s.asksEye && ". Asks which eye"}</p></td><td className="amount">{naira(s.price)}</td>
               <td>{s.isCovered ? shareText(s.memberPercent, s.memberFixed) : "Not covered"}</td>
               <td>{version.benefits.find((b) => b.id === s.benefitId)?.name ?? "None"}</td><td>{s.waitingDays} days</td>
               {draft && <td><RemoveButton name={s.code} path={`${path}/services/${s.id}`} onChange={onChange} /></td>}
@@ -99,6 +104,8 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               await send("POST", `${path}/benefits`, {
                 code: v.code, name: v.name, amountLimit: v.amountLimit || null, times: v.times ? Number(v.times) : null,
                 everyMonths: v.everyMonths ? Number(v.everyMonths) : null, exclusions: v.exclusions || null,
+                counting: v.counting, moneyMonths: v.moneyMonths ? Number(v.moneyMonths) : null, largerId: v.largerId || null,
+                isLarger: v.isLarger !== "no", continuesEarlierUse: v.isLarger === "continues", continues: v.continues.split(/[\s,]+/).filter(Boolean),
               });
               onChange();
               return "Benefit added.";
@@ -107,8 +114,14 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               <Field label="Benefit code" name="code" maxLength={30} hint="Such as FRAMES. Keep the same code when you renew the plan: earlier uses are counted by it." />
               <Field label="Name" name="name" minLength={2} maxLength={80} />
               <Field label="Most the insurer pays in this plan period, in naira (optional)" name="amountLimit" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="For example 50000.00" />
-              <Field label="How many pieces (optional)" name="times" type="number" required={false} min={1} max={100} />
+              <Field label="How many (optional)" name="times" type="number" required={false} min={1} max={100} />
               <Field label="In how many months (optional)" name="everyMonths" type="number" required={false} min={1} max={60} hint="Fill in both, or neither." />
+              <label className="field"><span>What is counted?</span><select name="counting"><option value="Pieces">Pieces</option><option value="Pairs">Pairs of glasses: one frame and two lenses each</option></select></label>
+              <Field label="Money starts again after how many months (optional)" name="moneyMonths" type="number" required={false} min={1} max={60} hint="Empty: with each new plan period. For example 24, if 100000 naira must last two years." />
+              {larger.length > 0 && <label className="field"><span>Also counts in a larger limit</span><select name="largerId"><option value="">No</option>{larger.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
+              <label className="field"><span>Is this a larger limit over other benefits?</span><select name="isLarger"><option value="no">No</option><option value="new">Yes, new: care before this plan period does not count</option><option value="continues">Yes, and it continues: earlier care counts too</option></select>
+                <small>A larger limit counts money only. Add it first, then the benefits below it.</small></label>
+              <Field label="Codes of earlier benefits it continues (optional)" name="continues" required={false} maxLength={600} hint="Only if you gave it a new code, such as SPECTACLES. Their use then still counts." />
               <Field label="What is not included (optional)" name="exclusions" required={false} maxLength={200} hint="Clinics and members see this." />
             </Form>
           </details>
@@ -118,6 +131,7 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
                 code: v.code, description: v.description, isCovered: v.isCovered === "yes", price: v.price,
                 memberPercent: v.memberFixed ? 0 : Number(v.memberPercent), waitingDays: Number(v.waitingDays),
                 memberFixed: v.memberFixed || null, category: v.category, benefitId: v.benefitId || null, needsAuthorization: v.needsAuthorization === "yes",
+                part: v.part, asksEye: v.asksEye === "yes",
               });
               onChange();
               return "Service added.";
@@ -129,17 +143,27 @@ function Version({ version, others, canChange, onChange }: { version: PlanVersio
               <Field label="Price in naira" name="price" inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="The most the plan accepts for one piece, for example 15000.00" />
               <Field label="Member pays, in percent" name="memberPercent" type="number" min={0} max={100} step="0.01" defaultValue="10" />
               <Field label="Or a fixed amount in naira (optional)" name="memberFixed" required={false} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="Paid once per service line. If you fill this in, the percentage is not used." />
-              <label className="field"><span>Benefit</span><select name="benefitId"><option value="">None, only the yearly limit</option>{version.benefits.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+              <label className="field"><span>Benefit</span><select name="benefitId"><option value="">None, only the yearly limit</option>{version.benefits.filter((b) => !b.isLarger).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
               <label className="field"><span>Must a clinic ask before treatment?</span><select name="needsAuthorization"><option value="no">No</option><option value="yes">Yes, it needs an authorization</option></select></label>
+              <label className="field"><span>Part of a pair of glasses</span><select name="part">{Object.entries(partText).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+              <label className="field"><span>Must a clinic say which eye?</span><select name="asksEye"><option value="no">No</option><option value="yes">Yes</option></select></label>
               <Field label="Waiting period in days" name="waitingDays" type="number" min={0} max={730} defaultValue="0" />
             </Form>
           </details>
-          <Form button="Publish" onSend={async () => {
+          <Form button="Publish" onSend={async ({ acceptRestarts }) => {
+            const restarts = await get<string[]>(`${path}/restarts`);
+            setForgets(restarts);
+            if (restarts.length > 0 && acceptRestarts !== "yes") throw new Error("Not published. This version would forget earlier use. Read the list first.");
             if (!await confirmFirst("Publish this version? It can never be changed afterwards.", "Yes, publish")) return;
-            await send("POST", `${path}/publish`);
+            await send("POST", `${path}/publish`, { acceptRestarts: acceptRestarts === "yes" });
             onChange();
           }}>
             <p>Publishing makes this version final.</p>
+            {forgets.length > 0 && (
+              <div className="answer unsure"><h4>Limits that would start again</h4>
+                <ul>{forgets.map((f) => <li key={f}>{f}</li>)}</ul>
+                <p>Members could then use a benefit twice. Usually you want to remove the benefit and add it again with the codes it continues.</p>
+                <label className="field"><span>What do you want?</span><select name="acceptRestarts"><option value="no">Do not publish, I will correct it</option><option value="yes">Start these limits again on purpose</option></select></label></div>)}
           </Form>
         </>
       )}

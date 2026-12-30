@@ -31,8 +31,9 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                 [.. versions.Where(v => v.PlanId == plan.Id).Select(v => new PlanVersionView(
                     v.Id, v.Number, v.Status, v.StartsOn, v.EndsOn, v.AnnualLimit,
                     [.. services[v.Id].Select(s => new PlanServiceView(
-                        s.Id, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays, s.MemberFixed, s.Category, s.BenefitId, s.NeedsAuthorization))],
-                    [.. benefits[v.Id].Select(b => new PlanBenefitView(b.Id, b.Code, b.Name, b.AmountLimit, b.Times, b.EveryMonths, b.Exclusions))]))]))];
+                        s.Id, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent, s.WaitingDays, s.MemberFixed, s.Category, s.BenefitId, s.NeedsAuthorization, s.Part, s.AsksEye))],
+                    [.. benefits[v.Id].Select(b => new PlanBenefitView(b.Id, b.Code, b.Name, b.AmountLimit, b.Times, b.EveryMonths, b.Exclusions,
+                        b.Counting, b.MoneyMonths, b.LargerId, b.IsLarger, b.CountsFrom, b.Continues))]))]))];
         }, cancellationToken);
 
     public Task<Guid> CreatePlanAsync(Actor actor, string name, CancellationToken cancellationToken) =>
@@ -74,7 +75,7 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                     ?? throw new DomainRuleException("This benefit does not belong to this plan version.")
                 : null;
             var added = PlanService.Create(version, service.Code, service.Description, service.IsCovered, service.Price, service.MemberPercent,
-                service.WaitingDays, clock.GetUtcNow(), service.MemberFixed, service.Category, benefit, service.NeedsAuthorization);
+                service.WaitingDays, clock.GetUtcNow(), service.MemberFixed, service.Category, benefit, service.NeedsAuthorization, service.Part, service.AsksEye);
             database.PlanServices.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             return added.Id;
@@ -104,7 +105,26 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                 return (Guid?)null;
             }
 
-            var added = PlanBenefit.Create(version, benefit.Code, benefit.Name, benefit.AmountLimit, benefit.Times, benefit.EveryMonths, benefit.Exclusions, clock.GetUtcNow());
+            var larger = benefit.LargerId is { } wanted
+                ? await database.PlanBenefits.AsNoTracking().SingleOrDefaultAsync(b => b.Id == wanted && b.PlanVersionId == versionId, cancellationToken)
+                    ?? throw new DomainRuleException("This larger limit does not belong to this plan version.")
+                : null;
+            // Continuing is a claim about the past, so the past must show it.
+            var earlier = await EarlierAsync(database, version, cancellationToken);
+            foreach (var code in benefit.Continues.Concat(benefit.ContinuesEarlierUse ? [benefit.Code] : []))
+            {
+                var clean = ServiceCode.Require(code);
+                if (!earlier.Benefits.Any(b => b.Counts(clean)))
+                {
+                    throw new DomainRuleException($"The last published version has no benefit with the code {clean}, so there is nothing to continue.");
+                }
+            }
+
+            // A continued benefit brings along what it continued itself.
+            var before = benefit.Continues.Select(ServiceCode.Require).Append(ServiceCode.Require(benefit.Code)).ToList();
+            var added = PlanBenefit.Create(version, benefit.Code, benefit.Name, benefit.AmountLimit, benefit.Times, benefit.EveryMonths, benefit.Exclusions, clock.GetUtcNow(),
+                new BenefitRules(benefit.Counting, benefit.MoneyMonths, larger, benefit.IsLarger, benefit.ContinuesEarlierUse,
+                    [.. benefit.Continues, .. earlier.Benefits.Where(b => before.Contains(b.Code)).SelectMany(b => b.Continues)]));
             database.PlanBenefits.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             return added.Id;
@@ -120,6 +140,11 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
             }
 
             version.RequireDraft();
+            if (await database.PlanBenefits.AnyAsync(b => b.LargerId == benefitId, cancellationToken))
+            {
+                throw new DomainRuleException("Remove the benefits below this larger limit first.");
+            }
+
             if (await database.PlanServices.AnyAsync(s => s.BenefitId == benefitId, cancellationToken))
             {
                 throw new DomainRuleException("Remove the services of this benefit first.");
@@ -147,18 +172,49 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
             }
 
             var now = clock.GetUtcNow();
-            var benefits = (await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == fromVersionId).ToListAsync(cancellationToken))
-                .ToDictionary(b => b.Id, b => PlanBenefit.Create(version, b.Code, b.Name, b.AmountLimit, b.Times, b.EveryMonths, b.Exclusions, now));
+            var from = await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == fromVersionId).ToListAsync(cancellationToken);
+            var benefits = new Dictionary<Guid, PlanBenefit>();
+            foreach (var old in from.OrderByDescending(b => b.IsLarger)) // a larger limit first, so the others can stand below it
+            {
+                benefits.Add(old.Id, old.CopyTo(version, old.LargerId is { } above ? benefits[above] : null, now));
+            }
+
             var services = await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == fromVersionId).ToListAsync(cancellationToken);
-            database.PlanBenefits.AddRange(benefits.Values);
+            database.PlanBenefits.AddRange(benefits.Values.Where(b => b.IsLarger));
+            await database.SaveChangesAsync(cancellationToken);
+            database.PlanBenefits.AddRange(benefits.Values.Where(b => !b.IsLarger));
             await database.SaveChangesAsync(cancellationToken);
             database.PlanServices.AddRange(services.Select(s => PlanService.Create(version, s.Code, s.Description, s.IsCovered, s.Price, s.MemberPercent,
-                s.WaitingDays, now, s.MemberFixed, s.Category, s.BenefitId is { } old ? benefits[old] : null, s.NeedsAuthorization)));
+                s.WaitingDays, now, s.MemberFixed, s.Category, s.BenefitId is { } old ? benefits[old] : null, s.NeedsAuthorization, s.Part, s.AsksEye)));
             await database.SaveChangesAsync(cancellationToken);
             return true;
         }, done => done ? versionId : null, cancellationToken);
 
-    public Task<bool> PublishAsync(Actor actor, Guid versionId, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<string>?> ListForgottenAsync(Actor actor, Guid versionId, CancellationToken cancellationToken) =>
+        ReadAsync(actor, async (database, insurer) => await FindVersionAsync(database, insurer, versionId, cancellationToken) is { } version
+            ? await ForgottenAsync(database, version, cancellationToken)
+            : null, cancellationToken);
+
+    private static async Task<IReadOnlyList<string>> ForgottenAsync(ZubeClaimDbContext database, PlanVersion version, CancellationToken cancellationToken)
+    {
+        var (benefits, services) = await EarlierAsync(database, version, cancellationToken);
+        return RenewalCheck.Forgotten(benefits, services,
+            await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == version.Id).ToListAsync(cancellationToken),
+            await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == version.Id).ToListAsync(cancellationToken));
+    }
+
+    /// <summary>The published version of the same plan that ended last before this one begins.</summary>
+    private static async Task<(IReadOnlyList<PlanBenefit> Benefits, IReadOnlyList<PlanService> Services)> EarlierAsync(
+        ZubeClaimDbContext database, PlanVersion version, CancellationToken cancellationToken)
+    {
+        var last = await database.PlanVersions.AsNoTracking().Where(v => v.PlanId == version.PlanId && v.Status == PlanVersionStatus.Published && v.StartsOn < version.StartsOn)
+            .OrderByDescending(v => v.StartsOn).Select(v => (Guid?)v.Id).FirstOrDefaultAsync(cancellationToken);
+        return last is null ? ([], []) : (
+            await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == last).ToListAsync(cancellationToken),
+            await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == last).ToListAsync(cancellationToken));
+    }
+
+    public Task<bool> PublishAsync(Actor actor, Guid versionId, bool acceptRestarts, CancellationToken cancellationToken) =>
         WriteAsync(actor, "plan.version_published", async (database, insurer) =>
         {
             if (await FindVersionAsync(database, insurer, versionId, cancellationToken) is not { } version)
@@ -166,8 +222,19 @@ public sealed class CoverageService(ActorTransaction transactions, AuditTrail au
                 return false;
             }
 
+            var forgotten = await ForgottenAsync(database, version, cancellationToken);
+            if (forgotten.Count > 0)
+            {
+                if (!acceptRestarts)
+                {
+                    throw new DomainRuleException("Some limits would start again: " + string.Join(" ", forgotten) + " Continue the earlier benefits, or accept this on purpose.");
+                }
+
+                audit.Add("plan.restart_accepted", actor.UserId, insurer, versionId);
+            }
+
             var empty = await database.PlanBenefits.CountAsync(b => b.PlanVersionId == versionId
-                && !database.PlanServices.Any(s => s.BenefitId == b.Id), cancellationToken);
+                && !database.PlanServices.Any(s => s.BenefitId == b.Id) && !database.PlanBenefits.Any(below => below.LargerId == b.Id), cancellationToken);
             version.Publish(await database.PlanServices.CountAsync(s => s.PlanVersionId == versionId, cancellationToken), clock.GetUtcNow(), empty);
             await database.SaveChangesAsync(cancellationToken);
             return true;

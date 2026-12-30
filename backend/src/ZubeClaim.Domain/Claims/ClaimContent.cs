@@ -43,6 +43,39 @@ public sealed class ClaimRevision
     }
 }
 
+/// <summary>Which eye a service was for. A label only: it never raises a limit, and no measurement is stored.</summary>
+public enum EyeSide
+{
+    NotStated,
+
+    /// <summary>OD.</summary>
+    Right,
+
+    /// <summary>OS.</summary>
+    Left,
+
+    /// <summary>OU.</summary>
+    Both,
+    NotApplicable,
+}
+
+public static class Eyes
+{
+    public static bool IsNamed(this EyeSide eye) => eye is EyeSide.Right or EyeSide.Left or EyeSide.Both;
+
+    /// <summary>Only right and left certainly do not overlap.</summary>
+    public static bool Overlaps(this EyeSide one, EyeSide other) => (one, other) is not ((EyeSide.Right, EyeSide.Left) or (EyeSide.Left, EyeSide.Right));
+
+    /// <summary>The same service for the same eye belongs on one line, with more pieces.</summary>
+    public static void RequireOneLineEach(IEnumerable<IPricedLine> lines)
+    {
+        if (lines.Where(l => l.Eye.IsNamed()).GroupBy(l => (l.ServiceCode, l.Eye)).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        {
+            throw new DomainRuleException($"{twice.Key.ServiceCode} is there twice for the same eye. Use one line and a higher quantity.");
+        }
+    }
+}
+
 /// <summary>A service with pieces and a price, on a claim or on a request for authorization.</summary>
 public interface IPricedLine
 {
@@ -51,6 +84,7 @@ public interface IPricedLine
     int Quantity { get; }
     decimal UnitPrice { get; }
     decimal Amount { get; }
+    EyeSide Eye { get; }
 }
 
 public sealed class ClaimLine : IPricedLine
@@ -69,9 +103,10 @@ public sealed class ClaimLine : IPricedLine
 
     /// <summary>Always worked out here, never accepted from the browser.</summary>
     public decimal Amount { get; private set; }
+    public EyeSide Eye { get; private set; }
 
     public static ClaimLine Create(Guid revisionId, int position, string serviceCode, string description,
-        int quantity, decimal unitPrice, DateTimeOffset now)
+        int quantity, decimal unitPrice, DateTimeOffset now, EyeSide eye = EyeSide.NotStated)
     {
         if (quantity is < 1 or > 1000)
         {
@@ -89,11 +124,12 @@ public sealed class ClaimLine : IPricedLine
             Quantity = quantity,
             UnitPrice = price,
             Amount = Naira.Require(price * quantity, "amount"),
+            Eye = eye,
         };
     }
 
     public ClaimLine CopyTo(Guid revisionId, DateTimeOffset now) =>
-        Create(revisionId, Position, ServiceCode, Description, Quantity, UnitPrice, now);
+        Create(revisionId, Position, ServiceCode, Description, Quantity, UnitPrice, now, Eye);
 }
 
 /// <summary>Longer text written by a person. Line breaks are allowed, other control characters are not.</summary>

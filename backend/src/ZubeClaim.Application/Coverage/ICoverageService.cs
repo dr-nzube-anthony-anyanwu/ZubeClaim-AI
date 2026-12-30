@@ -9,12 +9,14 @@ public sealed record PlanVersionView(
     IReadOnlyList<PlanServiceView> Services, IReadOnlyList<PlanBenefitView> Benefits);
 public sealed record PlanServiceView(
     Guid Id, string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
-    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization, GlassesPart Part, bool AsksEye);
 public sealed record NewPlanService(
     string Code, string Description, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
-    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
-public sealed record PlanBenefitView(Guid Id, string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
-public sealed record NewPlanBenefit(string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
+    decimal? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization, GlassesPart Part, bool AsksEye);
+public sealed record PlanBenefitView(Guid Id, string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions,
+    BenefitCounting Counting, int? MoneyMonths, Guid? LargerId, bool IsLarger, DateOnly? CountsFrom, IReadOnlyList<string> Continues);
+public sealed record NewPlanBenefit(string Code, string Name, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions,
+    BenefitCounting Counting, int? MoneyMonths, Guid? LargerId, bool IsLarger, bool ContinuesEarlierUse, IReadOnlyList<string> Continues);
 public sealed record PartnerView(Guid Id, string Name);
 public sealed record ContractView(Guid Id, Guid PartnerId, string PartnerName, DateOnly StartsOn, DateOnly? EndsOn);
 public sealed record EnrollmentView(Guid Id, Guid MemberId, string PlanName, int VersionNumber, DateOnly StartsOn, DateOnly EndsOn);
@@ -32,7 +34,11 @@ public interface ICoverageService
 
     /// <summary>Fills an empty draft with the benefits and services of another version of the same insurer.</summary>
     Task<bool> CopyVersionAsync(Actor actor, Guid versionId, Guid fromVersionId, CancellationToken cancellationToken);
-    Task<bool> PublishAsync(Actor actor, Guid versionId, CancellationToken cancellationToken);
+    /// <summary>Earlier use that this draft would forget, compared with the last published version of the same plan. Null when the draft is not found.</summary>
+    Task<IReadOnlyList<string>?> ListForgottenAsync(Actor actor, Guid versionId, CancellationToken cancellationToken);
+
+    /// <summary>Refuses when earlier use would be forgotten, unless the administrator accepts that on purpose.</summary>
+    Task<bool> PublishAsync(Actor actor, Guid versionId, bool acceptRestarts, CancellationToken cancellationToken);
     Task<IReadOnlyList<PartnerView>> ListProvidersAsync(Actor actor, CancellationToken cancellationToken);
     Task<IReadOnlyList<ContractView>> ListContractsAsync(Actor actor, CancellationToken cancellationToken);
     Task<Guid?> CreateContractAsync(Actor actor, Guid providerId, DateOnly startsOn, DateOnly? endsOn, CancellationToken cancellationToken);
@@ -69,7 +75,8 @@ public sealed record EligibilityResult(EligibilityStatus Status, EligibilityAnsw
 
 /// <summary>One service of one confirmed person's plan. Never when or where a benefit was used (ADR-034).</summary>
 public sealed record OverviewService(string Code, string Description, ServiceCategory Category, CoverageDecision Decision,
-    decimal PriceLimit, decimal MemberPercent, decimal? MemberFixed, BenefitRoom? Benefit, string? Exclusions, bool NeedsAuthorization);
+    decimal PriceLimit, decimal MemberPercent, decimal? MemberFixed, BenefitRoom? Benefit, string? Exclusions, bool NeedsAuthorization,
+    GlassesPart Part, bool AsksEye);
 public sealed record OverviewAnswer(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
     decimal? YearlyLimit, decimal? YearlyLeft, DateTimeOffset ValidUntil, IReadOnlyList<OverviewService> Services);
 public sealed record OverviewResult(EligibilityStatus Status, OverviewAnswer? Answer = null);

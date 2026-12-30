@@ -1,11 +1,12 @@
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain.Authorizations;
+using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 
 namespace ZubeClaim.Application.Authorizations;
 
-public sealed record AuthorizableService(string Code, string Description, decimal Price);
-public sealed record RequestedService(string ServiceCode, int Quantity, decimal UnitPrice);
+public sealed record AuthorizableService(string Code, string Description, decimal Price, bool AsksEye);
+public sealed record RequestedService(string ServiceCode, int Quantity, decimal UnitPrice, EyeSide Eye = EyeSide.NotStated);
 public sealed record NewAuthorization(Guid EligibilityCheckId, string Reason, string? LateReason, IReadOnlyList<RequestedService> Services);
 
 public sealed record AuthorizationSummary(Guid Id, string Partner, string MemberNumber, DateOnly TreatmentDate, AuthorizationState State, bool IsLate,
@@ -13,14 +14,17 @@ public sealed record AuthorizationSummary(Guid Id, string Partner, string Member
 
 /// <summary>Most, Suggested, Finding and Benefit are for the insurer only. Units and amounts exist once there is a decision.</summary>
 public sealed record AuthorizationLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
-    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit);
+    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit, EyeSide Eye, GlassesPart? Part);
 public sealed record AuthorizedLineView(Guid LineId, int Units, decimal Allowed, decimal MemberPays, decimal InsurerPays);
 public sealed record AuthorizationDecisionView(int Round, AuthorizationState Outcome, string? Note, decimal InsurerPays, DateTimeOffset DecidedAt,
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe, IReadOnlyList<AuthorizedLineView> Lines);
 public sealed record AuthorizationEventView(AuthorizationState State, string? Note, bool ByUs, DateTimeOffset At);
 public sealed record AuthorizationView(AuthorizationSummary Summary, string PlanName, int Version, string Reason, string? LateReason, DateOnly? ValidFrom,
     Guid? ClaimId, decimal? LimitLeft, IReadOnlyList<AuthorizationLineView> Lines, IReadOnlyList<AuthorizationDecisionView> Decisions,
-    IReadOnlyList<AuthorizationEventView> History);
+    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps);
+
+/// <summary>For the reviewer: something that may be asked for twice. It says nothing about why.</summary>
+public sealed record AuthorizationOverlap(string ServiceCode, Guid? OtherRequest, DateOnly? OtherTreatment);
 
 /// <summary>
 /// Asking before treatment. Null or false means "not found", which is also the answer for a request that belongs to someone else.

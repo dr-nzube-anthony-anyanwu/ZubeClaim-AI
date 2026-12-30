@@ -8,7 +8,7 @@ namespace ZubeClaim.Application.Claims;
 public sealed record ClaimSummary(
     Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, decimal Total, bool IsMine, DateTimeOffset CreatedAt);
 public sealed record ClaimLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
-    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit);
+    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit, EyeSide Eye, GlassesPart? Part);
 public sealed record ClaimRevisionView(int Number, string? Note, decimal Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineView> Lines);
 public sealed record ClaimDocumentView(Guid Id, int Revision, string FileName, int Size, ScanStatus Scan, bool CanRemove);
 public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionReason Reason, string? Note,
@@ -23,7 +23,7 @@ public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, str
     decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
     IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments,
     ClaimAuthorizationView Authorization);
-public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice);
+public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice, EyeSide Eye = EyeSide.NotStated);
 /// <summary>About a claim or about an authorization, never both.</summary>
 public sealed record NoticeView(Guid Id, Guid? ClaimId, ClaimState? State, Guid? AuthorizationId, AuthorizationState? AuthorizationState, DateTimeOffset CreatedAt, bool IsRead);
 public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);

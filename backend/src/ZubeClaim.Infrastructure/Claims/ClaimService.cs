@@ -8,6 +8,7 @@ using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Infrastructure.Coverage;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Claims;
@@ -20,7 +21,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
     TimeProvider clock) : IClaimService
 {
     private sealed record Label(Guid ClaimId, string Partner, string MemberNumber, string PlanName);
-    private sealed record AuthorizedRow(string Code, Guid? LineId, int? Units, decimal? UnitCap, decimal? Allowed);
+    private sealed record AuthorizedRow(string Code, string Eye, Guid? LineId, int? Units, decimal? UnitCap, decimal? Allowed);
     private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
 
     // ---------------------------------------------------------------- reading
@@ -69,14 +70,14 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 .OrderBy(e => e.ClaimVersion).ToListAsync(cancellationToken);
             var authorization = await database.Authorizations.AsNoTracking().SingleOrDefaultAsync(a => a.Id == claim.AuthorizationId, cancellationToken);
             var current = revisions.LastOrDefault(r => ours || r.SubmittedAt is not null)?.Id;
-            var missing = (await AuthorizedAsync(database, claimId, cancellationToken)).Where(a => a.LineId is null).Select(a => a.Code)
-                .Intersect(lines.Where(l => l.RevisionId == current).Select(l => l.ServiceCode)).Order(StringComparer.Ordinal).ToList();
+            var missing = (await AuthorizedAsync(database, claimId, cancellationToken)).Where(a => a.LineId is null)
+                .IntersectBy(lines.Where(l => l.RevisionId == current).Select(l => (l.ServiceCode, l.Eye.ToString())), a => (a.Code, a.Eye)).Select(a => a.Code).Distinct().Order(StringComparer.Ordinal).ToList();
             return new ClaimView(claim.Id, label.Partner, label.MemberNumber, label.PlanName, claim.ServiceDate, Shown(claim.State, ours), claim.Version,
                 claim.AssignedTo == actor.UserId, ours ? null : await LimitLeftAsync(database, claim, cancellationToken),
                 [.. revisions.Select(r => new ClaimRevisionView(r.Number, r.Note, r.Total, r.SubmittedAt,
                     [.. lines.Where(l => l.RevisionId == r.Id).Select(l => new ClaimLineView(l.Id, l.ServiceCode, l.Description,
                         l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding, allowances.GetValueOrDefault(l.Id)?.Most,
-                        allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit))]))],
+                        allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit, l.Eye, allowances.GetValueOrDefault(l.Id)?.Part))]))],
                 [.. documents.Select(d => new ClaimDocumentView(d.Id, revisions.Single(r => r.Id == d.RevisionId).Number, d.FileName, d.Size, d.Scan,
                     ours && revisions.Single(r => r.Id == d.RevisionId).SubmittedAt is null))],
                 [.. decisions.Select(d => new ClaimDecisionView(d.Round, d.Outcome, d.Reason, d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.DecidedAt,
@@ -141,7 +142,8 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             var revision = await OpenRevisionAsync(database, claim, cancellationToken);
             database.ClaimLines.RemoveRange(await database.ClaimLines.Where(l => l.RevisionId == revision.Id).ToListAsync(cancellationToken));
             var added = lines.Select((l, i) => ClaimLine.Create(
-                revision.Id, i + 1, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, now)).ToList();
+                revision.Id, i + 1, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, now, l.Eye)).ToList();
+            Eyes.RequireOneLineEach(added);
             database.ClaimLines.AddRange(added);
             revision.SetContent(note, added);
             claim.Touch();
@@ -198,6 +200,12 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             if (documents.Any(d => d.Scan is not ScanStatus.Clean))
             {
                 throw new DomainRuleException("Every document must pass the virus scan first. Scan or remove the others.");
+            }
+
+            var unnamed = await database.Database.SqlQuery<string>($"SELECT code AS \"Value\" FROM app.claim_eyes_missing({claimId})").ToListAsync(cancellationToken);
+            if (unnamed.Count > 0)
+            {
+                throw new DomainRuleException($"Say which eye: {string.Join(", ", unnamed.Order(StringComparer.Ordinal))}. The plan asks for it.");
             }
 
             open.Submit(await database.ClaimLines.CountAsync(l => l.RevisionId == open.Id, cancellationToken), actor.UserId, clock.GetUtcNow());
@@ -583,23 +591,23 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         var services = await database.PlanServices.AsNoTracking().Where(s => s.PlanVersionId == version.Id)
             .ToDictionaryAsync(s => s.Code, cancellationToken);
         var names = await database.PlanBenefits.AsNoTracking().Where(b => b.PlanVersionId == version.Id).ToDictionaryAsync(b => b.Id, b => b.Name, cancellationToken);
-        var rooms = names.Count == 0 ? [] : (await database.Database.SqlQuery<Room>(
-                $"SELECT benefit_id AS \"BenefitId\", units_left AS \"UnitsLeft\", amount_left AS \"AmountLeft\" FROM app.claim_benefits({claim.Id})").ToListAsync(cancellationToken))
-            .ToDictionary(r => r.BenefitId, r => new BenefitRoom(r.BenefitId, names[r.BenefitId], r.UnitsLeft, r.AmountLeft));
+        var rooms = names.Count == 0 ? [] : (await database.Database.SqlQuery<RoomRow>(
+                $"SELECT benefit_id AS \"BenefitId\", units_left AS \"UnitsLeft\", amount_left AS \"AmountLeft\", frames_left AS \"FramesLeft\", lenses_left AS \"LensesLeft\", larger_id AS \"LargerId\", larger AS \"Larger\", larger_left AS \"LargerLeft\" FROM app.claim_benefits({claim.Id})").ToListAsync(cancellationToken))
+            .ToDictionary(r => r.BenefitId, r => r.ToRoom(names[r.BenefitId]));
         // A service without its authorization is worth nothing here, whatever the plan says.
-        var authorized = (await AuthorizedAsync(database, claim.Id, cancellationToken)).ToDictionary(a => a.Code);
+        var authorized = (await AuthorizedAsync(database, claim.Id, cancellationToken)).ToDictionary(a => (a.Code, a.Eye));
         return LineAllowance.WorkAll([.. lines.Select(line => ((IPricedLine)line, new CoverageFacts(
             contract is null ? null : new DatePeriod(contract.StartsOn, contract.EndsOn),
             new EnrollmentFacts(new DatePeriod(enrollment.StartsOn, enrollment.EndsOn), first, version.Period),
             services.TryGetValue(line.ServiceCode, out var s) ? new ServiceFacts(s.IsCovered, s.Price, s.Share, s.WaitingDays,
                 s.BenefitId is { } benefit ? rooms[benefit] : null,
-                authorized.GetValueOrDefault(s.Code) is { LineId: { } agreed } a ? new AuthorizedService(agreed, a.Units!.Value, a.UnitCap!.Value, a.Allowed!.Value) : null,
-                s.NeedsAuthorization && authorized.GetValueOrDefault(s.Code)?.LineId is null) : null)))], claim.ServiceDate);
+                authorized.GetValueOrDefault((s.Code, line.Eye.ToString())) is { LineId: { } agreed } a ? new AuthorizedService(agreed, a.Units!.Value, a.UnitCap!.Value, a.Allowed!.Value) : null,
+                s.NeedsAuthorization && authorized.GetValueOrDefault((s.Code, line.Eye.ToString()))?.LineId is null, s.Part) : null)))], claim.ServiceDate);
     }
 
     private static Task<List<AuthorizedRow>> AuthorizedAsync(ZubeClaimDbContext database, Guid claimId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<AuthorizedRow>($"""
-            SELECT code AS "Code", line_id AS "LineId", units AS "Units", unit_cap AS "UnitCap", allowed AS "Allowed" FROM app.claim_authorized({claimId})
+            SELECT code AS "Code", eye AS "Eye", line_id AS "LineId", units AS "Units", unit_cap AS "UnitCap", allowed AS "Allowed" FROM app.claim_authorized({claimId})
             """).ToListAsync(cancellationToken);
 
     /// <summary>Each version of a claim is calculated on its own: an old version must not use up a benefit.</summary>
@@ -617,8 +625,6 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
 
         return result;
     }
-
-    private sealed record Room(Guid BenefitId, int? UnitsLeft, decimal? AmountLeft);
 
     private static Task<decimal> LimitLeftAsync(ZubeClaimDbContext database, Claim claim, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<decimal>($"SELECT app.claim_limit_left({claim.Id}) AS \"Value\"").SingleAsync(cancellationToken);

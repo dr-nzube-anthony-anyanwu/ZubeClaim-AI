@@ -14,7 +14,7 @@ public sealed record ClaimLineRequest(
     [property: Required, StringLength(30)] string ServiceCode,
     [property: Required, StringLength(200)] string Description,
     [property: Range(1, 1000)] int Quantity,
-    [property: Required, RegularExpression(Money.Pattern)] string UnitPrice);
+    [property: Required, RegularExpression(Money.Pattern)] string UnitPrice, EyeSide Eye = EyeSide.NotStated);
 public sealed record ClaimContentRequest(int Version, [property: StringLength(1000)] string? Note,
     [property: Required, MaxLength(ClaimLine.Most)] IReadOnlyList<ClaimLineRequest> Lines);
 public sealed record UseAuthorizationRequest(int Version, Guid? AuthorizationId);
@@ -29,8 +29,15 @@ public sealed record DecisionRequest(int Version, DecisionReason Reason, [proper
 public sealed record ClaimSummaryResponse(Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State,
     string Total, bool IsMine, DateTimeOffset CreatedAt);
 public sealed record ClaimLineResponse(Guid Id, string ServiceCode, string Description, int Quantity, string UnitPrice, string Amount,
-    CoverageReason? Finding, string? Most, string? Suggested, BenefitRoomResponse? Benefit);
-public sealed record BenefitRoomResponse(string Name, int? UnitsLeft, string? AmountLeft);
+    CoverageReason? Finding, string? Most, string? Suggested, BenefitRoomResponse? Benefit, EyeSide Eye, GlassesPart? Part);
+public sealed record LargerRoomResponse(string Name, string? AmountLeft);
+public sealed record BenefitRoomResponse(string Name, int? UnitsLeft, string? AmountLeft, int? FramesLeft, int? LensesLeft, LargerRoomResponse? Larger)
+{
+    public static BenefitRoomResponse? From(BenefitRoom? room) => room is null ? null : new(room.Name, room.UnitsLeft, Text(room.AmountLeft), room.FramesLeft, room.LensesLeft,
+        room.Larger is { } above ? new LargerRoomResponse(above.Name, Text(above.AmountLeft)) : null);
+
+    private static string? Text(decimal? amount) => amount is { } value ? Money.Write(value) : null;
+}
 public sealed record ClaimRevisionResponse(int Number, string? Note, string Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineResponse> Lines);
 public sealed record ClaimDecisionResponse(int Round, ClaimState Outcome, DecisionReason Reason, string? Note, string Submitted,
     string Allowed, string MemberPays, string InsurerPays, DateTimeOffset DecidedAt,
@@ -62,7 +69,7 @@ public sealed class ClaimEndpoints : IEndpointModule
                 : TypedResults.NotFound());
         clinic.MapPost("/{id:guid}/content", async (Guid id, ClaimContentRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.SetContentAsync(actors.Current!, id, request.Version, request.Note,
-                [.. request.Lines.Select(l => new NewClaimLine(l.ServiceCode, l.Description, l.Quantity, Money.Read(l.UnitPrice)))], cancel)));
+                [.. request.Lines.Select(l => new NewClaimLine(l.ServiceCode, l.Description, l.Quantity, Money.Read(l.UnitPrice), l.Eye))], cancel)));
         clinic.MapGet("/{id:guid}/authorizations", async Task<Results<Ok<IReadOnlyList<UsableAuthorization>>, NotFound>> (Guid id, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             await service.ListAuthorizationsAsync(actors.Current!, id, cancel) is { } usable ? TypedResults.Ok(usable) : TypedResults.NotFound());
         clinic.MapPost("/{id:guid}/authorization", async (Guid id, UseAuthorizationRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
@@ -152,7 +159,7 @@ public sealed class ClaimEndpoints : IEndpointModule
         [.. c.Revisions.Select(r => new ClaimRevisionResponse(r.Number, r.Note, Money.Write(r.Total), r.SubmittedAt,
             [.. r.Lines.Select(l => new ClaimLineResponse(l.Id, l.ServiceCode, l.Description, l.Quantity, Money.Write(l.UnitPrice), Money.Write(l.Amount),
                 l.Finding, l.Most is { } most ? Money.Write(most) : null, l.Suggested is { } suggested ? Money.Write(suggested) : null,
-                l.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, room.AmountLeft is { } rest ? Money.Write(rest) : null) : null))]))],
+                BenefitRoomResponse.From(l.Benefit), l.Eye, l.Part))]))],
         c.Documents,
         [.. c.Decisions.Select(d => new ClaimDecisionResponse(d.Round, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
             Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.DecidedAt,

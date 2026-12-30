@@ -220,6 +220,11 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             benefit.Property(b => b.Name).HasMaxLength(80);
             benefit.Property(b => b.Exclusions).HasMaxLength(200);
             benefit.Property(b => b.AmountLimit).HasPrecision(19, 2);
+            benefit.Property(b => b.Counting).HasDefaultValue(BenefitCounting.Pieces).HasSentinel(BenefitCounting.Pieces);
+            benefit.Property(b => b.IsLarger).HasDefaultValue(false);
+            benefit.Property(b => b.Continues).HasDefaultValueSql("'{}'");
+            // The larger limit must belong to the same plan version.
+            benefit.HasOne<PlanBenefit>().WithMany().HasForeignKey(b => new { b.PlanVersionId, b.LargerId }).HasPrincipalKey(b => new { b.PlanVersionId, b.Id }).OnDelete(DeleteBehavior.Restrict);
             benefit.HasIndex(b => new { b.PlanVersionId, b.Code }).IsUnique();
             benefit.HasOne<PlanVersion>().WithMany().HasForeignKey(b => b.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -233,6 +238,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             use.HasIndex(u => u.ClaimId);
             use.HasIndex(u => u.DecisionLineId).IsUnique();
             use.HasOne<PlanBenefit>().WithMany().HasForeignKey(u => u.BenefitId).OnDelete(DeleteBehavior.Restrict);
+            use.HasOne<PlanBenefit>().WithMany().HasForeignKey(u => u.LargerId).OnDelete(DeleteBehavior.Restrict);
             use.HasOne<ClaimDecisionLine>().WithMany().HasForeignKey(u => u.DecisionLineId).OnDelete(DeleteBehavior.Restrict);
             use.HasOne<Claim>().WithMany().HasForeignKey(u => u.ClaimId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -246,6 +252,8 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             service.Property(s => s.MemberPercent).HasPrecision(5, 2);
             service.Property(s => s.MemberFixed).HasPrecision(19, 2);
             service.Property(s => s.Category).HasDefaultValue(ServiceCategory.Other).HasSentinel(ServiceCategory.Other);
+            service.Property(s => s.Part).HasDefaultValue(GlassesPart.None).HasSentinel(GlassesPart.None);
+            service.Property(s => s.AsksEye).HasDefaultValue(false);
             // The benefit must belong to the same plan version.
             service.HasOne<PlanBenefit>().WithMany().HasForeignKey(s => new { s.PlanVersionId, s.BenefitId }).HasPrincipalKey(b => new { b.PlanVersionId, b.Id }).OnDelete(DeleteBehavior.Restrict);
             service.HasIndex(s => new { s.PlanVersionId, s.Code }).IsUnique();
@@ -314,6 +322,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.Property(l => l.Description).HasMaxLength(200);
             line.Property(l => l.UnitPrice).HasPrecision(19, 2);
             line.Property(l => l.Amount).HasPrecision(19, 2);
+            line.Property(l => l.Eye).HasDefaultValue(EyeSide.NotStated).HasSentinel(EyeSide.NotStated);
             line.HasIndex(l => l.RevisionId);
             line.HasOne<ClaimRevision>().WithMany().HasForeignKey(l => l.RevisionId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -410,7 +419,8 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.Property(l => l.Description).HasMaxLength(200);
             line.Property(l => l.UnitPrice).HasPrecision(19, 2);
             line.Property(l => l.Amount).HasPrecision(19, 2);
-            line.HasIndex(l => new { l.AuthorizationId, l.ServiceCode }).IsUnique();
+            line.Property(l => l.Eye).HasDefaultValue(EyeSide.NotStated).HasSentinel(EyeSide.NotStated);
+            line.HasIndex(l => new { l.AuthorizationId, l.ServiceCode, l.Eye }).IsUnique();
             line.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(l => l.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<AuthorizationDecision>(decision =>
@@ -457,6 +467,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             hold.HasOne<AuthorizationDecisionLine>().WithMany().HasForeignKey(h => h.DecisionLineId).OnDelete(DeleteBehavior.Restrict);
             hold.HasOne<PlanVersion>().WithMany().HasForeignKey(h => h.PlanVersionId).OnDelete(DeleteBehavior.Restrict);
             hold.HasOne<PlanBenefit>().WithMany().HasForeignKey(h => h.BenefitId).OnDelete(DeleteBehavior.Restrict);
+            hold.HasOne<PlanBenefit>().WithMany().HasForeignKey(h => h.LargerId).OnDelete(DeleteBehavior.Restrict);
             hold.HasOne<Claim>().WithMany().HasForeignKey(h => h.KeptBy).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<AuthorizationEvent>(change =>

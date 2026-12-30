@@ -43,7 +43,8 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
             var services = !covered ? [] : await database.Database.SqlQuery<ServiceRow>($"""
                 SELECT code AS "Code", description AS "Description", category AS "Category", is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent",
                   member_fixed AS "MemberFixed", waiting_days AS "WaitingDays", benefit_id AS "BenefitId", benefit AS "Benefit", exclusions AS "Exclusions",
-                  units_left AS "UnitsLeft", amount_left AS "AmountLeft", needs_authorization AS "NeedsAuthorization"
+                  units_left AS "UnitsLeft", amount_left AS "AmountLeft", needs_authorization AS "NeedsAuthorization", part AS "Part",
+                  asks_eye AS "AsksEye", frames_left AS "FramesLeft", lenses_left AS "LensesLeft", larger_id AS "LargerId", larger AS "Larger", larger_left AS "LargerLeft"
                 FROM app.overview_services({check.Id})
                 """).ToListAsync(cancellationToken);
             var facts = row?.ToFacts();
@@ -96,7 +97,8 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
                   plan_name AS "PlanName", plan_starts_on AS "PlanStartsOn", plan_ends_on AS "PlanEndsOn",
                   is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays",
                   member_fixed AS "MemberFixed", benefit_id AS "BenefitId", units_left AS "UnitsLeft", amount_left AS "AmountLeft",
-                  yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft", needs_authorization AS "NeedsAuthorization"
+                  yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft", needs_authorization AS "NeedsAuthorization", part AS "Part",
+                  frames_left AS "FramesLeft", lenses_left AS "LensesLeft", larger_id AS "LargerId", larger AS "Larger", larger_left AS "LargerLeft"
                 FROM app.coverage_facts({question.InsurerId}, {number}, {question.DateOfBirth}, {question.ServiceDate}, {code})
                 """).SingleOrDefaultAsync(cancellationToken);
             var decision = row is null
@@ -124,7 +126,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
         DateOnly? ContractStartsOn, DateOnly? ContractEndsOn, Guid? EnrollmentId, DateOnly? EnrolledFrom, DateOnly? EnrolledTo,
         DateOnly? FirstEnrolledOn, string? PlanName, DateOnly? PlanStartsOn, DateOnly? PlanEndsOn,
         bool? IsCovered, decimal? Price, decimal? MemberPercent, int? WaitingDays, decimal? MemberFixed, Guid? BenefitId, int? UnitsLeft, decimal? AmountLeft,
-        decimal? YearlyLimit, decimal? YearlyLeft, bool? NeedsAuthorization)
+        decimal? YearlyLimit, decimal? YearlyLeft, bool? NeedsAuthorization, string? Part, int? FramesLeft, int? LensesLeft, Guid? LargerId, string? Larger, decimal? LargerLeft)
     {
         public CoverageFacts ToFacts() => new(
             ContractStartsOn is { } contract ? new DatePeriod(contract, ContractEndsOn) : null,
@@ -132,20 +134,22 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
                 ? new EnrollmentFacts(new DatePeriod(from, EnrolledTo), FirstEnrolledOn ?? from, new DatePeriod(planFrom, PlanEndsOn))
                 : null,
             IsCovered is { } covered ? new ServiceFacts(covered, Price!.Value, new MemberShare(MemberPercent!.Value, MemberFixed), WaitingDays!.Value,
-                BenefitId is { } benefit ? new BenefitRoom(benefit, string.Empty, UnitsLeft, AmountLeft) : null) : null,
+                BenefitId is { } benefit ? new RoomRow(benefit, UnitsLeft, AmountLeft, FramesLeft, LensesLeft, LargerId, Larger, LargerLeft).ToRoom(string.Empty) : null,
+                Part: Enum.Parse<GlassesPart>(Part!)) : null,
             YearlyLeft);
     }
 
     private sealed record ServiceRow(string Code, string Description, string Category, bool IsCovered, decimal Price, decimal MemberPercent, decimal? MemberFixed,
-        int WaitingDays, Guid? BenefitId, string? Benefit, string? Exclusions, int? UnitsLeft, decimal? AmountLeft, bool NeedsAuthorization)
+        int WaitingDays, Guid? BenefitId, string? Benefit, string? Exclusions, int? UnitsLeft, decimal? AmountLeft, bool NeedsAuthorization, string Part, bool AsksEye, int? FramesLeft, int? LensesLeft, Guid? LargerId, string? Larger, decimal? LargerLeft)
     {
         /// <summary>The same rules as for a single question, with the facts of this service.</summary>
         public OverviewService Answer(CoverageFacts person, DateOnly date)
         {
-            var room = BenefitId is { } id ? new BenefitRoom(id, Benefit!, UnitsLeft, AmountLeft) : null;
-            var facts = person with { Service = new ServiceFacts(IsCovered, Price, new MemberShare(MemberPercent, MemberFixed), WaitingDays, room) };
+            var room = BenefitId is { } id ? new RoomRow(id, UnitsLeft, AmountLeft, FramesLeft, LensesLeft, LargerId, Larger, LargerLeft).ToRoom(Benefit!) : null;
+            var part = Enum.Parse<GlassesPart>(Part);
+            var facts = person with { Service = new ServiceFacts(IsCovered, Price, new MemberShare(MemberPercent, MemberFixed), WaitingDays, room, Part: part) };
             return new OverviewService(Code, Description, Enum.Parse<ServiceCategory>(Category), CoverageEvaluator.Evaluate(facts, date),
-                Price, MemberPercent, MemberFixed, room, Exclusions, NeedsAuthorization);
+                Price, MemberPercent, MemberFixed, room, Exclusions, NeedsAuthorization, part, AsksEye);
         }
     }
 }

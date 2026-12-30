@@ -328,7 +328,7 @@ test("frames are covered once: used up, refused, appealed and free again", async
   await card.getByLabel("Benefit code").fill("FRAMES");
   await card.getByLabel("Name", { exact: true }).fill("Frames");
   await card.getByLabel("Most the insurer pays").fill("50000.00");
-  await card.getByLabel("How many pieces").fill("1");
+  await card.getByLabel("How many (optional)").fill("1");
   await card.getByLabel("In how many months").fill("24");
   await card.getByLabel("What is not included").fill("No sunglasses");
   await card.getByRole("button", { name: "Add benefit" }).click();
@@ -551,6 +551,155 @@ test("treatment is authorized on screen, used by one claim, paid, and followed b
   expect(patient.problems).toEqual([]);
 });
 
+test("glasses are counted as frames and lenses, with the eye named, across a renewal", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const person = `${number}-PAIR`;
+  const { page } = admin;
+  const plan = await admin.send("/plans", { name: "ZC-Fictional Pairs" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "400000.00" });
+  await page.goto("/coverage");
+  const card = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "ZC-Fictional Pairs" }) });
+  const draft = card.locator(".version").first();
+  await draft.getByText("Add a benefit").click();
+  const benefit = async (code: string, name: string, more: () => Promise<void>) => {
+    await draft.getByLabel("Benefit code").fill(code);
+    await draft.getByLabel("Name", { exact: true }).fill(name);
+    await more();
+    await draft.getByRole("button", { name: "Add benefit" }).click();
+    await expect(draft.getByRole("cell", { name: new RegExp(`${name}.*${code}`) })).toBeVisible();
+  };
+  await benefit("EYE", "Eye care", async () => {
+    await draft.getByLabel("Most the insurer pays").fill("120000.00");
+    await draft.getByLabel("Is this a larger limit").selectOption("new");
+  });
+  await benefit("GLASSES", "Glasses", async () => {
+    await draft.getByLabel("Most the insurer pays").fill("45000.00");
+    await draft.getByLabel("How many (optional)").fill("1");
+    await draft.getByLabel("In how many months").fill("24");
+    await draft.getByLabel("What is counted?").selectOption("Pairs");
+    await draft.getByLabel("Money starts again").fill("24");
+    await draft.getByLabel("Also counts in a larger limit").selectOption({ label: "Eye care" });
+  });
+  await admin.sees("Insurer pays up to NGN 45,000.00 in 24 months, 1 pair of glasses in 24 months");
+  await admin.sees(`Counts care from ${day(-100)}`);
+  await draft.getByText("Add a service").click();
+  for (const [code, description, category, price, part, eye] of [["FRAME", "Spectacle frame", "Frames", "30000.00", "Frame", "no"], ["LENS", "Single vision lens", "Lenses", "10000.00", "Lens", "yes"],
+    ["COAT", "Anti-glare coating", "Lenses", "5000.00", "Extra", "no"]]) {
+    await draft.getByLabel("Code", { exact: false }).last().fill(code);
+    await draft.getByLabel("Description").fill(description);
+    await draft.getByLabel("Kind of service").selectOption(category);
+    await draft.getByLabel("Price in naira").fill(price);
+    await draft.getByLabel("Member pays, in percent").fill("0");
+    await draft.getByRole("combobox", { name: /^Benefit/ }).selectOption({ label: "Glasses" });
+    await draft.getByLabel("Part of a pair of glasses").selectOption(part);
+    await draft.getByLabel("Must a clinic say which eye?").selectOption(eye);
+    await draft.getByRole("button", { name: "Add service" }).click();
+    await expect(draft.getByRole("cell", { name: new RegExp(`${code}, ${description}`) })).toBeVisible();
+  }
+  const benefits = (await (await admin.context.request.get("/api/v1/plans")).json() as { id: string; versions: { benefits: { id: string; code: string }[] }[] }[]).find((p) => p.id === plan.id)!.versions[0].benefits;
+  await admin.send(`/plan-versions/${version.id}/services`, { code: "SPECIAL", description: "Special lens", isCovered: true, price: "20000.00", memberPercent: 0, waitingDays: 0, category: "Lenses",
+    benefitId: benefits.find((b) => b.code === "GLASSES")!.id, needsAuthorization: true, part: "Lens", asksEye: true });
+  await page.reload();
+  expect(await inspect(page, "/coverage", "insurer draft with pairs")).toEqual([]);
+  await draft.getByRole("button", { name: "Publish" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Yes, publish" }).click();
+  await expect(draft.getByText("Published")).toBeVisible();
+
+  // A renewal that gives the benefit another name would start the limit again. It is not published by accident.
+  const next = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(201), endsOn: day(560), annualLimit: "400000.00" });
+  await admin.send(`/plan-versions/${next.id}/benefits`, { code: "SPECTACLES", name: "Spectacles", times: 1, everyMonths: 24, counting: "Pairs" });
+  await page.reload();
+  await card.getByRole("button", { name: "Publish" }).click();
+  await admin.sees('Earlier use of "Glasses" would not count any more.');
+  await admin.sees("Not published. This version would forget earlier use.");
+  expect(await inspect(page, "/coverage", "insurer renewal that would forget")).toEqual([]);
+  await expect(card.getByText("Draft", { exact: true })).toBeVisible();
+
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Pair", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  const patientEmail = newEmail("pair");
+  await admin.send(`/insured-members/${memberId}/account`, { email: patientEmail });
+  const patient = await Person.join(browser, patientEmail, "Fictional Pair");
+  const check = async (who: Person, service: string) => {
+    await who.page.goto("/coverage");
+    await who.page.getByLabel("Member number").fill(person);
+    await who.page.getByLabel("Date of birth").fill("1985-05-17");
+    await who.page.getByLabel("Date of service").fill(day(0));
+    await who.page.getByLabel("Service code").fill(service);
+    await who.press("Check");
+  };
+  await check(clinicAdmin, "");
+  await clinicAdmin.sees("Glasses: 1 frame, 2 lenses and NGN 45,000.00. Eye care: NGN 120,000.00");
+  expect(await inspect(clinicAdmin.page, "/coverage", "clinic overview with pairs")).toEqual([]);
+
+  // A request before treatment names the eye.
+  await check(clerk, "SPECIAL");
+  await clerk.page.getByRole("link", { name: "Ask for authorization" }).click();
+  await clerk.page.getByLabel("Why does the patient need this?").fill("The usual lens is not enough.");
+  await clerk.press("Send to the insurer");
+  await expect(clerk.page).toHaveURL(/\/new\//); // the browser asks for the eye first
+  await clerk.page.getByLabel("Which eye?").selectOption({ label: "Right eye (OD)" });
+  expect(await inspect(clerk.page, "/authorizations/new", "clinic request with an eye")).toEqual([]);
+  await clerk.press("Send to the insurer");
+  await expect(clerk.page).toHaveURL(/\/authorizations\/[0-9a-f-]{36}$/);
+  await clerk.sees(/SPECIAL\. Right eye \(OD\)/);
+  await clerk.pressAndAgree("Cancel this request", "This cannot be undone", "Yes, cancel it");
+  await clerk.sees("Cancelled");
+
+  await check(clerk, "LENS");
+  await clerk.press("Start a claim");
+  await expect(clerk.page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  const path = new URL(clerk.page.url()).pathname;
+  const items = [["FRAME", "Spectacle frame", "30000.00", ""], ["LENS", "Single vision lens", "10000.00", "Right eye (OD)"], ["LENS", "Single vision lens", "10000.00", ""], ["COAT", "Anti-glare coating", "5000.00", ""]];
+  for (const [i, [code, description, price, eye]] of items.entries()) {
+    if (i > 0) await clerk.press("Add another service");
+    const one = clerk.page.getByRole("group", { name: `Service ${i + 1}` });
+    await one.getByLabel("Code").fill(code);
+    await one.getByLabel("Description").fill(description);
+    await one.getByLabel(/Price/).fill(price);
+    if (eye) await one.getByLabel("Which eye?").selectOption({ label: eye });
+  }
+  await clerk.press("Save");
+  await clerk.sees("Total NGN 55,000.00");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Say which eye: LENS. The plan asks for it.");
+  await clerk.page.getByRole("group", { name: "Service 3" }).getByLabel("Which eye?").selectOption({ label: "Left eye (OS)" });
+  await clerk.press("Save");
+  await expect(clerk.page.getByRole("group", { name: "Service 3" }).getByLabel("Which eye?")).toHaveValue("Left");
+  expect(await inspect(clerk.page, path, "clinic claim with eyes")).toEqual([]);
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+
+  await firstReviewer.page.goto(path);
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.sees("Glasses: 1 frame, 2 lenses and NGN 45,000.00 of the insurer's part left before this claim. Eye care, the larger limit: NGN 120,000.00 left");
+  // Not enough money for everything: from top to bottom, extras last.
+  await expect(firstReviewer.page.getByLabel(/Allow for FRAME/)).toHaveValue("30000.00");
+  await expect(firstReviewer.page.getByLabel(/Allow for LENS, Right eye \(OD\)/)).toHaveValue("10000.00");
+  await expect(firstReviewer.page.getByLabel(/Allow for LENS, Left eye \(OS\)/)).toHaveValue("5000.00");
+  await expect(firstReviewer.page.getByLabel(/Allow for COAT/)).toHaveValue("0.00");
+  expect(await inspect(firstReviewer.page, path, "reviewer claim with pairs")).toEqual([]);
+  await firstReviewer.page.getByLabel("Main reason").selectOption("LimitReached");
+  await firstReviewer.page.getByLabel("Explanation for the clinic and the member").fill("The limit for glasses is reached.");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Partly approved");
+
+  await check(clinicAdmin, "");
+  await clinicAdmin.sees("Benefit used up");
+  await clinicAdmin.sees("Glasses: 0 frames, 0 lenses and NGN 0.00. Eye care: NGN 75,000.00");
+  await patient.page.goto("/my");
+  await patient.sees("Used up");
+  await patient.sees("Also counts in Eye care");
+  await patient.sees(/Free again from \d{4}-\d{2}-\d{2}/);
+  await patient.sees("NGN 75,000.00 from your insurer left");
+  expect(await inspect(patient.page, "/my", "member with pairs")).toEqual([]);
+  await patient.page.goto(`/my${path}`);
+  await patient.sees("Left eye (OS)");
+  await patient.sees("If the clinic charged more than that, ask it about the rest.");
+  expect(await inspect(patient.page, `/my${path}`, "member claim with eyes")).toEqual([]);
+  expect(patient.problems).toEqual([]);
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -748,9 +897,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("4 of 4 claims")).toBeVisible();
+  await expect(page.getByText("5 of 5 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("2 of 4 claims")).toBeVisible();
+  await expect(page.getByText("2 of 5 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

@@ -7,7 +7,7 @@ import { Pill } from "../../../../components/pill";
 import { Table } from "../../../../components/table";
 import { Area, Form } from "../../../../components/form";
 import { ApiError, get, send, type MyClaim } from "../../../../lib/api-client";
-import { memberStateText, reasonText } from "../../../../lib/claim-text";
+import { eyeNote, memberStateText, reasonText } from "../../../../lib/claim-text";
 import { naira } from "../../../../lib/coverage-text";
 import { claimTone } from "../../../../lib/status-tone";
 
@@ -36,7 +36,7 @@ function Detail({ id }: { id: string }) {
         <dl className="facts"><div><dt>Clinic</dt><dd>{claim.clinic}</dd></div><div><dt>Date</dt><dd>{claim.serviceDate}</dd></div><div><dt>Plan</dt><dd>{claim.planName}</dd></div><div><dt>Insurer</dt><dd>{claim.insurer}</dd></div></dl>
         <Table label="Services">
           <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Amount</th></tr></thead>
-          <tbody>{mine.lines.map((l, i) => <tr key={i}><td>{l.description}</td><td>{l.quantity}</td><td>{naira(l.amount)}</td></tr>)}</tbody>
+          <tbody>{mine.lines.map((l, i) => <tr key={i}><td>{l.description}{eyeNote(l.eye) && <p className="small-note">{eyeNote(l.eye)}</p>}</td><td>{l.quantity}</td><td>{naira(l.amount)}</td></tr>)}</tbody>
         </Table>
       </div>
       {mine.decisions.map((d) => (
@@ -44,6 +44,7 @@ function Detail({ id }: { id: string }) {
           <h2>Decision {d.number}: {memberStateText[d.outcome]}</h2>
           <p>{reasonText[d.reason]}{d.note && `. ${d.note}`}</p>
           <p>Your insurer pays {naira(d.insurerPays)}. You pay {naira(d.memberPays)}.</p>
+          <p className="small-note">Your part is of the amount the insurer allowed. If the clinic charged more than that, ask it about the rest.</p>
         </div>))}
       {mine.payments.map((p) => (
         <div className="panel" key={p.at}>

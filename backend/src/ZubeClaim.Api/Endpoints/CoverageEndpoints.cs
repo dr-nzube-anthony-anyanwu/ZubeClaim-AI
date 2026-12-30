@@ -25,14 +25,23 @@ public sealed record PlanServiceRequest(
     [property: RegularExpression(Money.Pattern)] string? MemberFixed = null,
     ServiceCategory Category = ServiceCategory.Other,
     Guid? BenefitId = null,
-    bool NeedsAuthorization = false);
+    bool NeedsAuthorization = false,
+    GlassesPart Part = GlassesPart.None,
+    bool AsksEye = false);
 public sealed record PlanBenefitRequest(
     [property: Required, StringLength(30)] string Code,
     [property: Required, StringLength(80)] string Name,
     [property: RegularExpression(Money.Pattern)] string? AmountLimit,
     [property: Range(1, 100)] int? Times,
     [property: Range(1, 60)] int? EveryMonths,
-    [property: StringLength(200)] string? Exclusions);
+    [property: StringLength(200)] string? Exclusions,
+    BenefitCounting Counting = BenefitCounting.Pieces,
+    [property: Range(1, 60)] int? MoneyMonths = null,
+    Guid? LargerId = null,
+    bool IsLarger = false,
+    bool ContinuesEarlierUse = false,
+    [property: MaxLength(20)] IReadOnlyList<string>? Continues = null);
+public sealed record PublishRequest(bool AcceptRestarts = false);
 public sealed record CopyVersionRequest(Guid FromVersionId);
 public sealed record ContractRequest(Guid ProviderId, DateOnly StartsOn, DateOnly? EndsOn);
 public sealed record EndRequest(DateOnly EndsOn);
@@ -51,10 +60,11 @@ public sealed record CreatedResponse(Guid Id);
 public sealed record PlanResponse(Guid Id, string Name, IReadOnlyList<PlanVersionResponse> Versions);
 public sealed record PlanVersionResponse(Guid Id, int Number, PlanVersionStatus Status, DateOnly StartsOn, DateOnly EndsOn,
     string AnnualLimit, IReadOnlyList<PlanServiceResponse> Services, IReadOnlyList<PlanBenefitResponse> Benefits);
-public sealed record PlanBenefitResponse(Guid Id, string Code, string Name, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions);
+public sealed record PlanBenefitResponse(Guid Id, string Code, string Name, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions,
+    BenefitCounting Counting, int? MoneyMonths, Guid? LargerId, bool IsLarger, DateOnly? CountsFrom, IReadOnlyList<string> Continues);
 public sealed record PlanServiceResponse(
     Guid Id, string Code, string Description, bool IsCovered, string Price, decimal MemberPercent, int WaitingDays,
-    string? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization);
+    string? MemberFixed, ServiceCategory Category, Guid? BenefitId, bool NeedsAuthorization, GlassesPart Part, bool AsksEye);
 public sealed record EligibilityResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName,
     string? MemberShare, string Currency, DateTimeOffset ValidUntil, bool IsPartlyUsed, bool NeedsAuthorization);
 
@@ -71,7 +81,8 @@ public sealed record OverviewRequest(
     [property: Required, StringLength(30)] string MemberNumber,
     DateOnly DateOfBirth, DateOnly ServiceDate);
 public sealed record OverviewServiceResponse(string Code, string Description, ServiceCategory Category, CoverageOutcome Outcome, CoverageReason Reason,
-    bool IsPartlyUsed, string? MemberShare, string? PriceLimit, decimal MemberPercent, string? MemberFixed, BenefitRoomResponse? Benefit, string? Exclusions, bool NeedsAuthorization);
+    bool IsPartlyUsed, string? MemberShare, string? PriceLimit, decimal MemberPercent, string? MemberFixed, BenefitRoomResponse? Benefit, string? Exclusions, bool NeedsAuthorization,
+    GlassesPart Part, bool AsksEye);
 public sealed record OverviewResponse(Guid CheckId, CoverageOutcome Outcome, CoverageReason Reason, string? PlanName, string? YearlyLimit, string? YearlyLeft,
     string Currency, DateTimeOffset ValidUntil, IReadOnlyList<OverviewServiceResponse> Services);
 
@@ -93,18 +104,21 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         manage.MapPost("/plan-versions/{id:guid}/services", async (Guid id, PlanServiceRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Created(await service.AddServiceAsync(actors.Current!, id, new NewPlanService(request.Code, request.Description,
                 request.IsCovered, Money.Read(request.Price), request.MemberPercent, request.WaitingDays,
-                request.MemberFixed is { } share ? Money.Read(share) : null, request.Category, request.BenefitId, request.NeedsAuthorization), cancel)));
+                request.MemberFixed is { } share ? Money.Read(share) : null, request.Category, request.BenefitId, request.NeedsAuthorization, request.Part, request.AsksEye), cancel)));
         manage.MapPost("/plan-versions/{id:guid}/benefits", async (Guid id, PlanBenefitRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Created(await service.AddBenefitAsync(actors.Current!, id, new NewPlanBenefit(request.Code, request.Name,
-                request.AmountLimit is { } limit ? Money.Read(limit) : null, request.Times, request.EveryMonths, request.Exclusions), cancel)));
+                request.AmountLimit is { } limit ? Money.Read(limit) : null, request.Times, request.EveryMonths, request.Exclusions,
+                request.Counting, request.MoneyMonths, request.LargerId, request.IsLarger, request.ContinuesEarlierUse, request.Continues ?? []), cancel)));
         manage.MapDelete("/plan-versions/{id:guid}/benefits/{benefitId:guid}", async (Guid id, Guid benefitId, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Done(await service.RemoveBenefitAsync(actors.Current!, id, benefitId, cancel)));
         manage.MapPost("/plan-versions/{id:guid}/copy", async (Guid id, CopyVersionRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Done(await service.CopyVersionAsync(actors.Current!, id, request.FromVersionId, cancel)));
         manage.MapDelete("/plan-versions/{id:guid}/services/{serviceId:guid}", async (Guid id, Guid serviceId, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             Done(await service.RemoveServiceAsync(actors.Current!, id, serviceId, cancel)));
-        manage.MapPost("/plan-versions/{id:guid}/publish", async (Guid id, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
-            Done(await service.PublishAsync(actors.Current!, id, cancel)));
+        manage.MapGet("/plan-versions/{id:guid}/restarts", async Task<Results<Ok<IReadOnlyList<string>>, NotFound>> (Guid id, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            await service.ListForgottenAsync(actors.Current!, id, cancel) is { } forgotten ? TypedResults.Ok(forgotten) : TypedResults.NotFound());
+        manage.MapPost("/plan-versions/{id:guid}/publish", async (Guid id, PublishRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
+            Done(await service.PublishAsync(actors.Current!, id, request.AcceptRestarts, cancel)));
         manage.MapGet("/providers", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListProvidersAsync(actors.Current!, cancel)));
         manage.MapPost("/contracts", async (ContractRequest request, IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
@@ -145,7 +159,8 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
                     s.Code, s.Description, s.Category, s.Decision.Outcome, s.Decision.Reason, s.Decision.IsPartlyUsed, Text(s.Decision.MemberShare),
                     // What the plan does not cover needs no price.
                     s.Decision.Reason is CoverageReason.ServiceNotCovered ? null : Money.Write(s.PriceLimit), s.MemberPercent, Text(s.MemberFixed),
-                    s.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, Text(room.AmountLeft)) : null, s.Exclusions, s.NeedsAuthorization))])),
+                    BenefitRoomResponse.From(s.Benefit), s.Exclusions, s.NeedsAuthorization,
+                    s.Part, s.AsksEye))])),
             { Status: EligibilityStatus.NoContract } => TypedResults.NotFound(),
             _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
         };
@@ -172,8 +187,9 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         [.. plan.Versions.Select(v => new PlanVersionResponse(v.Id, v.Number, v.Status, v.StartsOn, v.EndsOn, Money.Write(v.AnnualLimit),
             [.. v.Services.Select(s => new PlanServiceResponse(
                 s.Id, s.Code, s.Description, s.IsCovered, Money.Write(s.Price), s.MemberPercent, s.WaitingDays,
-                s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.BenefitId, s.NeedsAuthorization))],
-            [.. v.Benefits.Select(b => new PlanBenefitResponse(b.Id, b.Code, b.Name, b.AmountLimit is { } limit ? Money.Write(limit) : null, b.Times, b.EveryMonths, b.Exclusions))]))]);
+                s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.BenefitId, s.NeedsAuthorization, s.Part, s.AsksEye))],
+            [.. v.Benefits.Select(b => new PlanBenefitResponse(b.Id, b.Code, b.Name, b.AmountLimit is { } limit ? Money.Write(limit) : null, b.Times, b.EveryMonths, b.Exclusions,
+                b.Counting, b.MoneyMonths, b.LargerId, b.IsLarger, b.CountsFrom, b.Continues))]))]);
 
     private static Results<Created<CreatedResponse>, NotFound> Created(Guid? id) =>
         id is { } value ? TypedResults.Created((string?)null, new CreatedResponse(value)) : TypedResults.NotFound();

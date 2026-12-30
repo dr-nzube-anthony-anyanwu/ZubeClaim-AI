@@ -129,10 +129,11 @@ Added by the owner on 29 December 2026 (ADR-031), in five parts with their own a
 
 ## EC-02 product expansion (between the eye care upgrade and Phase 09)
 Plan accepted by the owner on 30 December 2026. Each part needs its own approval to plan, build and accept. Criteria: `evidence/ec-02/09-acceptance-criteria.md`.
-- **S1** Honest optical limits. **Dependency:** none.
-- **S2** One visit. **Dependency:** S1 accepted by owner.
-- **S3** Insurers outside ZubeClaim. **Dependency:** S2 accepted by owner.
-- **Optional, decided after S3:** S4 desk and clock, S5 quotation, S6 money for clinics.
+- **S1** Honest optical limits. **Dependency:** none. Built on 30 December 2026; see PHASE-STATUS.md.
+- **S2** One visit. **Dependency:** S1 accepted by owner. Owner's note: verified parent or guardian access to eligible dependants belongs here.
+- **S3** Insurers outside ZubeClaim. **Dependency:** S2 accepted by owner. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
+- **Optional, decided after S3:** S4 desk and clock, S5 quotation, S6 money for clinics. Owner's note: look at S4 and S5 again after S3 is accepted and before Phase 09.
+- **Phase 09** stays an Android app with .NET MAUI.
 
 ## Phase 09 — Android mobile client
 **Read:** 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN (in docs/, add .md).

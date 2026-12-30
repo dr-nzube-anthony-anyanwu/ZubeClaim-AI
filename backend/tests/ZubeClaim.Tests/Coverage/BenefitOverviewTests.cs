@@ -55,8 +55,8 @@ public sealed class BenefitOverviewTests
         var answer = await OverviewAsync(clinic, desk);
 
         Assert.Equal(["checkId", "currency", "outcome", "planName", "reason", "services", "validUntil", "yearlyLeft", "yearlyLimit"], Names(answer));
-        Assert.Equal(["benefit", "category", "code", "description", "exclusions", "isPartlyUsed", "memberFixed", "memberPercent", "memberShare", "needsAuthorization", "outcome", "priceLimit", "reason"], Names(Service(answer, "FRAME")));
-        Assert.Equal(["amountLeft", "name", "unitsLeft"], Names(Service(answer, "FRAME").GetProperty("benefit")));
+        Assert.Equal(["asksEye", "benefit", "category", "code", "description", "exclusions", "isPartlyUsed", "memberFixed", "memberPercent", "memberShare", "needsAuthorization", "outcome", "part", "priceLimit", "reason"], Names(Service(answer, "FRAME")));
+        Assert.Equal(["amountLeft", "framesLeft", "larger", "lensesLeft", "name", "unitsLeft"], Names(Service(answer, "FRAME").GetProperty("benefit")));
         foreach (var hidden in new[] { Today.AddDays(-40), Today.AddDays(-40).AddMonths(24) })
         {
             Assert.DoesNotContain($"{hidden:yyyy-MM-dd}", answer.GetRawText(), StringComparison.Ordinal); // neither the visit nor the day it is free again

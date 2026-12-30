@@ -1,4 +1,4 @@
-import type { ClaimState, DecisionReason, Eligibility } from "./api-client";
+import type { ClaimState, DecisionReason, Eligibility, EyeSide } from "./api-client";
 
 export const stateText: Record<ClaimState, string> = {
   Draft: "Draft",
@@ -41,7 +41,16 @@ export const findingText: Record<Eligibility["reason"], string> = {
   BenefitUsedUp: "Benefit used up",
   YearlyLimitUsedUp: "Yearly limit used up",
   AuthorizationMissing: "Authorization missing",
+  ExtraWithoutLens: "Only together with a paid lens",
 };
+
+/** Plain words first, then the letters many clinics use. A label only: it never changes how much is paid. */
+export const eyeText: Record<EyeSide, string> = {
+  NotStated: "Not stated", Right: "Right eye (OD)", Left: "Left eye (OS)", Both: "Both eyes (OU)", NotApplicable: "Not applicable",
+};
+
+/** Nothing for services where the eye does not matter. */
+export const eyeNote = (eye: EyeSide): string => (eye === "NotStated" || eye === "NotApplicable" ? "" : eyeText[eye]);
 
 export type ClaimAction = "edit" | "submit" | "cancel" | "appeal" | "take" | "ask" | "decide" | "release" | "accept" | "confirm";
 

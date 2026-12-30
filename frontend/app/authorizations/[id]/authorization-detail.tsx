@@ -9,8 +9,8 @@ import { Pill } from "../../../components/pill";
 import { Table } from "../../../components/table";
 import { ApiError, get, send, type Authorization } from "../../../lib/api-client";
 import { authorizationActions, authorizationText, authorizationTone, goodFor } from "../../../lib/authorization-text";
-import { leftText } from "../../../lib/benefit-text";
-import { findingText } from "../../../lib/claim-text";
+import { roomsLeft } from "../../../lib/benefit-text";
+import { eyeNote, findingText } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
 import { newestOnly } from "../../../lib/newest-only";
 
@@ -65,9 +65,16 @@ function Detail({ id, role }: { id: string; role: string }) {
             <Table label="Services">
               <thead><tr><th scope="col">Service</th><th scope="col">Pieces</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
               <tbody>{request.lines.map((l) => (
-                <tr key={l.id}><td>{l.description}<p className="small-note">{l.serviceCode}{l.benefit && `. ${leftText(l.benefit, "request")}`}</p></td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
+                <tr key={l.id}><td>{l.description}<p className="small-note">{l.serviceCode}{eyeNote(l.eye) && `. ${eyeNote(l.eye)}`}</p></td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
                   {forInsurer && <><td>{l.finding && <Pill tone={l.finding === "None" ? "good" : "warning"}>{findingText[l.finding]}</Pill>}</td><td className="amount">{l.most && naira(l.most)}</td></>}</tr>))}</tbody>
             </Table>
+            {roomsLeft(request.lines, "request").map((text) => <p className="small-note" key={text}>{text}</p>)}
+            {request.overlaps.length > 0 && (
+              <div className="answer unsure"><h3>May be the same thing twice</h3>
+                <ul>{request.overlaps.map((o, i) => <li key={i}>{o.serviceCode}: {o.otherRequest
+                  ? <>also asked for treatment on {o.otherTreatment}. <Link href={`/authorizations/${o.otherRequest}`}>Open the other request</Link></>
+                  : "another service in this request covers the same eye or the same part of the glasses."}</li>)}</ul>
+                <p>There can be a good reason. Please look, then decide.</p></div>)}
             <p>Reason: {request.reason}</p>
             {request.lateReason && <p>Asked after treatment, because: {request.lateReason}</p>}
           </div>
@@ -94,9 +101,10 @@ function Detail({ id, role }: { id: string; role: string }) {
                 await step("decisions", { note: values.note || null, lines: request.lines.map((l) => ({ lineId: l.id, allowed: values[`allowed-${l.id}`] })) });
               }}>
                 <p>An approval sets this benefit aside for the patient. To refuse a service, allow 0.</p>
+                {roomsLeft(request.lines, "request").map((text) => <p className="small-note" key={text}>{text}</p>)}
                 {request.lines.map((l) => (
-                  <Field key={l.id} label={`Allow for ${l.description}, asked ${naira(l.amount)}`} name={`allowed-${l.id}`} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.suggested ?? "0"}
-                    hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}.${l.benefit ? ` ${leftText(l.benefit, "request")}.` : ""}`} />))}
+                  <Field key={l.id} label={`Allow for ${l.description}${eyeNote(l.eye) && `, ${eyeNote(l.eye)}`}, asked ${naira(l.amount)}`} name={`allowed-${l.id}`} inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" defaultValue={l.suggested ?? "0"}
+                    hint={`${l.finding ? findingText[l.finding] : ""}. The plan allows at most ${naira(l.most ?? "0")}.`} />))}
                 <Area label="Explanation for the clinic and the patient" name="note" required={false} hint="Needed when you allow less than was asked." />
               </Form></div>)}
           {actions.includes("confirm") && (

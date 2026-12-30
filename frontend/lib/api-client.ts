@@ -13,20 +13,24 @@ export interface InsuredMember { id: string; memberNumber: string; displayName: 
 export interface Partner { id: string; name: string }
 export interface Contract { id: string; partnerId: string; partnerName: string; startsOn: string; endsOn: string | null }
 export type ServiceCategory = "Consultation" | "Refraction" | "Lenses" | "Frames" | "ContactLenses" | "Medication" | "Investigation" | "Procedure" | "Other";
-export interface PlanService { id: string; code: string; description: string; isCovered: boolean; price: string; memberPercent: number; waitingDays: number; memberFixed: string | null; category: ServiceCategory; benefitId: string | null; needsAuthorization: boolean }
-export interface PlanBenefit { id: string; code: string; name: string; amountLimit: string | null; times: number | null; everyMonths: number | null; exclusions: string | null }
-export interface BenefitRoom { name: string; unitsLeft: number | null; amountLeft: string | null }
+export type Counting = "Pieces" | "Pairs";
+/** What a service is within a pair of glasses. Never a prescription. */
+export type GlassesPart = "None" | "Frame" | "Lens" | "CompleteGlasses" | "Extra";
+export type EyeSide = "NotStated" | "Right" | "Left" | "Both" | "NotApplicable";
+export interface PlanService { id: string; code: string; description: string; isCovered: boolean; price: string; memberPercent: number; waitingDays: number; memberFixed: string | null; category: ServiceCategory; benefitId: string | null; needsAuthorization: boolean; part: GlassesPart; asksEye: boolean }
+export interface PlanBenefit { id: string; code: string; name: string; amountLimit: string | null; times: number | null; everyMonths: number | null; exclusions: string | null; counting: Counting; moneyMonths: number | null; largerId: string | null; isLarger: boolean; countsFrom: string | null; continues: string[] }
+export interface BenefitRoom { name: string; unitsLeft: number | null; amountLeft: string | null; framesLeft: number | null; lensesLeft: number | null; larger: { name: string; amountLeft: string | null } | null }
 export interface PlanVersion { id: string; number: number; status: "Draft" | "Published"; startsOn: string; endsOn: string; annualLimit: string; services: PlanService[]; benefits: PlanBenefit[] }
 export interface Plan { id: string; name: string; versions: PlanVersion[] }
 export interface Enrollment { id: string; memberId: string; planName: string; versionNumber: number; startsOn: string; endsOn: string }
 export interface Eligibility {
   outcome: "Covered" | "NotCovered" | "Unknown"; planName: string | null; memberShare: string | null; validUntil: string; isPartlyUsed: boolean; needsAuthorization: boolean;
-  checkId: string; reason: "None" | "NotConfirmed" | "NoContractOnDate" | "NotEnrolledOnDate" | "PlanNotEffective" | "ServiceNotListed" | "ServiceNotCovered" | "WaitingPeriod" | "BenefitUsedUp" | "YearlyLimitUsedUp" | "AuthorizationMissing";
+  checkId: string; reason: "None" | "NotConfirmed" | "NoContractOnDate" | "NotEnrolledOnDate" | "PlanNotEffective" | "ServiceNotListed" | "ServiceNotCovered" | "WaitingPeriod" | "BenefitUsedUp" | "YearlyLimitUsedUp" | "AuthorizationMissing" | "ExtraWithoutLens";
 }
 
 export interface OverviewService {
   code: string; description: string; category: ServiceCategory; outcome: Eligibility["outcome"]; reason: Eligibility["reason"]; isPartlyUsed: boolean; memberShare: string | null;
-  priceLimit: string | null; memberPercent: number; memberFixed: string | null; benefit: BenefitRoom | null; exclusions: string | null; needsAuthorization: boolean;
+  priceLimit: string | null; memberPercent: number; memberFixed: string | null; benefit: BenefitRoom | null; exclusions: string | null; needsAuthorization: boolean; part: GlassesPart; asksEye: boolean;
 }
 export interface Overview {
   checkId: string; outcome: Eligibility["outcome"]; reason: Eligibility["reason"]; planName: string | null; yearlyLimit: string | null; yearlyLeft: string | null; validUntil: string; services: OverviewService[];
@@ -34,7 +38,7 @@ export interface Overview {
 export type ClaimState = "Draft" | "Submitted" | "UnderReview" | "NeedsInformation" | "Resubmitted" | "Approved" | "PartiallyApproved" | "Denied" | "AppealPending" | "Cancelled" | "AwaitingSecondApproval" | "SettlementPending" | "SettlementFailed" | "Settled" | "Reversed";
 export type DecisionReason = "MeetsPlan" | "PriceAbovePlan" | "ServiceNotCovered" | "NotEnrolled" | "MissingEvidence" | "PossibleDuplicate" | "LimitReached" | "Other";
 export interface ClaimSummary { id: string; partner: string; memberNumber: string; serviceDate: string; state: ClaimState; total: string; isMine: boolean; createdAt: string }
-export interface ClaimLine { id: string; serviceCode: string; description: string; quantity: number; unitPrice: string; amount: string; finding: Eligibility["reason"] | null; most: string | null; suggested: string | null; benefit: BenefitRoom | null }
+export interface ClaimLine { id: string; serviceCode: string; description: string; quantity: number; unitPrice: string; amount: string; finding: Eligibility["reason"] | null; most: string | null; suggested: string | null; benefit: BenefitRoom | null; eye: EyeSide; part: GlassesPart | null }
 export interface ClaimRevision { number: number; note: string | null; total: string; submittedAt: string | null; lines: ClaimLine[] }
 export interface ClaimDocument { id: string; revision: number; fileName: string; size: number; scan: "Waiting" | "Clean" | "Infected"; canRemove: boolean }
 export interface ClaimDecision { round: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; decidedAt: string; needsSecondApproval: boolean; secondReviewerAgreed: boolean | null; secondReviewerNote: string | null; byMe: boolean }
@@ -52,17 +56,18 @@ export interface AuthorizationSummary {
   id: string; partner: string; memberNumber: string; treatmentDate: string; state: AuthorizationState; isLate: boolean; code: string | null; validUntil: string | null; claimBy: string | null;
   isExpired: boolean; isUsed: boolean; isMine: boolean; createdAt: string;
 }
-export interface AuthorizableService { code: string; description: string; priceLimit: string }
+export interface AuthorizableService { code: string; description: string; priceLimit: string; asksEye: boolean }
 export interface Authorization {
   summary: AuthorizationSummary; planName: string; version: number; reason: string; lateReason: string | null; validFrom: string | null; claimId: string | null; limitLeft: string | null;
   lines: ClaimLine[];
   decisions: { round: number; outcome: AuthorizationState; note: string | null; insurerPays: string; decidedAt: string; needsSecondApproval: boolean; secondReviewerAgreed: boolean | null; secondReviewerNote: string | null; byMe: boolean;
     lines: { lineId: string; units: number; allowed: string; memberPays: string; insurerPays: string }[] }[];
   history: { state: AuthorizationState; note: string | null; byUs: boolean; at: string }[];
+  overlaps: { serviceCode: string; otherRequest: string | null; otherTreatment: string | null }[];
 }
 export interface MyAuthorization {
   id: string; clinic: string; insurer: string; treatmentDate: string; state: AuthorizationState; code: string | null; validUntil: string | null; note: string | null; isUsed: boolean; requestedAt: string;
-  lines: { description: string; quantity: number; units: number | null; allowed: string | null; memberPays: string | null }[];
+  lines: { description: string; quantity: number; units: number | null; allowed: string | null; memberPays: string | null; eye: EyeSide }[];
 }
 export type SettlementState = "Prepared" | "Sending" | "Paid" | "Failed" | "Cancelled";
 export interface Payable { claimId: string; clinic: string; memberNumber: string; state: ClaimState; amount: string }
@@ -74,21 +79,21 @@ export interface Notice { id: string; claimId: string | null; state: ClaimState 
 
 export interface MyCoverage {
   enrollmentId: string; insurer: string; memberNumber: string; memberName: string; planName: string; startsOn: string; endsOn: string;
-  annualLimit: string; used: string; held: string; services: { description: string; isCovered: boolean; memberPercent: number; waitingDays: number; memberFixed: string | null; category: ServiceCategory; benefit: string | null; amountLimit: string | null; times: number | null; everyMonths: number | null; exclusions: string | null; needsAuthorization: boolean }[];
+  annualLimit: string; used: string; held: string; services: { description: string; isCovered: boolean; memberPercent: number; waitingDays: number; memberFixed: string | null; category: ServiceCategory; benefit: string | null; amountLimit: string | null; times: number | null; everyMonths: number | null; exclusions: string | null; needsAuthorization: boolean; counting: Counting | null; moneyMonths: number | null }[];
   benefits: MyBenefit[];
 }
 export interface MyCoverCheck { clinic: string; insurer: string; at: string; allBenefits: boolean }
-export interface MyBenefit { name: string; amountLimit: string | null; amountLeft: string | null; times: number | null; everyMonths: number | null; unitsLeft: number | null; freeAgainOn: string | null; exclusions: string | null }
+export interface MyBenefit { name: string; amountLimit: string | null; amountLeft: string | null; times: number | null; everyMonths: number | null; unitsLeft: number | null; freeAgainOn: string | null; exclusions: string | null; counting: Counting; moneyMonths: number | null; isLarger: boolean; framesLeft: number | null; lensesLeft: number | null; larger: string | null }
 export interface MyClaimSummary { id: string; clinic: string; insurer: string; planName: string; serviceDate: string; state: ClaimState; version: number; total: string; clinicAccepted: boolean; mayAppeal: boolean }
 export interface MyClaim {
-  claim: MyClaimSummary; lines: { description: string; quantity: number; amount: string }[];
+  claim: MyClaimSummary; lines: { description: string; quantity: number; amount: string; eye: EyeSide }[];
   decisions: { number: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
   payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; at: string }[];
 }
 export type DashboardKey = "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
 export interface AuditLine { at: string; action: string; who: string; succeeded: boolean; detail: string | null }
-export type HintKind = "SameBillTwice" | "SimilarBill" | "PriceFarAbovePlan" | "ManyVisits" | "JustBelowSecondApproval" | "SplitBill" | "DocumentDiffers" | "DocumentNotReadable" | "UnusualPattern";
+export type HintKind = "SameBillTwice" | "SimilarBill" | "PriceFarAbovePlan" | "ManyVisits" | "JustBelowSecondApproval" | "SplitBill" | "MayOverlap" | "DocumentDiffers" | "DocumentNotReadable" | "UnusualPattern";
 export interface Hint { id: string; kind: HintKind; strength: "Notice" | "Strong"; detail: string | null; relatedClaimId: string | null; at: string; isUseful: boolean | null; note: string | null }
 export interface ReadingValue {
   id: string; name: "ClinicName" | "MemberNumber" | "ServiceDate" | "Total" | "Item"; status: "Found" | "NotFound" | "Unclear"; value: string | null; code: string | null; quantity: number | null;

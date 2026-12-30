@@ -243,8 +243,10 @@ public sealed class AuthorizationLine : IPricedLine
     public int Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
     public decimal Amount { get; private set; }
+    public EyeSide Eye { get; private set; }
 
-    public static AuthorizationLine Create(Guid authorizationId, int position, string serviceCode, string description, int quantity, decimal unitPrice, DateTimeOffset now)
+    public static AuthorizationLine Create(Guid authorizationId, int position, string serviceCode, string description, int quantity, decimal unitPrice, DateTimeOffset now,
+        EyeSide eye = EyeSide.NotStated)
     {
         if (quantity is < 1 or > 100)
         {
@@ -262,6 +264,7 @@ public sealed class AuthorizationLine : IPricedLine
             Quantity = quantity,
             UnitPrice = price,
             Amount = Naira.Require(price * quantity, "amount"),
+            Eye = eye,
         };
     }
 }
@@ -295,7 +298,7 @@ public sealed class AuthorizationDecision
 
         var id = Guid.CreateVersion7(now);
         var lines = allowances.Select(a => AuthorizationDecisionLine.Create(id, a, chosen[a.Line.Id], now)).ToList();
-        LineAllowance.RequireRoomForAll(allowances, chosen);
+        LineAllowance.RequireRoomForAll(allowances, chosen, isClaim: false);
         var allowed = lines.Sum(l => l.Allowed);
         var outcome = allowed == 0 ? AuthorizationState.Refused
             : allowed == allowances.Sum(a => a.Line.Amount) ? AuthorizationState.Approved : AuthorizationState.PartiallyApproved;
@@ -350,7 +353,7 @@ public sealed class AuthorizationDecisionLine
             Id = Guid.CreateVersion7(now),
             DecisionId = decisionId,
             LineId = allowance.Line.Id,
-            Units = allowance.Units(allowed),
+            Units = allowance.Pieces(allowed),
             UnitCap = allowance.UnitCap,
             Allowed = allowed,
             MemberPays = member,
@@ -401,6 +404,9 @@ public sealed class AuthorizationHold
     public DateOnly ServiceDate { get; private set; }
     public int Units { get; private set; }
     public decimal Amount { get; private set; }
+    public int Frames { get; private set; }
+    public int Lenses { get; private set; }
+    public Guid? LargerId { get; private set; }
 
     /// <summary>Empty while a second reviewer still has to agree.</summary>
     public DateOnly? HeldUntil { get; private set; }

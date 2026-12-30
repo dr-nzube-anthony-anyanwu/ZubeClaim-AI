@@ -5,6 +5,7 @@ using ZubeClaim.Api.Security;
 using ZubeClaim.Application.Authorizations;
 using ZubeClaim.Application.Security;
 using ZubeClaim.Domain.Authorizations;
+using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 
 namespace ZubeClaim.Api.Endpoints;
@@ -12,7 +13,7 @@ namespace ZubeClaim.Api.Endpoints;
 public sealed record RequestedServiceRequest(
     [property: Required, StringLength(30)] string ServiceCode,
     [property: Range(1, 100)] int Quantity,
-    [property: Required, RegularExpression(Money.Pattern)] string UnitPrice);
+    [property: Required, RegularExpression(Money.Pattern)] string UnitPrice, EyeSide Eye = EyeSide.NotStated);
 public sealed record NewAuthorizationRequest(Guid EligibilityCheckId, [property: Required, StringLength(1000)] string Reason,
     [property: StringLength(1000)] string? LateReason, [property: Required, MaxLength(AuthorizationLine.Most)] IReadOnlyList<RequestedServiceRequest> Services);
 public sealed record AuthorizationDecisionRequest(int Version, [property: StringLength(1000)] string? Note,
@@ -20,15 +21,15 @@ public sealed record AuthorizationDecisionRequest(int Version, [property: String
 public sealed record AuthorizationDaysRequest([property: Range(7, 90)] int Days);
 public sealed record AuthorizationDaysResponse(int Days);
 
-public sealed record AuthorizableServiceResponse(string Code, string Description, string PriceLimit);
+public sealed record AuthorizableServiceResponse(string Code, string Description, string PriceLimit, bool AsksEye);
 public sealed record AuthorizationLineResponse(Guid Id, string ServiceCode, string Description, int Quantity, string UnitPrice, string Amount,
-    CoverageReason? Finding, string? Most, string? Suggested, BenefitRoomResponse? Benefit);
+    CoverageReason? Finding, string? Most, string? Suggested, BenefitRoomResponse? Benefit, EyeSide Eye, GlassesPart? Part);
 public sealed record AuthorizedLineResponse(Guid LineId, int Units, string Allowed, string MemberPays, string InsurerPays);
 public sealed record AuthorizationDecisionResponse(int Round, AuthorizationState Outcome, string? Note, string InsurerPays, DateTimeOffset DecidedAt,
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe, IReadOnlyList<AuthorizedLineResponse> Lines);
 public sealed record AuthorizationResponse(AuthorizationSummary Summary, string PlanName, int Version, string Reason, string? LateReason, DateOnly? ValidFrom,
     Guid? ClaimId, string? LimitLeft, IReadOnlyList<AuthorizationLineResponse> Lines, IReadOnlyList<AuthorizationDecisionResponse> Decisions,
-    IReadOnlyList<AuthorizationEventView> History);
+    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps);
 
 public sealed class AuthorizationEndpoints : IEndpointModule
 {
@@ -43,11 +44,11 @@ public sealed class AuthorizationEndpoints : IEndpointModule
 
         var clinic = endpoints.MapGroup(root).RequireAuthorization(Policies.ProviderStaff);
         clinic.MapGet("/services/{checkId:guid}", async (Guid checkId, IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
-            TypedResults.Ok((await service.ListServicesAsync(actors.Current!, checkId, cancel)).Select(s => new AuthorizableServiceResponse(s.Code, s.Description, Money.Write(s.Price)))));
+            TypedResults.Ok((await service.ListServicesAsync(actors.Current!, checkId, cancel)).Select(s => new AuthorizableServiceResponse(s.Code, s.Description, Money.Write(s.Price), s.AsksEye))));
         clinic.MapPost("/", async Task<Results<Created<CreatedResponse>, NotFound>> (NewAuthorizationRequest request,
             [FromHeader(Name = "Idempotency-Key")] Guid key, IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
             await service.RequestAsync(actors.Current!, new NewAuthorization(request.EligibilityCheckId, request.Reason, request.LateReason,
-                [.. request.Services.Select(s => new RequestedService(s.ServiceCode, s.Quantity, Money.Read(s.UnitPrice)))]), key, cancel) is { } id
+                [.. request.Services.Select(s => new RequestedService(s.ServiceCode, s.Quantity, Money.Read(s.UnitPrice), s.Eye))]), key, cancel) is { } id
                 ? TypedResults.Created($"{root}/{id}", new CreatedResponse(id))
                 : TypedResults.NotFound());
         clinic.MapPost("/{id:guid}/answer", async (Guid id, MessageRequest request, IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
@@ -90,10 +91,10 @@ public sealed class AuthorizationEndpoints : IEndpointModule
 
     private static AuthorizationResponse Describe(AuthorizationView a) => new(a.Summary, a.PlanName, a.Version, a.Reason, a.LateReason, a.ValidFrom, a.ClaimId, Text(a.LimitLeft),
         [.. a.Lines.Select(l => new AuthorizationLineResponse(l.Id, l.ServiceCode, l.Description, l.Quantity, Money.Write(l.UnitPrice), Money.Write(l.Amount), l.Finding, Text(l.Most), Text(l.Suggested),
-            l.Benefit is { } room ? new BenefitRoomResponse(room.Name, room.UnitsLeft, Text(room.AmountLeft)) : null))],
+            BenefitRoomResponse.From(l.Benefit), l.Eye, l.Part))],
         [.. a.Decisions.Select(d => new AuthorizationDecisionResponse(d.Round, d.Outcome, d.Note, Money.Write(d.InsurerPays), d.DecidedAt, d.NeedsSecondApproval, d.SecondReviewerAgreed,
             d.SecondReviewerNote, d.ByMe, [.. d.Lines.Select(l => new AuthorizedLineResponse(l.LineId, l.Units, Money.Write(l.Allowed), Money.Write(l.MemberPays), Money.Write(l.InsurerPays)))]))],
-        a.History);
+        a.History, a.Overlaps);
 
     private static string? Text(decimal? amount) => amount is { } value ? Money.Write(value) : null;
 

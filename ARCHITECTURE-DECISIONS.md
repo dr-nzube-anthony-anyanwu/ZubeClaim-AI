@@ -36,6 +36,7 @@
 | 033 | Follows the plan approved 29 December 2026 | Eye care benefits: limits, how often, fixed shares; the database records each use | More rules to explain; past claims are not counted |
 | 034 | Follows the plan approved 29 December 2026 | Benefits before care: a clinic sees all benefits of one confirmed person | Clinics learn more than before, including price limits; every look is recorded and visible to the patient |
 | 035 | Follows the plan approved 29 December 2026 | Authorization before treatment, decided by people, with the benefit set aside | Clinics need not phone; a hold can block a benefit for some weeks. Without a fitting authorization such a service is not paid |
+| 036 | Follows the plan approved 30 December 2026 | Honest optical limits: pairs counted by frames and lenses, larger limits, money per number of months, the eye as a label | Closer to published plans, and old plans calculate the same; some choices are ours and need an insurer's confirmation |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -345,6 +346,31 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Alternatives:** using claims with a flag (two different decisions in one record); trusting the code alone (a copied code would work); setting nothing aside (two approvals could promise the same last frame).
 - **Limits:** no attached files yet; an insurer cannot withdraw an approval; no connection to a real HMO. Real validity periods and rules for urgent care need an insurer and a lawyer.
 - **Rollback:** publish plans without such services. The database goes forward only.
+
+## ADR-036: Honest optical limits
+- **Context:** published Nigerian plans give glasses inside a limit for all eye care, often once in two years. We had one benefit per service, money per plan version, and pieces. A pair on one claim looked like three uses, and a renewal started the money again.
+- **Pairs are counted by their parts.** One pair is one frame and two lenses. Frames and lenses are counted separately, over all claims and clinics, by date of service. Complete glasses use one frame and two lenses. What is left of a pair can be used later. The first draft, "one claim is one use", was wrong: five pairs on one claim would have been one use, and one pair billed in two visits would have been two. The owner corrected it.
+- **Extras,** such as a coating, use money only, and only together with a paid lens on the same claim.
+- **Two levels of limits, and the yearly limit.** A larger limit counts money only. The smallest rest decides. Deeper levels were left out, because no published plan we found needs them.
+- **Money can run for a number of months** instead of a plan version. It then continues across renewals.
+- **A renewal must not forget by accident.** A benefit can name the codes it continues. Before publishing, the system lists every limit that would start again. Publishing then needs a clear yes, and that yes is in the activity record.
+- **A new larger limit** counts from the first day of its plan version. Care before that day was decided without it and is not judged again. The insurer must say whether the limit is new or continues; the system never guesses. Introduced in the middle of a year, it gives its full amount from that day. If an insurer wants a part of it, it enters a smaller amount.
+- **The eye** (right OD, left OS, both OU, not applicable) is a label. It never raises a limit. An approval for one eye does not fit the other. The same service for the same eye twice on one claim is refused. Both eyes and one eye, or complete glasses and their parts, are pointed out to a person, without accusing anybody. No prescription values are stored.
+
+**Our own product choices, not general HMO rules.** An insurer must confirm them before real use:
+| Question | Our choice |
+|---|---|
+| The insurer pays part of a frame or lens | It uses up the whole piece |
+| The patient pays a piece alone | It uses nothing of the pair. Older kinds of benefits keep their rule |
+| The money is not enough | From top to bottom of the claim, extras last. The reviewer may divide it differently within the limits |
+| Frame today, lenses in a year | Each is free again 24 months after its own date |
+| A clinic charges another price than its neighbour | One price per plan for all clinics (owner, unconfirmed) |
+| "Two years" | Counted from the date of service to the same day 24 months later; at the end of a shorter month, its last day |
+
+- **Security:** one database function, `benefit_room`, counts all levels for checks, claims, approvals, hints and pages. The same lock per patient and insurer as before. Triggers refuse more than what is left, a missing eye, a coating without a lens, and nonsense in a plan, also without our program.
+- **Migration:** every new column may stay empty. Existing plans calculate exactly as before, which 150 random cases compare with the old function. Rule version 2026.5, hint rules `hints-2`. The learned model was not changed.
+- **Limits:** use under a plan or a benefit code that nobody named is not found. An administrator can still start a limit again on purpose. Whether glasses were really handed over is not known.
+- **Rollback:** publish plans without the new settings. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

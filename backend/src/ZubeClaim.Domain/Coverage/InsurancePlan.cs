@@ -109,12 +109,18 @@ public sealed class PlanService
     /// <summary>The insurer must agree before treatment. Without an authorization a claim for it is worth nothing.</summary>
     public bool NeedsAuthorization { get; private set; }
 
+    /// <summary>Needed only for benefits that count pairs of glasses.</summary>
+    public GlassesPart Part { get; private set; }
+
+    /// <summary>The clinic must say right eye, left eye or both.</summary>
+    public bool AsksEye { get; private set; }
+
     public MemberShare Share => new(MemberPercent, MemberFixed);
 
     public static PlanService Create(PlanVersion version, string code, string description, bool isCovered,
         decimal price, decimal memberPercent, int waitingDays, DateTimeOffset now,
         decimal? memberFixed = null, ServiceCategory category = ServiceCategory.Other, PlanBenefit? benefit = null,
-        bool needsAuthorization = false)
+        bool needsAuthorization = false, GlassesPart part = GlassesPart.None, bool asksEye = false)
     {
         version.RequireDraft();
         if (memberFixed is not null && memberPercent != 0)
@@ -130,6 +136,11 @@ public sealed class PlanService
         if (benefit is not null && !isCovered)
         {
             throw new DomainRuleException("A service that is not covered cannot use a benefit.");
+        }
+
+        if (benefit is { Counting: BenefitCounting.Pairs } && part is GlassesPart.None)
+        {
+            throw new DomainRuleException("This benefit counts pairs of glasses. Say whether the service is a frame, a lens, complete glasses or an extra.");
         }
 
         if (needsAuthorization && !isCovered)
@@ -162,6 +173,8 @@ public sealed class PlanService
             Category = category,
             BenefitId = benefit?.Id,
             NeedsAuthorization = needsAuthorization,
+            Part = part,
+            AsksEye = asksEye,
         };
     }
 }

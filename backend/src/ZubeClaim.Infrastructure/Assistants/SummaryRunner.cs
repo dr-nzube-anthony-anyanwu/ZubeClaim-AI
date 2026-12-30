@@ -7,6 +7,7 @@ using Npgsql;
 using NpgsqlTypes;
 using ZubeClaim.Application.Assistants;
 using ZubeClaim.Domain.Assistants;
+using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Infrastructure.Intelligence;
@@ -29,7 +30,11 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
     private sealed record EnrollmentRow(DateOnly From, DateOnly To, DateOnly First, DateOnly PlanFrom, DateOnly PlanTo);
     private sealed record ServiceRow(string Code, bool IsCovered, decimal Price, decimal MemberPercent, int WaitingDays,
         decimal? MemberFixed, Guid? BenefitId, int? UnitsLeft, decimal? AmountLeft,
-        bool AuthorizationMissing = false, Guid? AuthorizedLine = null, int? AuthorizedUnits = null, decimal? AuthorizedCap = null, decimal? AuthorizedAmount = null);
+        bool AuthorizationMissing = false, Guid? AuthorizedLine = null, int? AuthorizedUnits = null, decimal? AuthorizedCap = null, decimal? AuthorizedAmount = null,
+        EyeSide Eye = EyeSide.NotStated, GlassesPart Part = GlassesPart.None, int? FramesLeft = null, int? LensesLeft = null, Guid? LargerId = null, decimal? LargerLeft = null)
+    {
+        public BenefitRoom Room(Guid benefit) => new(benefit, string.Empty, UnitsLeft, AmountLeft, FramesLeft, LensesLeft, LargerId is { } above ? new LargerRoom(above, string.Empty, LargerLeft) : null);
+    }
     private sealed record HintRow(HintKind Kind, HintStrength Strength, bool Answered);
     private sealed record ValueRow(ValueName Name, ValueStatus Status, string? Value, string? Code, int? Quantity);
     private sealed record DocumentRow(ReadingStatus? Status, IReadOnlyList<ValueRow> Values);
@@ -90,19 +95,19 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
     /// <summary>Compares names and numbers here, inside our program, and passes on only the results.</summary>
     private static SummaryCase Minimize(Row row)
     {
-        var services = row.Services.ToDictionary(s => s.Code);
+        var services = row.Services.ToDictionary(s => (s.Code, s.Eye));
         var unlisted = 0;
         var lines = row.Claim.Items.Select(item =>
         {
-            var service = services.GetValueOrDefault(item.Code);
+            var service = services.GetValueOrDefault((item.Code, item.Eye));
             var answer = CoverageEvaluator.Evaluate(new CoverageFacts(row.Contract is { } c ? new DatePeriod(c.From, c.To) : null,
                 new EnrollmentFacts(new DatePeriod(row.Enrollment.From, row.Enrollment.To), row.Enrollment.First, new DatePeriod(row.Enrollment.PlanFrom, row.Enrollment.PlanTo)),
                 service is null ? null : new ServiceFacts(service.IsCovered, service.Price, new MemberShare(service.MemberPercent, service.MemberFixed), service.WaitingDays,
-                    service.BenefitId is { } benefit ? new BenefitRoom(benefit, string.Empty, service.UnitsLeft, service.AmountLeft) : null,
+                    service.BenefitId is { } benefit ? service.Room(benefit) : null,
                     service.AuthorizedLine is { } agreed ? new AuthorizedService(agreed, service.AuthorizedUnits!.Value, service.AuthorizedCap!.Value, service.AuthorizedAmount!.Value) : null,
-                    service.AuthorizationMissing)), row.Claim.Day);
+                    service.AuthorizationMissing, service.Part)), row.Claim.Day);
             // A code that is not in the plan was typed by the clinic and could hold anything, so it gets a neutral name.
-            return (item.Code, Line: new SummaryLine(service is null ? $"Unlisted service {++unlisted}" : item.Code, item.Quantity, item.UnitPrice, service?.Price, answer.Outcome, answer.Reason, service?.UnitsLeft, service?.AmountLeft));
+            return (item.Code, Line: new SummaryLine(service is null ? $"Unlisted service {++unlisted}" : item.Code, item.Quantity, item.UnitPrice, service?.Price, answer.Outcome, answer.Reason, service?.BenefitId is { } id ? service.Room(id).PiecesLeft(service.Part) : null, service?.BenefitId is { } of ? service.Room(of).MoneyLeft : null));
         }).ToList();
         var labels = lines.GroupBy(l => l.Code).ToDictionary(g => g.Key, g => g.First().Line.Label);
         var claimed = new ClaimedValues(row.Claim.Clinic, row.MemberNumber, row.Claim.Day, row.Claim.Total, row.Claim.Items);

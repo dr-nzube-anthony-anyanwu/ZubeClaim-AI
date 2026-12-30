@@ -209,10 +209,10 @@ public sealed class BenefitLimitTests
         // The same function on its own small tables, against a slow and simple count of every possible period. Nothing is kept.
         await using var connection = new NpgsqlConnection(TestSettings.MigrationDatabase);
         await connection.OpenAsync(Cancel);
-        var text = (string)(await RunAsync(connection, "SELECT pg_get_functiondef('app.benefit_room(uuid,uuid,date,uuid,boolean)'::regprocedure)"))!;
+        var text = (string)(await RunAsync(connection, "SELECT pg_get_functiondef('app.limit_room(uuid,uuid,date,uuid,boolean)'::regprocedure)"))!;
         await using var transaction = await connection.BeginTransactionAsync(Cancel);
         await RunAsync(connection, "CREATE SCHEMA trial; CREATE TABLE trial.benefits AS SELECT * FROM app.plan_benefits WITH NO DATA; CREATE TABLE trial.uses AS SELECT * FROM app.benefit_uses WITH NO DATA");
-        await RunAsync(connection, text.Replace("app.benefit_room", "trial.room", StringComparison.Ordinal).Replace("app.plan_benefits", "trial.benefits", StringComparison.Ordinal)
+        await RunAsync(connection, text.Replace("app.limit_room", "trial.room", StringComparison.Ordinal).Replace("app.plan_benefits", "trial.benefits", StringComparison.Ordinal)
             .Replace("app.benefit_uses", "trial.uses", StringComparison.Ordinal));
         var random = new Random(24);
         var start = new DateOnly(2023, 1, 1);
@@ -221,7 +221,7 @@ public sealed class BenefitLimitTests
             int times = random.Next(1, 5), months = random.Next(1, 26);
             var uses = Enumerable.Range(0, random.Next(0, 9)).Select(_ => (Date: start.AddDays(random.Next(0, 1_200)), Units: random.Next(1, 3))).ToList();
             var values = string.Join(',', uses.Select(u => $"('{Guid.Empty}'::uuid, '{Guid.Empty}'::uuid, 'B', '{u.Date:yyyy-MM-dd}'::date, {u.Units}, gen_random_uuid(), '{Guid.Empty}'::uuid)"));
-            await RunAsync(connection, $"DELETE FROM trial.benefits; DELETE FROM trial.uses; INSERT INTO trial.benefits (id, insurer_id, code, times, every_months) VALUES ('{Guid.Empty}', '{Guid.Empty}', 'B', {times}, {months})");
+            await RunAsync(connection, $"DELETE FROM trial.benefits; DELETE FROM trial.uses; INSERT INTO trial.benefits (id, insurer_id, code, times, every_months, counting) VALUES ('{Guid.Empty}', '{Guid.Empty}', 'B', {times}, {months}, 'Pieces')");
             if (uses.Count > 0)
             {
                 await RunAsync(connection, $"INSERT INTO trial.uses (member_id, insurer_id, benefit_code, service_date, units, claim_id, benefit_id) VALUES {values}");

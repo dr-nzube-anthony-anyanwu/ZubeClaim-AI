@@ -26,6 +26,9 @@ public enum CoverageReason
 
     /// <summary>Only on a claim: the service needs an authorization and none that fits is linked.</summary>
     AuthorizationMissing,
+
+    /// <summary>Only on a claim: a coating or tint without a lens that is paid for.</summary>
+    ExtraWithoutLens,
 }
 
 /// <summary>
@@ -36,16 +39,44 @@ public sealed record CoverageFacts(
     DatePeriod? Contract, EnrollmentFacts? Enrollment, ServiceFacts? Service, decimal? YearlyLeft = null);
 public sealed record EnrollmentFacts(DatePeriod Period, DateOnly FirstEnrolledOn, DatePeriod PlanPeriod);
 public sealed record ServiceFacts(bool IsCovered, decimal Price, MemberShare Share, int WaitingDays, BenefitRoom? Benefit = null,
-    AuthorizedService? Authorized = null, bool AuthorizationMissing = false);
+    AuthorizedService? Authorized = null, bool AuthorizationMissing = false, GlassesPart Part = GlassesPart.None)
+{
+    /// <summary>Pieces of this service that still fit. Null means "no such limit".</summary>
+    public int? PiecesLeft => Benefit?.PiecesLeft(Part);
+}
 
 /// <summary>What the insurer agreed to before treatment, for one service. A claim never gets more than this.</summary>
 public sealed record AuthorizedService(Guid LineId, int Units, decimal UnitCap, decimal Amount);
 
-/// <summary>What is left of a benefit on the date of service, before this claim. Null means "no such limit".</summary>
-public sealed record BenefitRoom(Guid Id, string Name, int? UnitsLeft, decimal? AmountLeft)
+/// <summary>
+/// What is left of a benefit on the date of service, before this claim. Null means "no such limit". A benefit that counts pairs
+/// has frames and lenses instead of units.
+/// </summary>
+public sealed record BenefitRoom(Guid Id, string Name, int? UnitsLeft, decimal? AmountLeft, int? FramesLeft = null, int? LensesLeft = null, LargerRoom? Larger = null)
 {
-    public bool IsUsedUp => UnitsLeft <= 0 || AmountLeft <= 0;
+    public bool CountsPairs => FramesLeft is not null;
+
+    /// <summary>The smaller rest decides.</summary>
+    public decimal? MoneyLeft => AmountLeft is null ? Larger?.AmountLeft : Larger?.AmountLeft is { } above ? Math.Min(AmountLeft.Value, above) : AmountLeft;
+
+    public int? PiecesLeft(GlassesPart part)
+    {
+        if (!CountsPairs)
+        {
+            return UnitsLeft;
+        }
+
+        var (frames, lenses) = part.Contains();
+        int? byFrames = frames == 0 ? null : FramesLeft / frames;
+        int? byLenses = lenses == 0 ? null : LensesLeft / lenses;
+        return byFrames is null ? byLenses : byLenses is null ? byFrames : Math.Min(byFrames.Value, byLenses.Value);
+    }
+
+    public bool IsUsedUp(GlassesPart part = GlassesPart.None) => PiecesLeft(part) <= 0 || MoneyLeft <= 0;
 }
+
+/// <summary>The limit above a benefit.</summary>
+public sealed record LargerRoom(Guid Id, string Name, decimal? AmountLeft);
 
 public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Reason, decimal? MemberShare = null)
 {
@@ -59,7 +90,7 @@ public sealed record CoverageDecision(CoverageOutcome Outcome, CoverageReason Re
 /// </summary>
 public static class CoverageEvaluator
 {
-    public const string RuleVersion = "2026.4";
+    public const string RuleVersion = "2026.5";
 
     /// <summary>Whether the person has a plan at this clinic on this date at all. The services are looked at one by one.</summary>
     public static CoverageDecision EvaluatePlan(CoverageFacts facts, DateOnly serviceDate) =>
@@ -94,7 +125,7 @@ public static class CoverageEvaluator
         }
 
         var (member, insurer) = Naira.Split(service.Price, service.Share);
-        if (service.Benefit is { IsUsedUp: true })
+        if (service.Benefit?.IsUsedUp(service.Part) is true)
         {
             return No(CoverageReason.BenefitUsedUp);
         }
@@ -104,7 +135,7 @@ public static class CoverageEvaluator
             return No(CoverageReason.YearlyLimitUsedUp);
         }
 
-        return insurer > service.Benefit?.AmountLeft || insurer > facts.YearlyLeft
+        return insurer > service.Benefit?.MoneyLeft || insurer > facts.YearlyLeft
             ? new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None)
             : new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None, member);
     }

@@ -3,7 +3,7 @@
   "generator": "claims-2",
   "seed": 42,
   "dataFingerprint": "b4e87881fcb8cc283dc4422fd44910b6f23afb8058e34395ff371a043aab6419",
-  "rules": "hints-1",
+  "rules": "hints-2",
   "claims": {
     "learn": 3000,
     "choose": 1000,

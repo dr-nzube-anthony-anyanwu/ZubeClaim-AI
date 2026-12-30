@@ -9,16 +9,17 @@ namespace ZubeClaim.Application.Portals;
 public sealed record MyCoverageView(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
     DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, decimal Held, IReadOnlyList<MyServiceView> Services, IReadOnlyList<MyBenefitView> Benefits);
 public sealed record MyBenefitView(string Name, decimal? AmountLimit, decimal? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
-    DateOnly? FreeAgainOn, string? Exclusions);
+    DateOnly? FreeAgainOn, string? Exclusions, BenefitCounting Counting, int? MoneyMonths, bool IsLarger, int? FramesLeft, int? LensesLeft, string? Larger);
 public sealed record MyCoverCheckView(string Clinic, string Insurer, DateTimeOffset At, bool AllBenefits);
 public sealed record MyServiceView(string Description, bool IsCovered, decimal MemberPercent, int WaitingDays, decimal? MemberFixed,
-    ServiceCategory Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization);
-public sealed record MyAuthorizationLineView(string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays);
+    ServiceCategory Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization,
+    BenefitCounting? Counting, int? MoneyMonths);
+public sealed record MyAuthorizationLineView(string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, EyeSide Eye);
 public sealed record MyAuthorizationView(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
     string? Note, bool IsUsed, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineView> Lines);
 public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, decimal Total, bool ClinicAccepted);
-public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount);
+public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount, EyeSide Eye);
 public sealed record MyDecisionView(int Number, ClaimState Outcome, DecisionReason Reason, string? Note, decimal Submitted,
     decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
 public sealed record MyPaymentView(bool IsReversal, decimal Amount, DateTimeOffset At);
