@@ -43,8 +43,21 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 30 December 2026: **EC-01c accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an unused approval can block a benefit for up to 44 days, or 104 with the longest setting, and an insurer needs a second reviewer after a refusal or for a large amount. The owner also authorized pushing it. All five slices of the eye care upgrade are accepted.
 - 30 December 2026: CI passed for EC-01c on commit `4bbc081`.
 - 30 December 2026: all documents were compared with the code at the owner's request, and outdated statements were corrected.
+- 30 December 2026: CI passed for the document update, commit `8f5734f`.
 
-Next: the owner authorizes Phase 09 planning. Phase 09 stays closed until then.
+## EC-02 product expansion (before Phase 09)
+| Part | Status | Evidence | Owner approval |
+|---|---|---|---|
+| EC-02 research and plan | ACCEPTED | [Research](evidence/ec-02/01-product-and-industry-research.md), [gaps](evidence/ec-02/03-gap-analysis.md), [roadmap](evidence/ec-02/08-implementation-roadmap.md) | Accepted by the owner, 30 December 2026 |
+| S1 Honest optical limits | NOT_STARTED | — | — |
+| S2 One visit | NOT_STARTED | — | — |
+| S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
+| S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED, optional | — | The owner decides after S3 |
+
+- 30 December 2026: the owner authorized planning, research and gap analysis only.
+- 30 December 2026: **EC-02 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with these decisions: D1 build S1, S2 and S3, then decide again; D2 Phase 09 starts after S3 at the earliest; D3 the owner is unsure whether HMOs pay clinics different prices, so prices per clinic are left out; D4 clinics may record outside insurers, labelled and with made-up data only; D5 a second person compares the proof, without blocking care; D6 parents see children under 18 only; D7 no prescription values. D8 to D10 are open. Building is not authorized.
+
+Next: the owner authorizes planning of EC-02 S1. Phase 09 stays closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

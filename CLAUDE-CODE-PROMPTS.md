@@ -208,6 +208,46 @@ Workflow: follow "Continuing the project" in CLAUDE.md. Planning and implementat
 Deliver: summary of changed files, architecture decisions, test/security evidence, local run instructions, remaining risks and a short teaching explanation of the C# concepts used. Update PHASE-STATUS.md and evidence/phase-08/ with sanitized evidence, and mark READY_FOR_REVIEW only if gate passes. Do not mark ACCEPTED yourself, start next phase, push/deploy, or spend credits without owner authorization. Stop for Dr. Tony's review.
 ```
 
+## EC-02 — Product expansion (before Phase 09)
+
+Plan accepted 30 December 2026. Use one prompt at a time. Prompts for the optional parts S4 to S6 are in `evidence/ec-02/11-claude-code-prompts.md`.
+
+### Common rules (part of every prompt)
+```text
+Read CLAUDE.md, IMPLEMENTATION.md sections 2, 3, 10 and 11, PHASE-STATUS.md and evidence/ec-02/.
+Check the code before you believe a document. Plan only: no edits, no migrations, no packages, no push.
+Preserve accepted phases, the design system, tenant separation, RLS, two-step sign-in and the rule that people decide.
+Made-up data and pretend money only. Never use a real HMO's name in example data.
+Present: what changes for people, gaps, threats with a test that must fail safely, files, two migrations after a backup
+restored as a test, checks, decisions with your recommendation, limits, going back. Plain English, short tables.
+Stop and wait for my approval. After building: two clean builds, all tests, ten scans, live test, deliberate faults,
+report and learning notes, READY_FOR_REVIEW, then stop. Never accept your own work.
+```
+
+### S1 – Honest optical limits
+```text
+I authorize planning of EC-02 S1 only: nested limits, money per number of months, one pair counted once, and the eye
+on claim and request lines. Use evidence/ec-02/09, part S1, and draft ADR-036. Threats TR-81 to TR-83.
+Every existing plan must calculate exactly as before; prove it. Plan an independent calculation, and a race between
+two different clinics. Prices per clinic are left out (decision D3). Follow the common rules.
+```
+
+### S2 – One visit
+```text
+I authorize planning of EC-02 S2 only: an insurance visit that connects check, authorizations and claim, services taken
+over instead of typed again, several authorizations for one claim, children under 18 linked by the insurer, and an
+optional referral note. Drafts ADR-037 and 038, threats TR-84 to TR-86. Show how existing links move without loss.
+No medical notes and no prescription values. A claim without a visit must still work. Follow the common rules.
+```
+
+### S3 – Insurers outside ZubeClaim
+```text
+I authorize planning of EC-02 S3 only: clinics record outside insurers and their approvals with person, time, way and
+proof; a second person compares; one list for all work. Draft ADR-039, threats TR-87 to TR-89. ZubeClaim must never call
+such a record approved, and the database must refuse any link to decisions, payments or the ledger. No connection to a
+real insurer. Follow the common rules.
+```
+
 ## Phase 09 — Android mobile client
 
 ```text

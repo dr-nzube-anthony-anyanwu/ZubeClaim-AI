@@ -127,6 +127,13 @@ Recovery of the external SSD (D:) is a separate workstream and not part of this 
 ## Eye care upgrade (between Phase 08 and Phase 09)
 Added by the owner on 29 December 2026 (ADR-031), in five parts with their own approvals: UX-01 design, UX-02 requests for access, EC-01a benefits, EC-01b benefits before care, EC-01c authorization. **Status:** all five accepted on 29 and 30 December 2026. Evidence: `evidence/ux-01` to `evidence/ec-01c`.
 
+## EC-02 product expansion (between the eye care upgrade and Phase 09)
+Plan accepted by the owner on 30 December 2026. Each part needs its own approval to plan, build and accept. Criteria: `evidence/ec-02/09-acceptance-criteria.md`.
+- **S1** Honest optical limits. **Dependency:** none.
+- **S2** One visit. **Dependency:** S1 accepted by owner.
+- **S3** Insurers outside ZubeClaim. **Dependency:** S2 accepted by owner.
+- **Optional, decided after S3:** S4 desk and clock, S5 quotation, S6 money for clinics.
+
 ## Phase 09 — Android mobile client
 **Read:** 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN (in docs/, add .md).
 
@@ -136,7 +143,7 @@ Added by the owner on 29 December 2026 (ADR-031), in five parts with their own a
 
 **Exit gate:** FR-16; real API success, unauthorized access denied, logout clears sensitive state; report if device build not verified.
 
-**Dependency:** Phase 08 accepted by owner.
+**Dependency:** Phase 08 accepted by owner, and EC-02 S3 accepted or released by the owner.
 
 ## Phase 10 — Release hardening and portfolio evidence
 **Read:** 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 11-DATA-PRIVACY, 12-DEVSECOPS, 15-AI-EVALUATION, 18-TESTING-STRATEGY, 19-DEPLOYMENT (in docs/, add .md).

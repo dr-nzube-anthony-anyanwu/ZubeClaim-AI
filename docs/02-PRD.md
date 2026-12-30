@@ -31,6 +31,15 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | EC-01c | The insurer can ask to agree before treatment | A person decides; the benefit is set aside; one approval, one claim; urgent care never waits |
 
 FR-16, the Android app, is the only requirement above that has not been started.
+## Planned: EC-02 (plan accepted 30 December 2026, nothing built)
+| Part | Requirement |
+|---|---|
+| S1 | Limits inside limits, money per number of months, one pair of glasses counted once, right or left eye |
+| S2 | One visit connects check, authorizations and claim; nothing is typed twice; parents see children under 18 |
+| S3 | Clinics record outside insurers' answers with proof, never shown as approved by ZubeClaim |
+| S4 to S6 | Optional: desk and clock, quotation, money for clinics |
+
+Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
 ## Workflows and edge cases
 Expired coverage, network mismatch, exhausted limit, missing item evidence, duplicate submission, partial approval, information requested, revised claim, appeal, concurrent adjudication, settlement failure/retry and reversal. A human reviewer may deny for configured policy reasons only, with explanation and appeal pathway. No automatic denial based on fraud flags.
 ## Non-functional requirements (design targets, not results)

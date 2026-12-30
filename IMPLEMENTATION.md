@@ -18,9 +18,9 @@ Last updated: 30 December 2026, after EC-01c of the eye care upgrade. It holds n
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Start the next phase | I authorize Phase 09 planning. Prepare the plan. |
-| Allow building | I approve the Phase 09 plan with your recommendations. Start building. |
-| Finish a phase | I accept Phase 09. |
+| Start the next part | I authorize EC-02 S1 planning. Prepare the plan. |
+| Allow building | I approve the EC-02 S1 plan with your recommendations. Start building. |
+| Finish a part | I accept EC-02 S1. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -33,7 +33,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01a, eye care benefits | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
-| Phase 09, Android app | **Not authorized** |
+| EC-02, product expansion | Plan accepted, nothing built. S1, S2 and S3 come first, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| Phase 09, Android app | **Not authorized.** Starts after EC-02 S3 at the earliest |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-01c | 591 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-01c; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
@@ -301,6 +302,11 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **How counting stays right:** the database function `active_holds` alone says which holds count. The benefit limits, the yearly limit, the hints and the summaries ask it. Change it only there.
 - **Kept simple:** a request and a claim use the same calculation (`LineAllowance`), through the small interface `IPricedLine`.
 
+### EC-02: research and plan
+- **Done:** public research on Nigerian HMOs and FHIR, a comparison of 16 scenarios with the code, and a plan in six parts. No code.
+- **Learned:** published plans limit glasses inside eye care, per person, often per two years. HMOs must answer within one hour, according to the press. Several use portals, so the phone is no longer the whole problem.
+- **Rule for every part:** an outside insurer's answer is never called approved, and never touches decisions, payments or the ledger.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -319,6 +325,7 @@ Read the part that matches your task before changing anything there.
 ### Coverage
 | What went wrong | Cause | Fix and lesson |
 |---|---|---|
+| A claim can use only one authorization, although a doctor may order more during the visit | EC-01c was designed around one request per claim, and no test followed a whole visit | Open, planned for S2. **Walk through a real working day before fixing a data model** |
 | "Covered" although the yearly limit was used up | The limit arrived in Phase 04, and nobody went back to the check from Phase 03 | The check includes it. **When a new limit is added, look at every place that promises something** |
 
 ### API and build
@@ -403,9 +410,17 @@ Read the part that matches your task before changing anything there.
 | ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
 | Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
 
-The complete list of 80 threats is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+**Limits of today's functions,** found for EC-02 and listed as L1 to L15 in [evidence/ec-02/02-existing-capabilities.md](evidence/ec-02/02-existing-capabilities.md). The most important:
+- A claim can use only one authorization (S2).
+- Limits inside limits, money per number of months, and one pair of glasses counted once are not possible (S1).
+- Services are typed again on the claim (S2), and every insurer must use ZubeClaim (S3).
+- Prices per clinic: the owner does not know whether HMOs use them. Ask somebody who works with HMO contracts before building it.
+
+The complete list of 98 threats, 18 of them planned with EC-02, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 ## 12. Before Phase 09
+EC-02 S1 to S3 come first, so that the app can show the visit from the start.
+
 These are questions for the plan, not decisions:
 - **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
 - **Reaching the API.** Everything listens on this computer only. The plan must say how a phone connects without opening it to the network.
