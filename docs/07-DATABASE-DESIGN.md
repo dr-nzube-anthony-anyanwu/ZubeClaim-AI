@@ -25,7 +25,7 @@ Use UUID, timestamptz UTC, numeric(19,2) for amounts and defined quantity scale,
 App uses resource-based policy on every access; parties to a claim have narrowly scoped shared access, member sees own. DB role must not own tables, be superuser or have BYPASSRLS; migrations separate role. Implement RLS as defense in depth with transaction-local validated actor/org context (not persistent pooled connection state); default deny if absent; test connection reuse, unauthorized joins, jobs and exports. Do not rely on global EF filters alone. Cross-party tables have explicit policies, not global tenant bypass. 
 ## Migration/backup
 Version migrations in repo, test from empty and prior schema, no destructive changes without backup and approval. Encrypted backup, restore in separate instance; record RPO/RTO measured. Seed only generated fixtures.
-## As built (Phase 08)
+## As built (after the eye care upgrade)
 The table at the top is the original plan. These are the real tables:
 
 | Schema | Topic | Tables |
@@ -45,4 +45,4 @@ The table at the top is the original plan. These are the real tables:
 - `eligibility_checks` without a service code are questions for all benefits (ADR-034).
 - `notices` are about a claim or about an authorization, never both. `active_holds` is the one place that says which holds count (ADR-035).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
-- **Not done yet:** encrypted backups and a restore test. They belong to Phase 10.
+- **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

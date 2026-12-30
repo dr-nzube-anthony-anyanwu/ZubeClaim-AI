@@ -41,6 +41,8 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 29 December 2026: owner approved the EC-01c plan, including two database migrations after a tested backup, with decisions E1 to E9: the existing claims reviewers decide; the same reviewer may decide the later claim; approvals last 30 days, adjustable from 7 to 90; the second-approval limit of claims applies; late requests up to 14 days after treatment, never automatic; an unused hold ends 14 days after the last day; after a refusal another reviewer decides; no attached files; without a needed authorization the plan allows nothing.
 - 30 December 2026: EC-01c complete. 591 tests passed, 0 failed, 0 skipped, in two clean builds, after an earlier build failed one browser test that used the wrong calendar day just after midnight. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 30 December 2026: **EC-01c accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an unused approval can block a benefit for up to 44 days, or 104 with the longest setting, and an insurer needs a second reviewer after a refusal or for a large amount. The owner also authorized pushing it. All five slices of the eye care upgrade are accepted.
+- 30 December 2026: CI passed for EC-01c on commit `4bbc081`.
+- 30 December 2026: all documents were compared with the code at the owner's request, and outdated statements were corrected.
 
 Next: the owner authorizes Phase 09 planning. Phase 09 stays closed until then.
 

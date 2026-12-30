@@ -124,6 +124,9 @@ Recovery of the external SSD (D:) is a separate workstream and not part of this 
 
 **Dependency:** Phase 07 accepted by owner.
 
+## Eye care upgrade (between Phase 08 and Phase 09)
+Added by the owner on 29 December 2026 (ADR-031), in five parts with their own approvals: UX-01 design, UX-02 requests for access, EC-01a benefits, EC-01b benefits before care, EC-01c authorization. **Status:** all five accepted on 29 and 30 December 2026. Evidence: `evidence/ux-01` to `evidence/ec-01c`.
+
 ## Phase 09 — Android mobile client
 **Read:** 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN (in docs/, add .md).
 

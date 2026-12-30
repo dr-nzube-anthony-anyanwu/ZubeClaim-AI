@@ -10,6 +10,10 @@ Private file storage outside webroot, quarantine uploads; magic bytes, allowlist
 Service identity, private network, allowed egress, timeouts, secret rotation, constrained job scopes; no tools with unrestricted SQL or shell, no approval/settlement tools. Validate findings, treat uploaded content as untrusted, redact/minimize before external requests; fail closed if privacy or budget requirements not met. 
 ## Delivery gates
 Map controls to OWASP ASVS and API Security Top 10; review threat model per phase. Test cross-provider/insurer/member reads/writes and indirect paths (documents, exports, jobs, analytics). Verify with negative tests and scanner reports. Critical/high exploitable findings block release; exceptions require owner review, mitigation and expiration; never silently suppress.
+## As built (after the eye care upgrade)
+- **Not built from the plan above:** sign-in for a mobile app (Phase 09), a secret store and encrypted backups (Phase 10). There is no signed download link; the API checks each download instead.
+- **Added since:** requests for access give no rights (ADR-032); a clinic's look at a patient's benefits is recorded before it is answered (ADR-034); an authorization code opens nothing by itself (ADR-035).
+- What protects against what, and what is still open: docs/21-THREAT-REGISTER.md.
 ## References
 - https://owasp.org/www-project-application-security-verification-standard/
 - https://owasp.org/API-Security/

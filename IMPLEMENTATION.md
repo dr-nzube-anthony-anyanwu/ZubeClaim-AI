@@ -37,7 +37,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-01c | 591 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-01c; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for the EC-01b commit `17da6eb` |
+| Checks on GitHub | Passed for the EC-01c commit `4bbc081` |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -57,7 +57,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Part | Address on this computer | Job |
 |---|---|---|
 | Website, `frontend/server.mjs` | https://localhost:3071 | The only address a browser uses. Serves pages and forwards `/api` |
-| API | 127.0.0.1:8071 | All rules and access checks. Also runs two background workers |
+| API | 127.0.0.1:8071 | All rules and access checks. Also runs two background workers, and two clean-ups every hour |
 | Document reader | 127.0.0.1:8072 | Reads documents and calculates the learned score, in a sealed container |
 | Virus scanner | 127.0.0.1:8073 | ClamAV, started when needed |
 | PostgreSQL | 127.0.0.1:5433 | All data except document files |
@@ -91,7 +91,7 @@ Dependencies point inward, and `DependencyRuleTests` enforces it: Api → Infras
 7. Above the limit, a second reviewer confirms.
 8. Two officers pay. The ledger gets two entries that add up to zero.
 
-All 26 allowed steps are in `ClaimState.cs`. The database checks them again.
+All 26 allowed steps of a claim are in `ClaimState.cs`, and the 16 steps of a request before treatment are in `TreatmentAuthorization.cs`. The database checks them again.
 
 ### The assistants
 Six steps gather facts with exact code, and a seventh writes: orchestrator, eligibility, validation, documentation, documents, risk, writer. Only the writer may use a language model. `SummaryCheck` then tests every sentence against its facts. One bad sentence rejects the whole text, and after three tries the built-in summary is shown. Questions about totals go through `SafeQuestion`, a fixed list of nine totals and seven periods.
@@ -147,7 +147,7 @@ Two databases: `zubeclaim` for trying things out and `zubeclaim_test` for automa
 | `zubeclaim_admin` | Setup script only | Administrator. The API refuses to start with it |
 | `zubeclaim_migrator` | Migrations and DevTools | Owns the tables |
 | `zubeclaim_app` | The API | Reads and writes under row-level security, owns nothing |
-| `zubeclaim_worker` | Background workers | No table rights. Can only call its prepared functions, named `worker_...`, `settle_call` and `clean_access_requests` |
+| `zubeclaim_worker` | Background workers | No table rights. Can only call its prepared functions, named `worker_...`, `settle_call`, `clean_access_requests` and `release_lapsed_holds` |
 
 Our triggers raise their own error codes:
 
@@ -155,7 +155,7 @@ Our triggers raise their own error codes:
 |---|---|
 | ZC001 | Something published would be changed |
 | ZC002 | The yearly limit would be exceeded |
-| ZC003 | The claim step is not allowed, or submitted content would be changed |
+| ZC003 | A step of a claim, request or payment is not allowed, submitted content would be changed, or an authorization does not fit |
 | ZC004 | The ledger does not balance |
 | ZC005 | A strong hint has no answer yet |
 | ZC006 | More than what is left of a benefit |
@@ -177,6 +177,9 @@ Migrations usually come in pairs: one creates the tables, the next adds rules, r
 
 ### Change a claim step
 Change `ClaimState.cs`, add a migration for the database's copy of the rule, and update the text in `frontend/lib/claim-text.ts` and docs/04. Check what the clinic and the member may see.
+
+### Change a step or rule of an authorization
+The steps are in `TreatmentAuthorization.cs` and in the database function `guard_authorization_step`. What counts as set aside is only in `active_holds`; what a claim may use is only in `authorized_service`. Texts and buttons are in `frontend/lib/authorization-text.ts`. Check that the clinic still cannot notice an open second approval, not even through an error or a missing button.
 
 ### Show something new to a member
 Add it to a `my_` function in a new migration. Never give members access to a table. Ask whether a number could reveal something hidden.
@@ -202,8 +205,8 @@ Start commands are in [README.md](README.md), and the first-time setup is in [do
 | Command | What it covers |
 |---|---|
 | `scripts/verify.sh` | Locked build, backend tests, website code and built website |
-| `scripts/test-browser.sh` | Ten fictional people in a real browser, three screen sizes, accessibility |
-| `scripts/test-browser.sh live` | The same tests plus documents through the real scanner and reader; start both first. Not run on GitHub |
+| `scripts/test-browser.sh` | Fictional people of every role in a real browser, five screen widths, accessibility |
+| `scripts/test-browser.sh live` | Only the document test, with the real scanner and reader; start both first. Not run on GitHub |
 | `scripts/ai-service.sh test` | Reader and training |
 | `scripts/test-ai-service.sh` | 16 attempts to break out of the sealed reader |
 | `scripts/scan.sh` | 10 security scans |
@@ -218,7 +221,7 @@ Start commands are in [README.md](README.md), and the first-time setup is in [do
 **Before every commit:** look at the staged files, search for secrets and private details, then commit. The commit check refuses private files, secrets and a personal email address. Push only after the owner says yes to that push.
 
 ## 9. History, phase by phase
-All work took place on 28 and 29 December 2026. Each phase has a full report under `evidence/`.
+All work so far took place from 28 to 30 December 2026. Each phase and each part of the eye care upgrade has a full report under `evidence/`.
 
 | Phase | Result | Tests passed |
 |---|---|---|
@@ -231,6 +234,11 @@ All work took place on 28 and 29 December 2026. Each phase has a full report und
 | 06 Portals | Member, dashboard, activity and platform pages, browser tests | 281 |
 | 07 Document reading and hints | Sealed reader, background worker, learned model | 369 |
 | 08 Assistants | Summaries, safe questions, language model with money limits | 470 |
+| UX-01 Design | Eye care design for all pages | 489 |
+| UX-02 Requests for access | Public form, checked by a person | 513 |
+| EC-01a Benefits | Limits, how often, fixed shares | 541 |
+| EC-01b Before care | All benefits of a confirmed patient on one page | 555 |
+| EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -387,19 +395,22 @@ Read the part that matches your task before changing anything there.
 | We cannot verify that AI companies keep nothing | TR-57 | Legal review before real data |
 | Corrected summaries and the question model not measured live | Phase 08 report | Needs the owner's approval to spend |
 | Response times | NFR-04 | Phase 10 |
-| The local database has no automatic backup, and restoring is untested | TR-15 | Phase 10 |
+| The local database has no automatic backup. Before each change since UX-02 it was backed up by hand and restored as a test, but nobody has practised a real recovery | TR-15 | Phase 10 |
+| An unused approval can block a benefit for up to 104 days, and an insurer with one reviewer can get stuck | TR-77, TR-78 | Owner accepted; review with a real insurer |
+| Validity, late requests and rules for urgent care are our own choice | ADR-035 | An insurer and a lawyer, before real data |
+| The benefit pages and the clinic's reasons need a legal review | TR-80, ADR-034 | Before real data |
 | Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |
 | ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
 | Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
 
-The complete list of 57 threats is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 80 threats is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 ## 12. Before Phase 09
 These are questions for the plan, not decisions:
 - **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
 - **Reaching the API.** Everything listens on this computer only. The plan must say how a phone connects without opening it to the network.
 - **Android tools** need disk space and memory on a computer shared with Docker. Check first.
-- **Reuse** the `/my` addresses. They already return only a member's own records.
+- **Reuse** the `/my` addresses. They already return only a member's own records, including benefits, requests before treatment, claims and who asked.
 
 ## 13. Keeping this file true
 At the end of each phase, and after any fault worth remembering:

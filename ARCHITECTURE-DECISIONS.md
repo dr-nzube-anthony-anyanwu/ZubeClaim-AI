@@ -312,7 +312,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **What the clinic learns:** "used up" or "covered in part", without figures, dates or places. Decisions that wait for a second reviewer are not counted in this answer, because "used up" would reveal them. The answer can therefore be too friendly for a while; the decision itself always counts everything.
 - **Published plans stay final.** To change limits, make a new version; it can be copied from an earlier one.
 - **Alternatives:** counting in our program only (one forgotten place breaks the limit); limits per service only ("glasses" could not share a sum); a rules language for insurers (harder to test and explain).
-- **Limits:** services decided before this change are not counted. A service cannot share a money limit with one group and count pieces in another. "Needs authorization" comes with EC-01c.
+- **Limits:** services decided before this change are not counted. A service cannot share a money limit with one group and count pieces in another. "Needs authorization" came with EC-01c (ADR-035).
 - **Rollback:** publish plans without benefits. The database goes forward only.
 
 ## ADR-034: Benefits before care

@@ -79,8 +79,8 @@ Nobody can simply register, on purpose. Every person needs an **invitation**, li
 ### Who can you be?
 | Email | Who it is |
 |---|---|
-| `admin@eye-clinic.example` | The clinic. Makes claims |
-| `reviewer-one@health-plan.example`, `reviewer-two@health-plan.example` | The insurer's reviewers. Say yes or no |
+| `admin@eye-clinic.example` | The clinic. Checks cover, asks before treatment and makes claims |
+| `reviewer-one@health-plan.example`, `reviewer-two@health-plan.example` | The insurer's reviewers. Say yes or no, before treatment and to claims |
 | `officer-one@health-plan.example`, `officer-two@health-plan.example` | The insurer's payment officers |
 | `admin@health-plan.example` | The insurer's boss. Plans, members, staff |
 | `member@people.example` | The patient |
@@ -305,7 +305,7 @@ You need this after code was changed, not every day. **First stop the website wi
 | 4 | `scripts/test-ai-service.sh` | Tries to break out of the reader's sealed box | `The reading service is sealed.` |
 | 5 | `scripts/scan.sh` | Looks for leaked secrets and known weaknesses | `All security scans passed.` |
 
-Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together they take several minutes. They use a separate test database, so your claims are safe.
+Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together they take about half an hour. They use a separate test database, so your claims are safe.
 
 **Only once,** before the first full check: `scripts/setup-browser-tests.sh` and `scripts/install-scanners.sh`.
 
@@ -317,6 +317,7 @@ Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together t
 | `cd: backend: No such file or directory` | You are already in another folder | Use the full command from Part 2. It starts with `cd ~/projects/ZubeClaim-AI/...` |
 | `Command 'run' not found` | The first word, `dotnet`, is missing | Copy the whole line again |
 | `cannot connect to the Docker daemon` | Docker Desktop is not running | Open it, wait, try again |
+| Something is missing or fails after you got newer code | The tables or website packages are older than the code | Run `scripts/setup-local-db.sh`, then `(cd frontend && npm ci)`, and start again. Your data stays |
 | `address already in use` | It is already running in another terminal | Use that one, or press Ctrl+C there first |
 | The sign-in page says **Service not available** | The API or database is not running | Do steps 2 and 3 of Part 2, then reload the page |
 | The browser says the connection is **not private** | Windows does not trust the local certificate yet | Run `scripts/setup-local-https.sh` and follow what it prints. The printed command belongs in **Windows PowerShell** |

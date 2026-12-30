@@ -19,7 +19,7 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 Existing Claude Code and OpenRouter account; no mandatory paid SaaS, no Ollama, no paid SMS or real money services. Prefer permissive licenses; review transitive license report and commercial terms (including Docker Desktop if used). Any new paid dependency or credit spend needs owner approval. Pin versions after verification, record in ADR, use lock files. Free tiers can change; see deployment guide. 
 ## Workstation
 `~/projects/ZubeClaim-AI` in Ubuntu 22.04 on WSL 2, on the internal drive (ADR-010). Exact versions are in global.json, backend/Directory.Packages.props, frontend/package.json, infrastructure/compose.yaml and scripts/install-scanners.sh. Keep source and database backup separate. No production credentials or patient data.
-## As built (Phase 08)
+## As built (after the eye care upgrade, which added no packages)
 | Area | In use | Not used, although planned above |
 |---|---|---|
 | Backend | .NET 10, ASP.NET Core, EF Core, Npgsql, ASP.NET Core Identity | OpenTelemetry |

@@ -7,7 +7,9 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted. The eye care upgrade before Phase 09, the Android app, is complete and accepted. Its first part, the new design, is complete and accepted. Its second part lets clinics and HMOs request access; a person checks each request. Its third part adds eye care benefits: limits for frames, lenses or eye tests, how often each can be used, and fixed shares. Its fourth part shows a clinic all benefits of a confirmed patient before care. Its fifth part, digital authorization before treatment, lets a clinic ask on screen and a reviewer answer. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. Next is Phase 09, the Android app, which has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+
+The eye care upgrade added five things: a new design, requests for access, eye care benefits with limits, a view of all benefits before care, and authorization before treatment.
 
 ## What it does
 | Who | What they can do |
@@ -36,8 +38,8 @@ flowchart LR
 - A claim starts only from a recent coverage check. The check answers yes, no or unknown, and never guesses.
 - Some services need the insurer's agreement before treatment. An approval sets the benefit aside, belongs to one claim and is not a payment. Urgent care never waits for it.
 - A submitted claim cannot be changed. An answer to a question creates a new version, and old versions stay readable.
-- If the insurer would pay more than NGN 250,000, a second reviewer must agree. The insurer's administrator can change this amount.
-- A different reviewer decides an appeal.
+- If the insurer would pay more than NGN 250,000 for a claim or a request before treatment, a second reviewer must agree. The insurer's administrator can change this amount.
+- A different reviewer decides an appeal, and a new request after a refusal.
 - Every payment and every reversal needs two officers. Anyone who reviewed the claim cannot pay it.
 - An approval can never exceed the member's yearly limit or a benefit's own limit, such as one frame in 24 months, even when two reviewers approve at the same moment.
 
@@ -119,6 +121,8 @@ cd ~/projects/ZubeClaim-AI/frontend && npm run dev
 ```
 Then open https://localhost:3071.
 
+**After you get newer code,** run `scripts/setup-local-db.sh` and `(cd frontend && npm ci)` again. The first updates the tables and never deletes data.
+
 **When needed:**
 | Command | Without it |
 |---|---|
@@ -153,11 +157,11 @@ Run them one after the other, because they share a test database. After EC-01c, 
 | [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
-| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 30 decision records; one waits for Phase 09 |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 35 decision records; one waits for Phase 09 |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
 | [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
 | [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |
-| [evidence/](evidence) | A test report and learning notes for each phase from 01 on |
+| [evidence/](evidence) | A test report and learning notes for each phase from 01 on, and for each part of the eye care upgrade |
 
 ## Licence
 No open-source licence has been chosen yet. The code is public to read; for any other use, ask the owner.

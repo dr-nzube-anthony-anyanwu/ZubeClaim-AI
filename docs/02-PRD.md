@@ -22,6 +22,15 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | FR-15 | P1 | Platform operations dashboard | Metadata by default, audited break-glass for permitted exceptional cases |
 | FR-16 | P2 | Android app | Member coverage/status and provider draft/upload with same API controls |
 
+## Added by the eye care upgrade (built, 29 and 30 December 2026)
+| Part | Requirement | Acceptance |
+|---|---|---|
+| UX-02 | Clinics and insurers can request access | A person checks each request; a request alone gives no rights |
+| EC-01a | Benefits with a money limit, pieces per months, and fixed shares | The database never allows more than what is left |
+| EC-01b | A clinic sees all benefits of one confirmed patient before care | Recorded first; no dates or places of earlier care; the patient sees who asked |
+| EC-01c | The insurer can ask to agree before treatment | A person decides; the benefit is set aside; one approval, one claim; urgent care never waits |
+
+FR-16, the Android app, is the only requirement above that has not been started.
 ## Workflows and edge cases
 Expired coverage, network mismatch, exhausted limit, missing item evidence, duplicate submission, partial approval, information requested, revised claim, appeal, concurrent adjudication, settlement failure/retry and reversal. A human reviewer may deny for configured policy reasons only, with explanation and appeal pathway. No automatic denial based on fraud flags.
 ## Non-functional requirements (design targets, not results)
