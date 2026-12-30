@@ -51,7 +51,7 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
             <p>{text.detail}</p>
             {answer.planName && <p>Plan: {answer.planName}</p>}
             {answer.needsAuthorization && <AskFirst checkId={answer.checkId} />}
-            {answer.reason !== "NotConfirmed" && <StartClaim checkId={answer.checkId} />}
+            {answer.reason !== "NotConfirmed" && <Start checkId={answer.checkId} />}
             <p>Valid until {new Date(answer.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}
@@ -59,7 +59,7 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
           <div className={overview.outcome === "Covered" ? "overview" : `answer ${overview.outcome === "NotCovered" ? "no" : "unsure"}`}>
             <BenefitOverview overview={overview} />
             {overview.services.some((s) => s.needsAuthorization && s.outcome === "Covered") && <AskFirst checkId={overview.checkId} />}
-            {overview.reason !== "NotConfirmed" && <StartClaim checkId={overview.checkId} />}
+            {overview.reason !== "NotConfirmed" && <Start checkId={overview.checkId} />}
             <p>Valid until {new Date(overview.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}
@@ -75,13 +75,27 @@ function AskFirst({ checkId }: { checkId: string }) {
   );
 }
 
-function StartClaim({ checkId }: { checkId: string }) {
+/** A visit saves typing later. A claim alone still works. */
+function Start({ checkId }: { checkId: string }) {
   const router = useRouter();
+  const [problem, setProblem] = useState<string | null>(null);
+  const start = async (path: string, key?: string) => {
+    try {
+      const { id } = await send<{ id: string }>("POST", path, { eligibilityCheckId: checkId }, key ? { "Idempotency-Key": key } : {});
+      router.push(`${path}/${id}`);
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "Something went wrong.");
+    }
+  };
   return (
-    <button type="button" onClick={async () => {
-      // One key per answer, so a double click creates one claim.
-      const { id } = await send<{ id: string }>("POST", "/claims", { eligibilityCheckId: checkId }, { "Idempotency-Key": checkId });
-      router.push(`/claims/${id}`);
-    }}>Start a claim</button>
+    <>
+      <div className="start-buttons">
+        <button type="button" onClick={() => start("/visits")}>Start a visit</button>
+        {/* One key per answer, so a double click creates one claim. */}
+        <button type="button" className="quiet" onClick={() => start("/claims", checkId)}>Start a claim</button>
+      </div>
+      <p className="small-note">A visit keeps services, authorizations and the claim of one day together. You type them once.</p>
+      <p role="alert" className="problem">{problem}</p>
+    </>
   );
 }

@@ -115,6 +115,7 @@ async Task SeedAsync(string outbox)
     await SeedCoverageAsync(now);
     await SeedEyeCareAsync(now);
     await SeedAuthorizationAsync(now);
+    await SeedVisitorAsync(now);
     await DemoGlasses.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
@@ -242,6 +243,33 @@ async Task SeedEyeCareAsync(DateTimeOffset now)
         await database.SaveChangesAsync();
         Console.WriteLine($"Try eye care benefits with member {free.MemberNumber}, born {free.DateOfBirth:yyyy-MM-dd}, service FRAME.");
     }
+}
+
+// A patient of the third plan who has not been treated yet, to try one visit from check to claim.
+async Task SeedVisitorAsync(DateTimeOffset now)
+{
+    const string number = "SYN-VISIT-0001";
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    var version = await database.PlanVersions.Where(v => v.Status == PlanVersionStatus.Published && database.Plans.Any(p => p.Id == v.PlanId && p.InsurerId == insurer.Id && p.Name == "ZC-Fictional Eye Care Complete"))
+        .OrderByDescending(v => v.Number).FirstOrDefaultAsync();
+    if (await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == number))
+    {
+        return;
+    }
+
+    if (version is null)
+    {
+        Console.WriteLine("The visit example was left out, because the plan Eye Care Complete is missing.");
+        return;
+    }
+
+    var member = InsuredMember.Create(insurer.Id, number, "Fictional Visitor", new DateOnly(1991, 6, 4), null, now);
+    database.Add(member);
+    await database.SaveChangesAsync();
+    var from = BusinessCalendar.Today(now).AddDays(-90);
+    database.Add(Enrollment.Create(insurer.Id, member.Id, version, from > version.StartsOn ? from : version.StartsOn, version.EndsOn, now));
+    await database.SaveChangesAsync();
+    Console.WriteLine($"Try a visit with member {number}, born {member.DateOfBirth:yyyy-MM-dd}.");
 }
 
 // A third fictional plan, where some services need the insurer's agreement before treatment. It has a member of its own.

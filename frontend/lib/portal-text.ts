@@ -2,6 +2,7 @@ import { refusalText, verificationText } from "./access-text.ts";
 import type { DashboardKey, OrganizationType, Role } from "./api-client";
 
 export const tileText: Record<DashboardKey, { label: string; href: string }> = {
+  OpenVisits: { label: "Open visits", href: "/visits" },
   Drafts: { label: "Drafts to finish", href: "/claims" },
   QuestionsForUs: { label: "Questions to answer", href: "/claims" },
   DecisionsToAccept: { label: "Partly approved, to accept or appeal", href: "/claims" },

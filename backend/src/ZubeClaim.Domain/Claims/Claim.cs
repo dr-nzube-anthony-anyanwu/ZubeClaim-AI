@@ -26,15 +26,15 @@ public sealed class Claim
     public int Version { get; private set; }
     /// <summary>When the clinic agreed to a partly approved amount. After that it cannot appeal; the member still can.</summary>
     public DateTimeOffset? AcceptedAt { get; private set; }
-    /// <summary>What the insurer agreed to before treatment. One authorization belongs to one claim.</summary>
-    public Guid? AuthorizationId { get; private set; }
+    /// <summary>The visit it was filled from, if there was one. The claim stands alone afterwards.</summary>
+    public Guid? VisitId { get; private set; }
     public Guid CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     public bool ContentIsOpen => State is ClaimState.Draft or ClaimState.NeedsInformation;
 
     public static Claim Create(Guid providerId, Guid insurerId, Guid memberId, Guid enrollmentId, Guid checkId,
-        Guid creationKey, DateOnly serviceDate, Guid createdBy, DateTimeOffset now) => new()
+        Guid creationKey, DateOnly serviceDate, Guid createdBy, DateTimeOffset now, Guid? visitId = null) => new()
         {
             Id = Guid.CreateVersion7(now),
             ProviderId = providerId,
@@ -47,6 +47,7 @@ public sealed class Claim
             State = ClaimState.Draft,
             CurrentRevision = 1,
             Version = 1,
+            VisitId = visitId,
             CreatedBy = createdBy,
             CreatedAt = now,
         };
@@ -69,15 +70,23 @@ public sealed class Claim
 
     public void Touch() => Version++;
 
-    public void Use(TreatmentAuthorization? authorization)
+    /// <summary>Links what the insurer agreed to before treatment. A claim may have several; each belongs to one claim only.</summary>
+    public ClaimAuthorization Use(TreatmentAuthorization authorization, DateTimeOffset now)
     {
         RequireOpenContent();
-        if (authorization is not null && !authorization.Fits(this))
+        if (!authorization.Fits(this))
         {
             throw new DomainRuleException("This authorization does not fit: it must be approved, for the same patient and plan, and valid on the day of treatment.");
         }
 
-        AuthorizationId = authorization?.Id;
+        Version++;
+        return ClaimAuthorization.Link(Id, authorization.Id, now);
+    }
+
+    public void StopUsing(ClaimAuthorization link, DateTimeOffset now)
+    {
+        RequireOpenContent();
+        link.End(now);
         Version++;
     }
 
@@ -150,4 +159,26 @@ public sealed class Claim
             throw new ClaimConflictException("Take this claim before working on it.");
         }
     }
+}
+
+/// <summary>One authorization of a claim. An ended link stays as history; the authorization is then free for another claim.</summary>
+public sealed class ClaimAuthorization
+{
+    private ClaimAuthorization() { }
+
+    public Guid Id { get; private set; }
+    public Guid ClaimId { get; private set; }
+    public Guid AuthorizationId { get; private set; }
+    public DateTimeOffset LinkedAt { get; private set; }
+    public DateTimeOffset? EndedAt { get; private set; }
+
+    internal static ClaimAuthorization Link(Guid claimId, Guid authorizationId, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        ClaimId = claimId,
+        AuthorizationId = authorizationId,
+        LinkedAt = now,
+    };
+
+    internal void End(DateTimeOffset now) => EndedAt ??= now;
 }

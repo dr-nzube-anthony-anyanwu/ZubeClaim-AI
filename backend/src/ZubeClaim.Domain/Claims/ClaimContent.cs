@@ -105,8 +105,11 @@ public sealed class ClaimLine : IPricedLine
     public decimal Amount { get; private set; }
     public EyeSide Eye { get; private set; }
 
+    /// <summary>Only needed when two linked authorizations fit this service. The clinic chooses; the system never guesses.</summary>
+    public Guid? AuthorizationId { get; private set; }
+
     public static ClaimLine Create(Guid revisionId, int position, string serviceCode, string description,
-        int quantity, decimal unitPrice, DateTimeOffset now, EyeSide eye = EyeSide.NotStated)
+        int quantity, decimal unitPrice, DateTimeOffset now, EyeSide eye = EyeSide.NotStated, Guid? authorizationId = null)
     {
         if (quantity is < 1 or > 1000)
         {
@@ -125,11 +128,12 @@ public sealed class ClaimLine : IPricedLine
             UnitPrice = price,
             Amount = Naira.Require(price * quantity, "amount"),
             Eye = eye,
+            AuthorizationId = authorizationId,
         };
     }
 
     public ClaimLine CopyTo(Guid revisionId, DateTimeOffset now) =>
-        Create(revisionId, Position, ServiceCode, Description, Quantity, UnitPrice, now, Eye);
+        Create(revisionId, Position, ServiceCode, Description, Quantity, UnitPrice, now, Eye, AuthorizationId);
 }
 
 /// <summary>Longer text written by a person. Line breaks are allowed, other control characters are not.</summary>

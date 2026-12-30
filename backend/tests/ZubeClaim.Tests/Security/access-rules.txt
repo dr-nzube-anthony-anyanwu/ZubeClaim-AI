@@ -43,6 +43,9 @@ GET /api/v1/platform/access-requests PlatformOperator
 GET /api/v1/providers InsurerAdministrator
 GET /api/v1/settlements FinanceReaders
 GET /api/v1/settlements/payable SettlementOfficer
+GET /api/v1/visits ProviderStaff
+GET /api/v1/visits/{id:guid} ProviderStaff
+GET /api/v1/visits/{id:guid}/services ProviderStaff
 PATCH /api/v1/contracts/{id:guid} InsurerAdministrator
 PATCH /api/v1/enrollments/{id:guid} InsurerAdministrator
 PATCH /api/v1/organizations/{id:guid} OrganizationAdministrator+Staff
@@ -115,3 +118,9 @@ POST /api/v1/settlements/{id:guid}/authorize SettlementOfficer
 POST /api/v1/settlements/{id:guid}/cancel SettlementOfficer
 POST /api/v1/settlements/{id:guid}/check SettlementOfficer
 POST /api/v1/settlements/{id:guid}/reverse SettlementOfficer
+POST /api/v1/visits ProviderStaff
+POST /api/v1/visits/{id:guid}/authorizations ProviderStaff
+POST /api/v1/visits/{id:guid}/check ProviderStaff
+POST /api/v1/visits/{id:guid}/claim ProviderStaff
+POST /api/v1/visits/{id:guid}/close ProviderStaff
+POST /api/v1/visits/{id:guid}/content ProviderStaff

@@ -8,7 +8,7 @@ namespace ZubeClaim.Application.Claims;
 public sealed record ClaimSummary(
     Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, decimal Total, bool IsMine, DateTimeOffset CreatedAt);
 public sealed record ClaimLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
-    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit, EyeSide Eye, GlassesPart? Part);
+    CoverageReason? Finding, decimal? Most, decimal? Suggested, BenefitRoom? Benefit, EyeSide Eye, GlassesPart? Part, Guid? AuthorizationId);
 public sealed record ClaimRevisionView(int Number, string? Note, decimal Total, DateTimeOffset? SubmittedAt, IReadOnlyList<ClaimLineView> Lines);
 public sealed record ClaimDocumentView(Guid Id, int Revision, string FileName, int Size, ScanStatus Scan, bool CanRemove);
 public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionReason Reason, string? Note,
@@ -16,14 +16,16 @@ public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionRe
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
 public sealed record ClaimPaymentView(bool IsReversal, decimal Amount, string Reference, DateTimeOffset CompletedAt);
 public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, bool ByMember, DateTimeOffset At);
-/// <summary>The linked authorization, and the services on the claim that need one but have none that fits.</summary>
-public sealed record ClaimAuthorizationView(Guid? Id, string? Code, DateOnly? ValidUntil, IReadOnlyList<string> Missing);
+public sealed record LinkedAuthorization(Guid Id, string Code, DateOnly ValidUntil);
+
+/// <summary>The linked authorizations, the services that need one but have none that fits, and the services for which the clinic must choose between two.</summary>
+public sealed record ClaimAuthorizationView(IReadOnlyList<LinkedAuthorization> Linked, IReadOnlyList<string> Missing, IReadOnlyList<string> Choose);
 public sealed record UsableAuthorization(Guid Id, string Code, DateOnly TreatmentDate, DateOnly ValidUntil);
 public sealed record ClaimView(Guid Id, string Partner, string MemberNumber, string PlanName, DateOnly ServiceDate, ClaimState State, int Version, bool IsMine,
     decimal? LimitLeft, IReadOnlyList<ClaimRevisionView> Revisions, IReadOnlyList<ClaimDocumentView> Documents,
     IReadOnlyList<ClaimDecisionView> Decisions, IReadOnlyList<ClaimEventView> History, bool IsAccepted, IReadOnlyList<ClaimPaymentView> Payments,
-    ClaimAuthorizationView Authorization);
-public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice, EyeSide Eye = EyeSide.NotStated);
+    ClaimAuthorizationView Authorization, Guid? VisitId);
+public sealed record NewClaimLine(string ServiceCode, string Description, int Quantity, decimal UnitPrice, EyeSide Eye = EyeSide.NotStated, Guid? AuthorizationId = null);
 /// <summary>About a claim or about an authorization, never both.</summary>
 public sealed record NoticeView(Guid Id, Guid? ClaimId, ClaimState? State, Guid? AuthorizationId, AuthorizationState? AuthorizationState, DateTimeOffset CreatedAt, bool IsRead);
 public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);
@@ -41,8 +43,8 @@ public interface IClaimService
     Task<bool> SetContentAsync(Actor actor, Guid claimId, int version, string? note, IReadOnlyList<NewClaimLine> lines, CancellationToken cancellationToken);
     /// <summary>Approved authorizations that fit this claim and that no other claim uses.</summary>
     Task<IReadOnlyList<UsableAuthorization>?> ListAuthorizationsAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
-    /// <summary>Links an authorization, or removes the link when none is given.</summary>
-    Task<bool> UseAuthorizationAsync(Actor actor, Guid claimId, int version, Guid? authorizationId, CancellationToken cancellationToken);
+    /// <summary>Links an authorization, or removes its link. A claim can have several; each belongs to one claim only.</summary>
+    Task<bool> UseAuthorizationAsync(Actor actor, Guid claimId, int version, Guid authorizationId, bool remove, CancellationToken cancellationToken);
     Task<bool> SubmitAsync(Actor actor, Guid claimId, int revision, CancellationToken cancellationToken);
     Task<bool> CancelAsync(Actor actor, Guid claimId, int version, CancellationToken cancellationToken);
     Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);

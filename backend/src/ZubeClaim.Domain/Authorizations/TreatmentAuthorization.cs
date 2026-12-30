@@ -89,6 +89,9 @@ public sealed class TreatmentAuthorization
     /// <summary>Chosen by the browser, so sending the same request twice creates one request.</summary>
     public Guid CreationKey { get; private set; }
     public DateOnly TreatmentDate { get; private set; }
+
+    /// <summary>The visit it was asked from, if there was one.</summary>
+    public Guid? VisitId { get; private set; }
     public string Reason { get; private set; } = null!;
 
     /// <summary>Why the clinic could not ask before treatment. Only for a late request.</summary>
@@ -108,7 +111,7 @@ public sealed class TreatmentAuthorization
     public bool IsApproved => State is AuthorizationState.Approved or AuthorizationState.PartiallyApproved;
 
     public static TreatmentAuthorization Request(Guid providerId, Guid insurerId, Guid memberId, Guid enrollmentId, Guid checkId, Guid creationKey,
-        DateOnly treatmentDate, string reason, string? lateReason, int validDays, Guid createdBy, DateTimeOffset now)
+        DateOnly treatmentDate, string reason, string? lateReason, int validDays, Guid createdBy, DateTimeOffset now, Guid? visitId = null)
     {
         var today = BusinessCalendar.Today(now);
         var isLate = treatmentDate < today;
@@ -137,6 +140,7 @@ public sealed class TreatmentAuthorization
             EligibilityCheckId = checkId,
             CreationKey = creationKey,
             TreatmentDate = treatmentDate,
+            VisitId = visitId,
             Reason = PlainNote.Require(reason),
             LateReason = isLate ? PlainNote.Require(lateReason!) : null,
             State = AuthorizationState.Requested,

@@ -130,9 +130,10 @@ Added by the owner on 29 December 2026 (ADR-031), in five parts with their own a
 ## EC-02 product expansion (between the eye care upgrade and Phase 09)
 Plan accepted by the owner on 30 December 2026. Each part needs its own approval to plan, build and accept. Criteria: `evidence/ec-02/09-acceptance-criteria.md`.
 - **S1** Honest optical limits. **Dependency:** none. Built on 30 December 2026; see PHASE-STATUS.md.
-- **S2** One visit. **Dependency:** S1 accepted by owner. Owner's note: verified parent or guardian access to eligible dependants belongs here.
-- **S3** Insurers outside ZubeClaim. **Dependency:** S2 accepted by owner. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
-- **Optional, decided after S3:** S4 desk and clock, S5 quotation, S6 money for clinics. Owner's note: look at S4 and S5 again after S3 is accepted and before Phase 09.
+- **S2a** One visit, and several authorizations for one claim. **Dependency:** S1 accepted by owner. Built on 30 December 2026; see PHASE-STATUS.md.
+- **S2b** Verified parent or guardian access to eligible dependants. **Dependency:** S2a accepted by owner.
+- **S3** Insurers outside ZubeClaim. **Dependency:** S2b accepted by owner. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
+- **S4** desk and clock, **S5** quotation, **S6** money for clinics. The owner decided on 30 December 2026 that all S parts come before Phase 09. Look at S4 and S5 again after S3 is accepted.
 - **Phase 09** stays an Android app with .NET MAUI.
 
 ## Phase 09 — Android mobile client
@@ -144,7 +145,7 @@ Plan accepted by the owner on 30 December 2026. Each part needs its own approval
 
 **Exit gate:** FR-16; real API success, unauthorized access denied, logout clears sensitive state; report if device build not verified.
 
-**Dependency:** Phase 08 accepted by owner, and EC-02 S3 accepted or released by the owner.
+**Dependency:** Phase 08 accepted by owner, and all EC-02 parts accepted, or released, by the owner.
 
 ## Phase 10 — Release hardening and portfolio evidence
 **Read:** 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 11-DATA-PRIVACY, 12-DEVSECOPS, 15-AI-EVALUATION, 18-TESTING-STRATEGY, 19-DEPLOYMENT (in docs/, add .md).

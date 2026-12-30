@@ -34,6 +34,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Coverage | plans, plan_versions, plan_benefits, plan_services, provider_contracts, enrollments, eligibility_checks |
 | `app` | Claims | claims, claim_revisions, claim_lines, claim_documents, claim_events, claim_decisions, claim_decision_lines, decision_confirmations, benefit_reservations, benefit_uses, notices |
 | `app` | Authorizations | authorizations, authorization_lines, authorization_decisions, authorization_decision_lines, authorization_confirmations, authorization_events, authorization_holds (written only by triggers) |
+| `app` | Visits | visits, visit_lines (only the clinic), claim_authorizations (which authorization belongs to which claim; an ended link stays as history) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
 | `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |
@@ -45,5 +46,6 @@ The table at the top is the original plan. These are the real tables:
 - `eligibility_checks` without a service code are questions for all benefits (ADR-034).
 - `notices` are about a claim or about an authorization, never both. `active_holds` is the one place that says which holds count (ADR-035).
 - `plan_benefits` may count pairs, run its money for a number of months, stand below one larger limit, and name earlier codes it continues. `benefit_uses` and `authorization_holds` record frames and lenses. `benefit_room` is the one place that says what is left (ADR-036).
+- `line_authorization` is the one place that says which authorization a service of a claim uses (ADR-037).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

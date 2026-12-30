@@ -39,7 +39,7 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
     private sealed record ValueRow(ValueName Name, ValueStatus Status, string? Value, string? Code, int? Quantity);
     private sealed record DocumentRow(ReadingStatus? Status, IReadOnlyList<ValueRow> Values);
     private sealed record Row(HintClaim Claim, string MemberNumber, int Version, int DaysUntilSubmitted, decimal SecondApprovalAbove, decimal LimitLeft, decimal? EarlierAllowed,
-        Span? Contract, EnrollmentRow Enrollment, IReadOnlyList<ServiceRow> Services, bool Checking, IReadOnlyList<HintRow> Hints, IReadOnlyList<DocumentRow> Documents);
+        Span? Contract, EnrollmentRow Enrollment, IReadOnlyList<ServiceRow?> Services, bool Checking, IReadOnlyList<HintRow> Hints, IReadOnlyList<DocumentRow> Documents);
 
     public async Task<bool> RunOneAsync(CancellationToken cancellationToken, Guid? onlyClaim = null)
     {
@@ -95,11 +95,10 @@ public sealed partial class SummaryRunner(WorkerDatabase database, IModelGateway
     /// <summary>Compares names and numbers here, inside our program, and passes on only the results.</summary>
     private static SummaryCase Minimize(Row row)
     {
-        var services = row.Services.ToDictionary(s => (s.Code, s.Eye));
         var unlisted = 0;
-        var lines = row.Claim.Items.Select(item =>
+        // One entry for each service of the claim, in the same order; empty when the plan does not know it.
+        var lines = row.Claim.Items.Zip(row.Services, (item, service) =>
         {
-            var service = services.GetValueOrDefault((item.Code, item.Eye));
             var answer = CoverageEvaluator.Evaluate(new CoverageFacts(row.Contract is { } c ? new DatePeriod(c.From, c.To) : null,
                 new EnrollmentFacts(new DatePeriod(row.Enrollment.From, row.Enrollment.To), row.Enrollment.First, new DatePeriod(row.Enrollment.PlanFrom, row.Enrollment.PlanTo)),
                 service is null ? null : new ServiceFacts(service.IsCovered, service.Price, new MemberShare(service.MemberPercent, service.MemberFixed), service.WaitingDays,

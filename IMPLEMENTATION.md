@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 30 December 2026, after EC-02 S1. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 30 December 2026, after EC-02 S2a. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,9 +18,9 @@ Last updated: 30 December 2026, after EC-02 S1. It holds no passwords, keys or p
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S1. |
-| Start the next part | I authorize EC-02 S2 planning. Prepare the plan. |
-| Allow building | I approve the EC-02 S2 plan with your recommendations. Start building. |
+| Finish a part | I accept EC-02 S2a. |
+| Start the next part | I authorize building EC-02 S2b, as planned. |
+| Ask for a new plan | I authorize EC-02 S3 planning. Prepare the plan. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -34,8 +34,9 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01b, benefits before care | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-02 S1, honest optical limits | Accepted by the owner. See [the report](evidence/ec-02-s1/verification-report.md) |
-| EC-02, the rest | Plan accepted, not built. S2 and S3 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
-| Phase 09, Android app | **Not authorized.** Starts after EC-02 S3 at the earliest |
+| EC-02 S2a, one visit | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s2a/verification-report.md) |
+| EC-02, the rest | S2b (parents and guardians) is planned. S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S1 | 659 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S1; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
@@ -85,8 +86,8 @@ Dependencies point inward, and `DependencyRuleTests` enforces it: Api → Infras
 
 ### What happens to a claim
 1. The clinic checks coverage. `CoverageEvaluator` answers covered, not covered or unknown.
-2. If the plan wants to agree first, the clinic asks for an authorization. A reviewer answers, and an approval sets the benefit aside.
-3. The clinic creates a draft, links the authorization and adds documents. Each file is recognized by its first bytes, scanned, encrypted and locked until clean.
+2. The clinic opens a visit and chooses the services once. If the plan wants to agree first, it asks for an authorization. A reviewer answers, and an approval sets the benefit aside.
+3. The clinic prepares the draft from the visit, with its services and authorizations, and adds documents. A claim without a visit also works. Each file is recognized by its first bytes, scanned, encrypted and locked until clean.
 4. On submission, a database trigger adds a job to the work list.
 5. `ClaimCheckWorker` has the documents read, compares them with the claim, and saves hints.
 6. A reviewer takes the claim, asks questions or decides. Strong hints need an answer first. A summary is made only on request.
@@ -123,7 +124,9 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Claim actions | `Infrastructure/Claims/ClaimService.cs` |
 | Benefits and what is left | `Domain/Coverage/PlanBenefit.cs`, `Domain/Claims/ClaimDecision.cs`, and the database functions `limit_room`, `benefit_room` and `use_benefit` |
 | Pairs of glasses, the eye, renewals | `GlassesParts` and `RenewalCheck` in `PlanBenefit.cs`, `Eyes` in `ClaimContent.cs`, and the database functions `glasses_parts` and `eye_fits` |
-| Authorization before treatment | `Domain/Authorizations/TreatmentAuthorization.cs`, `Infrastructure/Authorizations/AuthorizationService.cs`, and the database functions `active_holds`, `authorized_service` and `hold_benefit` |
+| Authorization before treatment | `Domain/Authorizations/TreatmentAuthorization.cs`, `Infrastructure/Authorizations/AuthorizationService.cs`, and the database functions `active_holds`, `line_authorization` and `hold_benefit` |
+| Visits | `Domain/Visits/Visit.cs`, `Infrastructure/Visits/VisitService.cs`, pages in `frontend/app/visits` |
+| Which authorization a service uses | the database functions `line_authorizations` and `line_authorization` |
 | Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
 | Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
@@ -174,6 +177,7 @@ Migrations usually come in pairs: one creates the tables, the next adds rules, r
 5. Never log request bodies, addresses, headers or exception messages.
 
 ### Add a table
+0. **Read the generated migration.** The tool guesses. If a column disappears while another appears, it writes "rename" and mixes up their data.
 1. Add a migration, turn on row-level security, and grant only the rights needed.
 2. Read it through `ActorTransaction`. `RowSecurityTests` fails if a table in `app` has no rules.
 3. Rehearse the migration from nothing and from the previous version, in a scratch database.
@@ -182,7 +186,7 @@ Migrations usually come in pairs: one creates the tables, the next adds rules, r
 Change `ClaimState.cs`, add a migration for the database's copy of the rule, and update the text in `frontend/lib/claim-text.ts` and docs/04. Check what the clinic and the member may see.
 
 ### Change a step or rule of an authorization
-The steps are in `TreatmentAuthorization.cs` and in the database function `guard_authorization_step`. What counts as set aside is only in `active_holds`; what a claim may use is only in `authorized_service`. Texts and buttons are in `frontend/lib/authorization-text.ts`. Check that the clinic still cannot notice an open second approval, not even through an error or a missing button.
+The steps are in `TreatmentAuthorization.cs` and in the database function `guard_authorization_step`. What counts as set aside is only in `active_holds`; what a service of a claim may use is only in `line_authorization`. Texts and buttons are in `frontend/lib/authorization-text.ts`. Check that the clinic still cannot notice an open second approval, not even through an error or a missing button.
 
 ### Show something new to a member
 Add it to a `my_` function in a new migration. Never give members access to a table. Ask whether a number could reveal something hidden.
@@ -322,6 +326,11 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **Nothing old changed:** new settings are empty by default, and 150 random cases gave the same answers as the old function.
 - **Kept simple:** one level above, no free rules, no prescription values.
 
+### EC-02 S2a: one visit
+- **Decisions (ADR-037):** a visit connects and decides nothing; only the clinic sees it; a claim can use several authorizations, each belongs to one claim; when two fit, the clinic chooses; no plan prices in the list.
+- **The old link moved:** `claims.authorization_id` became the table `claim_authorizations`. The migration compares both before it removes the column.
+- **Order of locks:** first the claim, then the visit.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -337,10 +346,12 @@ Read the part that matches your task before changing anything there.
 | Upgraded members got an impossible birth date | The migration used a default value | Migration corrected; the database refuses such dates |
 | A database function confused a parameter with a column | Both had the same name | All parameters were renamed |
 
+| The tool that writes migrations wanted to rename the authorization column of claims to the visit column | One column disappeared and another of the same type appeared, so it guessed | Replaced by a copy that compares both sides. Found by reading it before running it. **Always read generated migrations** |
+
 ### Coverage
 | What went wrong | Cause | Fix and lesson |
 |---|---|---|
-| A claim can use only one authorization, although a doctor may order more during the visit | EC-01c was designed around one request per claim, and no test followed a whole visit | Open, planned for S2. **Walk through a real working day before fixing a data model** |
+| A claim could use only one authorization, although a doctor may order more during the visit | EC-01c was designed around one request per claim, and no test followed a whole visit | Solved in S2a: a claim can use several. **Walk through a real working day before fixing a data model** |
 | "Covered" although the yearly limit was used up | The limit arrived in Phase 04, and nobody went back to the check from Phase 03 | The check includes it. **When a new limit is added, look at every place that promises something** |
 
 | My first design counted one claim as one use of "a pair of glasses" | I looked at one ordinary claim and not at a person's year. Five pairs on one claim would have been one use, and one pair in two visits two | The owner noticed it in the plan. Now parts are counted over all claims. **Test a counting rule with odd bundles before writing it down** |
@@ -427,26 +438,28 @@ Read the part that matches your task before changing anything there.
 | An unused approval can block a benefit for up to 104 days, and an insurer with one reviewer can get stuck | TR-77, TR-78 | Owner accepted; review with a real insurer |
 | Validity, late requests and rules for urgent care are our own choice | ADR-035 | An insurer and a lawyer, before real data |
 | The benefit pages and the clinic's reasons need a legal review | TR-80, ADR-034 | Before real data |
+| The browser tests failed once on GitHub (commit `196782e`) and passed in the next run with the same program and tests. Cause unknown. A failure now shows its reason on the run's page | S1 | Look at it when it returns; do not add retries |
+| The activity page sorts by time. If a computer's clock jumps back, two entries can stand in the wrong order; the entries themselves are right. A running number in the table would solve it | S2a | Phase 10, or earlier if the owner wants |
 | Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |
 | ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
 | Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
 
 **Limits of today's functions,** found for EC-02 and listed as L1 to L15 in [evidence/ec-02/02-existing-capabilities.md](evidence/ec-02/02-existing-capabilities.md). The most important:
-- A claim can use only one authorization (S2).
+- Solved by S2a: L1 (one authorization for a claim), L7 (typing services again) and L8 (nothing connects a visit).
 - Solved by S1: L2 (limits inside limits), L3 (money that starts again), L4 (pieces) and L5 (the eye).
 - **Open after S1:** use under another plan or an unnamed code is not found when a plan is renewed; an administrator can start a limit again on purpose, which is recorded; frame and lenses become free again on their own dates; nobody knows whether glasses were handed over.
-- Services are typed again on the claim (S2), and every insurer must use ZubeClaim (S3).
+- Every insurer must use ZubeClaim (S3).
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 101 threats, 15 of them planned with EC-02 S2 to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 103 threats, 13 of them planned with EC-02 S2b to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 **The owner's notes for later parts (nothing built):**
-- S2: verified access for a parent or guardian to dependants who may be seen.
+- S2b: verified access for a parent or guardian to dependants who may be seen.
 - S3: an authorization by telephone may be recorded without a document. Its verification status and its source must always be visible.
-- S4 and S5: look at them again after S3 is accepted and before Phase 09.
+- S4 and S5: look at them again after S3 is accepted. All S parts come before Phase 09.
 
 ## 12. Before Phase 09
-EC-02 S1 to S3 come first, so that the app can show the visit from the start. Phase 09 stays .NET MAUI.
+All parts of EC-02 come first (owner, 30 December 2026), so that the app can show the visit from the start. Phase 09 stays .NET MAUI.
 
 These are questions for the plan, not decisions:
 - **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.

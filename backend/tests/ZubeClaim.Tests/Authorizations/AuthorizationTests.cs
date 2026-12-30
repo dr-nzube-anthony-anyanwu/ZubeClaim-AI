@@ -103,12 +103,13 @@ public sealed class AuthorizationTests
         await StepAsync(desk.Clerk, id, "cancel", Conflict);
         await ClaimDesk.StepAsync(desk.Clerk, claim, "cancel"); // a cancelled draft gives it back
         Assert.Equal(Ok, await UseAsync(desk.Clerk, second, id));
-        Assert.Equal(Ok, await UseAsync(desk.Clerk, second, null));
+        Assert.Equal(Conflict, await UseAsync(desk.Clerk, claim, id, remove: true)); // only the claim that has it can give it back
+        Assert.Equal(Ok, await UseAsync(desk.Clerk, second, id, remove: true));
         await StepAsync(desk.Clerk, id, "cancel");
         Assert.Equal((0, 0, 2, 500_000m), await CountedAsync(desk));
         Assert.Equal(Rule, await UseAsync(desk.Clerk, second, id));
         await SendAsync(desk, second);
-        Assert.Equal(Conflict, await UseAsync(desk.Clerk, second, null)); // submitted content is final
+        Assert.Equal(Conflict, await UseAsync(desk.Clerk, second, id, remove: true)); // submitted content is final
     }
 
     [Fact]

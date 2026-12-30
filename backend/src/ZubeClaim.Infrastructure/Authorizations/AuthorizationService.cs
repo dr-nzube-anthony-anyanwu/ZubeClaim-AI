@@ -28,9 +28,9 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
         RunAsync<IReadOnlyList<AuthorizationSummary>>(actor, async database =>
         {
             var requests = await database.Authorizations.AsNoTracking().OrderByDescending(a => a.CreatedAt).Take(200).ToListAsync(cancellationToken);
-            var ids = requests.Select(a => (Guid?)a.Id).ToList();
-            var used = (await database.Claims.AsNoTracking().Where(c => ids.Contains(c.AuthorizationId) && c.State != ClaimState.Cancelled)
-                .Select(c => c.AuthorizationId!.Value).ToListAsync(cancellationToken)).ToHashSet();
+            var ids = requests.Select(a => a.Id).ToList();
+            var used = (await database.ClaimAuthorizations.AsNoTracking().Where(k => ids.Contains(k.AuthorizationId) && k.EndedAt == null)
+                .Select(k => k.AuthorizationId).ToListAsync(cancellationToken)).ToHashSet();
             var labels = await LabelsAsync(database, cancellationToken);
             return [.. requests.Where(a => labels.ContainsKey(a.Id)).Select(a => Summarize(actor, a, labels[a.Id], used.Contains(a.Id)))];
         }, cancellationToken);
@@ -55,7 +55,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             var amounts = (await database.AuthorizationDecisionLines.AsNoTracking().Where(l => decisionIds.Contains(l.DecisionId)).ToListAsync(cancellationToken)).ToLookup(l => l.DecisionId);
             var confirmations = await database.AuthorizationConfirmations.AsNoTracking().Where(k => decisionIds.Contains(k.DecisionId)).ToDictionaryAsync(k => k.DecisionId, cancellationToken);
             var history = await database.AuthorizationEvents.AsNoTracking().Where(e => e.AuthorizationId == authorizationId).OrderBy(e => e.AuthorizationVersion).ToListAsync(cancellationToken);
-            var claim = await database.Claims.AsNoTracking().Where(c => c.AuthorizationId == authorizationId && c.State != ClaimState.Cancelled).Select(c => (Guid?)c.Id).SingleOrDefaultAsync(cancellationToken);
+            var claim = await database.ClaimAuthorizations.AsNoTracking().Where(k => k.AuthorizationId == authorizationId && k.EndedAt == null).Select(k => (Guid?)k.ClaimId).SingleOrDefaultAsync(cancellationToken);
             return new AuthorizationView(Summarize(actor, request, label, claim is not null), label.PlanName, request.Version, request.Reason, request.LateReason, request.ValidFrom,
                 claim, ours ? null : await ScalarAsync<decimal>(database, $"SELECT app.authorization_limit_left({authorizationId}) AS \"Value\"", cancellationToken),
                 [.. lines.Select(l => new AuthorizationLineView(l.Id, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding,
@@ -120,7 +120,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             var now = clock.GetUtcNow();
             var days = await ScalarAsync<int>(database, $"SELECT app.authorization_days({person.InsurerId}) AS \"Value\"", cancellationToken);
             var added = TreatmentAuthorization.Request(provider, person.InsurerId, person.MemberId, person.EnrollmentId, request.EligibilityCheckId, creationKey,
-                person.ServiceDate, request.Reason, request.LateReason, days, actor.UserId, now);
+                person.ServiceDate, request.Reason, request.LateReason, days, actor.UserId, now, request.VisitId);
             database.Authorizations.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             database.AuthorizationLines.AddRange(request.Services.Select((s, i) =>
@@ -143,7 +143,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
     public Task<bool> CancelAsync(Actor actor, Guid authorizationId, int version, CancellationToken cancellationToken) =>
         ChangeAsync(actor, ClaimParty.Provider, authorizationId, version, async (database, request) =>
         {
-            if (await database.Claims.AnyAsync(c => c.AuthorizationId == authorizationId && c.State != ClaimState.Cancelled, cancellationToken))
+            if (await database.ClaimAuthorizations.AnyAsync(k => k.AuthorizationId == authorizationId && k.EndedAt == null, cancellationToken))
             {
                 throw new ClaimConflictException("A claim uses this authorization. Remove it from the claim first.");
             }

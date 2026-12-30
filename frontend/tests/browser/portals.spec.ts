@@ -700,6 +700,102 @@ test("glasses are counted as frames and lenses, with the eye named, across a ren
   expect(patient.problems).toEqual([]);
 });
 
+test("one visit: services typed once, a second authorization during care, one claim", async () => {
+  test.setTimeout(240_000);
+  const person = `${number}-VISIT`;
+  const plan = await admin.send("/plans", { name: "ZC-Fictional One Visit" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "400000.00" });
+  for (const [code, description, price, category, needsAuthorization, asksEye] of [["CONSULT", "Eye consultation", "15000.00", "Consultation", false, false],
+    ["PRESSURE", "Eye pressure test", "10000.00", "Investigation", true, false], ["OCT", "OCT scan", "35000.00", "Investigation", true, true]]) {
+    await admin.send(`/plan-versions/${version.id}/services`, { code, description, isCovered: true, price, memberPercent: 10, waitingDays: 0, category, needsAuthorization, asksEye });
+  }
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Visitor", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+
+  const { page } = clerk;
+  await page.goto("/coverage");
+  await page.getByLabel("Member number").fill(person);
+  await page.getByLabel("Date of birth").fill("1985-05-17");
+  await page.getByLabel("Date of service").fill(day(0));
+  await page.getByLabel("Service code").fill("CONSULT");
+  await clerk.press("Check");
+  await clerk.press("Start a visit");
+  await expect(page).toHaveURL(/\/visits\/[0-9a-f-]{36}$/);
+  const path = new URL(page.url()).pathname;
+  await clerk.sees("Add the services of this visit.");
+  const service = (n: number) => page.getByRole("group", { name: `Service ${n}` });
+  const add = async (n: number, name: string, price: string) => {
+    if (n > 1) await clerk.press("Add another service");
+    await service(n).getByRole("combobox", { name: /^Service/ }).selectOption({ label: name });
+    await service(n).getByLabel("Your price for one, in naira").fill(price);
+  };
+  await add(1, "Eye consultation", "15000.00");
+  await add(2, "Eye pressure test", "9000.00");
+  await page.getByText("Referral (optional)").click();
+  await page.getByLabel("Who sent the patient").fill("ZC-Fictional Family Clinic");
+  await page.getByLabel("Date of the referral").fill(day(-3));
+  await clerk.press("Save");
+  await clerk.sees("Ask the insurer before treatment. Urgent care never waits for this.");
+  expect(await inspect(page, path, "clinic visit to ask")).toEqual([]);
+
+  /** The clinic asks from the visit, and the insurer agrees. */
+  const agreed = async (allowed: string) => {
+    await page.getByLabel("Why does the patient need this?").fill("The doctor needs this test today.");
+    await clerk.press("Ask the insurer");
+    await clerk.sees("Waiting for the insurer's answer.");
+    await firstReviewer.page.goto("/authorizations");
+    await firstReviewer.page.getByRole("row", { name: new RegExp(`${person}.*Waiting for a reviewer`) }).getByRole("link", { name: person }).click();
+    await firstReviewer.press("Take this request");
+    await expect(firstReviewer.page.getByLabel(/^Allow for/)).toHaveValue(allowed);
+    await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+    await firstReviewer.sees("Decision 1: Approved");
+    await page.reload();
+    await clerk.sees("Approved");
+  };
+  await agreed("9000.00");
+  await clerk.press("Prepare the claim");
+  await expect(page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  const claim = new URL(page.url()).pathname;
+  await clerk.sees("Total NGN 24,000.00");
+  await expect(page.getByLabel("Note for the insurer (optional)")).toHaveValue(`Referred by ZC-Fictional Family Clinic on ${day(-3)}.`);
+
+  // During care the doctor orders a scan. The same visit, the same claim.
+  await page.getByRole("link", { name: "The visit" }).click();
+  await add(3, "OCT scan", "35000.00");
+  await service(3).getByLabel("Which eye?").selectOption({ label: "Left eye (OS)" });
+  await clerk.press("Save");
+  await clerk.sees("OCT scan, Left eye (OS), NGN 35,000.00");
+  await agreed("35000.00");
+  await clerk.pressAndAgree("Take over again", "Replace the services in the claim draft", "Yes, replace them");
+  await expect(page).toHaveURL(new RegExp(claim));
+  await clerk.sees("Total NGN 59,000.00");
+  await expect(page.getByRole("link", { name: /^DEMO-AUTH-/ })).toHaveCount(2);
+  await expect(page.getByText("Something is missing")).toHaveCount(0);
+  expect(await inspect(page, claim, "clinic claim with two authorizations")).toEqual([]);
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+  await page.goto(path);
+  await clerk.sees("The claim is with the insurer. This visit can no longer change.");
+  await expect(page.getByRole("button", { name: "Save" })).toHaveCount(0);
+  expect(await inspect(page, path, "clinic visit after sending")).toEqual([]);
+
+  await firstReviewer.page.goto(claim);
+  await firstReviewer.press("Take this claim");
+  await expect(firstReviewer.page.getByText(/^Authorized: DEMO-AUTH-/)).toHaveCount(2);
+  await expect(firstReviewer.page.getByRole("link", { name: "The visit" })).toHaveCount(0);
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Approved");
+  await page.goto("/visits");
+  await expect(page.getByRole("row", { name: new RegExp(`${person}.*Claim sent.*59,000.00`) })).toBeVisible();
+  expect(await inspect(page, "/visits", "clinic visits")).toEqual([]);
+
+  const id = path.split("/").at(-1);
+  for (const who of [admin, firstReviewer, member, operator]) expect(await who.status(`/visits/${id}`)).toBe(403);
+  await firstReviewer.page.goto(path);
+  await firstReviewer.sees("This page is not for your role.");
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -897,9 +993,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("5 of 5 claims")).toBeVisible();
+  await expect(page.getByText("6 of 6 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("2 of 5 claims")).toBeVisible();
+  await expect(page.getByText("2 of 6 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

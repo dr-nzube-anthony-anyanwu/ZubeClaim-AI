@@ -1,6 +1,6 @@
 # EC-02: drafts of decision records
 
-**Drafts only.** They decide nothing. ADR-036 has since been corrected, built and written into ARCHITECTURE-DECISIONS.md; the draft below is kept as history.
+**Drafts only.** They decide nothing. ADR-036 and ADR-037 have since been corrected, built and written into ARCHITECTURE-DECISIONS.md; their drafts below are kept as history.
 
 ## ADR-036 (first draft, replaced): Nested optical limits
 - **Context:** published Nigerian plans limit glasses inside eye care, per two years, as one pair (research R4 to R7). We have one benefit per service, money per plan version, and pieces.
@@ -10,7 +10,7 @@
 - **Migration:** columns that may stay empty. Old plans calculate the same; rule version rises.
 - **Risk:** the most delicate calculation of the system changes. Needs an independent check.
 
-## ADR-037 (draft, S2): Insurance visit
+## ADR-037 (first draft, replaced): Insurance visit
 - **Context:** check, requests and claim are not connected, and services are typed twice. A claim can use only one authorization.
 - **Decision:** a visit belongs to one clinic and one insured person and connects them. The claim is filled from it once. Each claim line may use one authorization; each authorization belongs to one claim.
 - **Alternatives:** let the claim be the visit (no place for work before a claim); several claims per visit (what happens today, and looks like a split bill).

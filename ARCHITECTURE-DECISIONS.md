@@ -37,6 +37,7 @@
 | 034 | Follows the plan approved 29 December 2026 | Benefits before care: a clinic sees all benefits of one confirmed person | Clinics learn more than before, including price limits; every look is recorded and visible to the patient |
 | 035 | Follows the plan approved 29 December 2026 | Authorization before treatment, decided by people, with the benefit set aside | Clinics need not phone; a hold can block a benefit for some weeks. Without a fitting authorization such a service is not paid |
 | 036 | Follows the plan approved 30 December 2026 | Honest optical limits: pairs counted by frames and lenses, larger limits, money per number of months, the eye as a label | Closer to published plans, and old plans calculate the same; some choices are ours and need an insurer's confirmation |
+| 037 | Follows the plan approved 30 December 2026 | One visit connects check, requests and claim; a claim can use several authorizations | Less typing and fewer split bills; one more record to look after, seen by the clinic only |
 ## ADR-010: WSL development environment and repository location
 - **Date and status:** 28 December 2026. Approved.
 - **Context:** The Windows edition in use is not on the .NET 10 supported list, and the original project drive was not suitable for an active repository.
@@ -371,6 +372,20 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Migration:** every new column may stay empty. Existing plans calculate exactly as before, which 150 random cases compare with the old function. Rule version 2026.5, hint rules `hints-2`. The learned model was not changed.
 - **Limits:** use under a plan or a benefit code that nobody named is not found. An administrator can still start a limit again on purpose. Whether glasses were really handed over is not known.
 - **Rollback:** publish plans without the new settings. The database goes forward only.
+
+## ADR-037: One visit, and several authorizations for one claim
+- **Context:** the coverage check, the requests before treatment and the claim were not connected, and staff typed services again and again. A claim could use only one authorization, although a doctor may order more during the visit.
+- **Decision:** a visit is one patient, one clinic and one day of care. It connects these parts and decides nothing. Services are chosen from the plan; the clinic types its own price once. The claim is filled from the visit and then stands alone. Sending the claim ends the visit.
+- **Several authorizations:** each claim can use several, and each authorization belongs to one claim, kept by a unique rule in the database. If two fit the same service, the clinic chooses. Without a choice that service gets nothing; the system never guesses.
+- **Who sees it:** only the clinic. The insurer and the patient see requests and claims, as before.
+- **Time:** usable until 14 days after care, the same time as for a late request. A coverage check is still good for 24 hours only. It can be repeated without the birth date for the patient of an open visit; this is recorded, counts towards the hourly limit, and the patient sees it.
+- **Closing:** refused while a request or an approval is unused, so that no benefit stays blocked for nothing.
+- **No prices from us:** the list of services shows no plan prices. Otherwise clinics might simply charge the plan's maximum, and staff without two-step sign-in would see the price list.
+- **Referral:** who sent the patient and when, in the claim's note. No medical reason.
+- **Alternatives:** the claim as the visit (no place for work before a claim); several claims for a visit (looks like a split bill); one link per claim with a longer list (the database could not keep "one authorization, one claim").
+- **Migration:** all links were copied into a new table and compared before the old column was removed. If anything differed, the migration would have stopped. Rules for amounts did not change.
+- **Limits:** care on another day needs a new visit; a service outside the plan is added on the claim; a service forgotten after sending needs another claim, as before.
+- **Rollback:** the button "Start a claim" still works without visits. The database goes forward only.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

@@ -139,7 +139,7 @@ public sealed class AuthorizationSafetyTests
             (second, insurer, $"UPDATE app.authorizations SET state = 'NeedsInformation', {bump} WHERE id = '{taken}'"),
             (reviewer, insurer, $"UPDATE app.authorizations SET valid_until = valid_until + 300, held_until = held_until + 300, {bump} WHERE id = '{approved}'"),
             (clerk, clinic, $"UPDATE app.authorizations SET code = NULL, {bump} WHERE id = '{approved}'"),
-            (clerk, clinic, $"UPDATE app.claims SET authorization_id = '{taken}', {bump} WHERE id = '{claim}'"),
+            (clerk, clinic, $"INSERT INTO app.claim_authorizations (id, claim_id, authorization_id, linked_at) VALUES (gen_random_uuid(), '{claim}', '{taken}', now())"),
         })
         {
             await MemberPortalTests.RefusedAsync(who, where, "ZC003", sql);
@@ -196,7 +196,8 @@ public sealed class AuthorizationSafetyTests
         Assert.Equal("250000.00", Text(await desk.Reviewer.JsonAsync("/api/v1/insurer-settings/second-approval"), "amount")); // the other setting stays
         var log = (await desk.Insurer.Admin.JsonAsync("/api/v1/audit")).GetRawText();
         Assert.Contains("30 days to 20 days", log, StringComparison.Ordinal);
-        Assert.Equal(["authorization.decided", "authorization.taken"], (await desk.Insurer.Admin.JsonAsync("/api/v1/audit?area=authorization")).EnumerateArray().Select(a => Text(a, "action")));
+        // Compared without their order: the page sorts by time, and a computer's clock can jump back between two steps.
+        Assert.Equal(["authorization.decided", "authorization.taken"], (await desk.Insurer.Admin.JsonAsync("/api/v1/audit?area=authorization")).EnumerateArray().Select(a => Text(a, "action")).Order(StringComparer.Ordinal));
         Assert.DoesNotContain("fictional reason", log, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("fictional reason", factory.Logs.AllText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("DEMO-AUTH", factory.Logs.AllText, StringComparison.Ordinal);

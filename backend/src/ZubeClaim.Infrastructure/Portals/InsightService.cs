@@ -7,6 +7,7 @@ using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Domain.Visits;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Portals;
@@ -71,13 +72,14 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
         var toAccept = groups.Where(g => g.State is ClaimState.PartiallyApproved && !g.Accepted).Sum(g => g.Count);
         return
         [
+            new(DashboardKey.OpenVisits, true, await database.Visits.CountAsync(v => v.State == VisitState.Open && v.ServiceDate >= today.AddDays(-Visit.DaysAfterCare), cancellationToken)),
             new(DashboardKey.Drafts, true, Count(ClaimState.Draft)),
             new(DashboardKey.QuestionsForUs, true, Count(ClaimState.NeedsInformation)),
             new(DashboardKey.DecisionsToAccept, true, toAccept),
             new(DashboardKey.AuthorizationQuestions, true, await requests.CountAsync(a => a.State == AuthorizationState.NeedsInformation, cancellationToken)),
             new(DashboardKey.AuthorizationsToUse, false, await requests.CountAsync(a => a.HeldUntil >= today
                 && (a.State == AuthorizationState.Approved || a.State == AuthorizationState.PartiallyApproved)
-                && !database.Claims.Any(c => c.AuthorizationId == a.Id && c.State != ClaimState.Cancelled), cancellationToken)),
+                && !database.ClaimAuthorizations.Any(k => k.AuthorizationId == a.Id && k.EndedAt == null), cancellationToken)),
             // A large decision that still needs a second approval stays hidden inside this number.
             new(DashboardKey.WithInsurer, false, Count(ClaimState.Submitted, ClaimState.UnderReview, ClaimState.Resubmitted, ClaimState.AppealPending, ClaimState.AwaitingSecondApproval)),
             new(DashboardKey.Refused, false, Count(ClaimState.Denied)),

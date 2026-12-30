@@ -10,6 +10,7 @@ using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Settlements;
+using ZubeClaim.Domain.Visits;
 using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Identity;
 
@@ -42,6 +43,9 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<EligibilityCheck> EligibilityChecks => Set<EligibilityCheck>();
     public DbSet<Claim> Claims => Set<Claim>();
+    public DbSet<ClaimAuthorization> ClaimAuthorizations => Set<ClaimAuthorization>();
+    public DbSet<Visit> Visits => Set<Visit>();
+    public DbSet<VisitLine> VisitLines => Set<VisitLine>();
     public DbSet<ClaimRevision> ClaimRevisions => Set<ClaimRevision>();
     public DbSet<ClaimLine> ClaimLines => Set<ClaimLine>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
@@ -300,10 +304,47 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             claim.HasOne<Organization>().WithMany().HasForeignKey(c => c.InsurerId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<InsuredMember>().WithMany().HasForeignKey(c => c.MemberId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<Enrollment>().WithMany().HasForeignKey(c => c.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
-            // One authorization, one claim. A cancelled draft gives it back.
-            claim.HasIndex(c => c.AuthorizationId).IsUnique().HasFilter("authorization_id IS NOT NULL AND state <> 'Cancelled'");
-            claim.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(c => c.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+            // A visit has one claim. After a cancelled draft it can have another.
+            claim.HasIndex(c => c.VisitId).IsUnique().HasFilter("visit_id IS NOT NULL AND state <> 'Cancelled'");
+            claim.HasOne<Visit>().WithMany().HasForeignKey(c => c.VisitId).OnDelete(DeleteBehavior.Restrict);
             claim.HasOne<EligibilityCheck>().WithMany().HasForeignKey(c => c.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ClaimAuthorization>(link =>
+        {
+            link.ToTable("claim_authorizations", AppSchema);
+            link.Property(l => l.Id).ValueGeneratedNever();
+            // One authorization, one claim. A cancelled draft gives it back.
+            link.HasIndex(l => l.AuthorizationId).IsUnique().HasFilter("ended_at IS NULL");
+            link.HasIndex(l => l.ClaimId);
+            link.HasOne<Claim>().WithMany().HasForeignKey(l => l.ClaimId).OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(l => l.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<Visit>(visit =>
+        {
+            visit.ToTable("visits", AppSchema);
+            visit.Property(v => v.Id).ValueGeneratedNever();
+            visit.Property(v => v.ReferredBy).HasMaxLength(100);
+            visit.Ignore(v => v.LastDay);
+            visit.Ignore(v => v.ReferralNote);
+            // One open visit for a patient and a day at a clinic, also when two people press at the same moment.
+            visit.HasIndex(v => new { v.ProviderId, v.EnrollmentId, v.ServiceDate }).IsUnique().HasFilter("state = 'Open'");
+            visit.HasIndex(v => new { v.ProviderId, v.CreatedAt });
+            visit.HasOne<Organization>().WithMany().HasForeignKey(v => v.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            visit.HasOne<Organization>().WithMany().HasForeignKey(v => v.InsurerId).OnDelete(DeleteBehavior.Restrict);
+            visit.HasOne<InsuredMember>().WithMany().HasForeignKey(v => v.MemberId).OnDelete(DeleteBehavior.Restrict);
+            visit.HasOne<Enrollment>().WithMany().HasForeignKey(v => v.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+            visit.HasOne<EligibilityCheck>().WithMany().HasForeignKey(v => v.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<VisitLine>(line =>
+        {
+            line.ToTable("visit_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.ServiceCode).HasMaxLength(30);
+            line.Property(l => l.Description).HasMaxLength(200);
+            line.Property(l => l.UnitPrice).HasPrecision(19, 2);
+            line.Property(l => l.Amount).HasPrecision(19, 2);
+            line.HasIndex(l => l.VisitId);
+            line.HasOne<Visit>().WithMany().HasForeignKey(l => l.VisitId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<ClaimRevision>(revision =>
         {
@@ -324,6 +365,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.Property(l => l.Amount).HasPrecision(19, 2);
             line.Property(l => l.Eye).HasDefaultValue(EyeSide.NotStated).HasSentinel(EyeSide.NotStated);
             line.HasIndex(l => l.RevisionId);
+            line.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(l => l.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
             line.HasOne<ClaimRevision>().WithMany().HasForeignKey(l => l.RevisionId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<ClaimDocument>(document =>
@@ -410,6 +452,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             request.HasOne<InsuredMember>().WithMany().HasForeignKey(a => a.MemberId).OnDelete(DeleteBehavior.Restrict);
             request.HasOne<Enrollment>().WithMany().HasForeignKey(a => a.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
             request.HasOne<EligibilityCheck>().WithMany().HasForeignKey(a => a.EligibilityCheckId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<Visit>().WithMany().HasForeignKey(a => a.VisitId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<AuthorizationLine>(line =>
         {

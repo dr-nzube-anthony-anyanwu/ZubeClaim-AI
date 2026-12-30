@@ -7,7 +7,7 @@ namespace ZubeClaim.Application.Authorizations;
 
 public sealed record AuthorizableService(string Code, string Description, decimal Price, bool AsksEye);
 public sealed record RequestedService(string ServiceCode, int Quantity, decimal UnitPrice, EyeSide Eye = EyeSide.NotStated);
-public sealed record NewAuthorization(Guid EligibilityCheckId, string Reason, string? LateReason, IReadOnlyList<RequestedService> Services);
+public sealed record NewAuthorization(Guid EligibilityCheckId, string Reason, string? LateReason, IReadOnlyList<RequestedService> Services, Guid? VisitId = null);
 
 public sealed record AuthorizationSummary(Guid Id, string Partner, string MemberNumber, DateOnly TreatmentDate, AuthorizationState State, bool IsLate,
     string? Code, DateOnly? ValidUntil, DateOnly? ClaimBy, bool IsExpired, bool IsUsed, bool IsMine, DateTimeOffset CreatedAt);

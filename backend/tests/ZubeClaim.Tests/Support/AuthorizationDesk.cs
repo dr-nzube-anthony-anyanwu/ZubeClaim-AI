@@ -105,9 +105,9 @@ public static class AuthorizationDesk
         return id;
     }
 
-    public static async Task<HttpStatusCode> UseAsync(SecureClient client, Guid claim, Guid? authorization)
+    public static async Task<HttpStatusCode> UseAsync(SecureClient client, Guid claim, Guid authorization, bool remove = false)
     {
-        using var response = await client.PostAsync($"/api/v1/claims/{claim}/authorization", new { version = await ClaimDesk.VersionAsync(client, claim), authorizationId = authorization });
+        using var response = await client.PostAsync($"/api/v1/claims/{claim}/authorization", new { version = await ClaimDesk.VersionAsync(client, claim), authorizationId = authorization, remove });
         return response.StatusCode;
     }
 

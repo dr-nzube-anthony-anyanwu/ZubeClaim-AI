@@ -62,7 +62,7 @@ export function ClaimDetail({ id }: { id: string }) {
 
   return (
     <>
-      <nav className="crumbs" aria-label="Back"><Link href="/claims">All claims</Link></nav>
+      <nav className="crumbs" aria-label="Back"><Link href="/claims">All claims</Link>{claim.visitId && <> · <Link href={`/visits/${claim.visitId}`}>The visit</Link></>}</nav>
       <div className="split">
       <div>
       <div className="panel">
@@ -143,13 +143,15 @@ export function ClaimDetail({ id }: { id: string }) {
 function Revision({ claim, number }: { claim: Claim; number: number }) {
   const revision = claim.revisions.find((r) => r.number === number)!;
   const forInsurer = revision.lines.some((l) => l.most !== null);
+  const codes = Object.fromEntries(claim.authorization.linked.map((a) => [a.id, a.code]));
   return (
     <div className="panel">
       <h2>{claim.revisions.length > 1 ? `Version ${revision.number}` : "Services"}</h2>
       <Table label="Services">
         <thead><tr><th scope="col">Service</th><th scope="col">Quantity</th><th scope="col">Price</th><th scope="col">Amount</th>{forInsurer && <><th scope="col">Plan says</th><th scope="col">At most</th></>}</tr></thead>
         <tbody>{revision.lines.map((l) => (
-          <tr key={l.id}><td>{l.serviceCode}, {l.description}{eyeNote(l.eye) && <p className="small-note">{eyeNote(l.eye)}</p>}</td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
+          <tr key={l.id}><td>{l.serviceCode}, {l.description}{eyeNote(l.eye) && <p className="small-note">{eyeNote(l.eye)}</p>}
+            {codes[l.authorizationId ?? ""] && <p className="small-note">Authorized: {codes[l.authorizationId!]}</p>}</td><td>{l.quantity}</td><td className="amount">{naira(l.unitPrice)}</td><td className="amount">{naira(l.amount)}</td>
             {forInsurer && <><td>{l.finding && <Pill tone={l.finding === "None" ? "good" : "warning"}>{findingText[l.finding]}</Pill>}</td><td className="amount">{l.most && naira(l.most)}</td></>}</tr>))}</tbody>
       </Table>
       {roomsLeft(revision.lines).map((text) => <p className="small-note" key={text}>{text}</p>)}

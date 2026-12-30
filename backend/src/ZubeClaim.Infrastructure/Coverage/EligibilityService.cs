@@ -5,6 +5,7 @@ using ZubeClaim.Application.Security;
 using ZubeClaim.Domain;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Visits;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Coverage;
@@ -91,16 +92,8 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
                 return refuse(EligibilityStatus.TooManyOverviews);
             }
 
-            var row = await database.Database.SqlQuery<CoverageRow>($"""
-                SELECT contract_starts_on AS "ContractStartsOn", contract_ends_on AS "ContractEndsOn", enrollment_id AS "EnrollmentId",
-                  enrolled_from AS "EnrolledFrom", enrolled_to AS "EnrolledTo", first_enrolled_on AS "FirstEnrolledOn",
-                  plan_name AS "PlanName", plan_starts_on AS "PlanStartsOn", plan_ends_on AS "PlanEndsOn",
-                  is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays",
-                  member_fixed AS "MemberFixed", benefit_id AS "BenefitId", units_left AS "UnitsLeft", amount_left AS "AmountLeft",
-                  yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft", needs_authorization AS "NeedsAuthorization", part AS "Part",
-                  frames_left AS "FramesLeft", lenses_left AS "LensesLeft", larger_id AS "LargerId", larger AS "Larger", larger_left AS "LargerLeft"
-                FROM app.coverage_facts({question.InsurerId}, {number}, {question.DateOfBirth}, {question.ServiceDate}, {code})
-                """).SingleOrDefaultAsync(cancellationToken);
+            var row = await database.Database.SqlQueryRaw<CoverageRow>(SelectFacts + " FROM app.coverage_facts({0}, {1}, {2}, {3}, {4})",
+                question.InsurerId, number, question.DateOfBirth, question.ServiceDate, code!).SingleOrDefaultAsync(cancellationToken);
             var decision = row is null
                 ? new CoverageDecision(CoverageOutcome.Unknown, CoverageReason.NotConfirmed)
                 : code is null
@@ -116,6 +109,46 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
             return await answer(database, check, row, decision);
         }, cancellationToken);
     }
+
+    /// <summary>
+    /// The same question for the patient of a visit, whom the clinic has already confirmed. It counts towards the limit of overviews,
+    /// is recorded, and the patient sees it. Null: the person's enrollment is no longer the one of the visit.
+    /// </summary>
+    internal static async Task<(EligibilityStatus Status, EligibilityCheck? Check)> RecheckAsync(ZubeClaimDbContext database, Visit visit, Guid userId, int mostPerHour, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        if (!await database.Database.SqlQuery<bool>($"SELECT app.has_contract_today({visit.InsurerId}) AS \"Value\"").SingleAsync(cancellationToken))
+        {
+            return (EligibilityStatus.NoContract, null);
+        }
+
+        await database.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({visit.ProviderId.ToString()}, 3))", cancellationToken);
+        var hour = now - OverviewWindow;
+        if (await database.EligibilityChecks.CountAsync(c => c.ProviderId == visit.ProviderId && c.CheckedAt > hour && c.ServiceCode == null, cancellationToken) >= mostPerHour)
+        {
+            return (EligibilityStatus.TooManyOverviews, null);
+        }
+
+        var row = await database.Database.SqlQueryRaw<CoverageRow>(SelectFacts + " FROM app.visit_coverage({0})", visit.Id).SingleOrDefaultAsync(cancellationToken);
+        if (row?.EnrollmentId != visit.EnrollmentId)
+        {
+            throw new DomainRuleException("The patient's plan has changed. Check the coverage again with the member number, and start a new visit.");
+        }
+
+        var check = EligibilityCheck.Record(visit.ProviderId, visit.InsurerId, userId, row.EnrollmentId, visit.ServiceDate, null, CoverageEvaluator.EvaluatePlan(row.ToFacts(), visit.ServiceDate), now);
+        database.EligibilityChecks.Add(check);
+        return (EligibilityStatus.Answered, check);
+    }
+
+    private const string SelectFacts = """
+        SELECT contract_starts_on AS "ContractStartsOn", contract_ends_on AS "ContractEndsOn", enrollment_id AS "EnrollmentId",
+          enrolled_from AS "EnrolledFrom", enrolled_to AS "EnrolledTo", first_enrolled_on AS "FirstEnrolledOn",
+          plan_name AS "PlanName", plan_starts_on AS "PlanStartsOn", plan_ends_on AS "PlanEndsOn",
+          is_covered AS "IsCovered", price AS "Price", member_percent AS "MemberPercent", waiting_days AS "WaitingDays",
+          member_fixed AS "MemberFixed", benefit_id AS "BenefitId", units_left AS "UnitsLeft", amount_left AS "AmountLeft",
+          yearly_limit AS "YearlyLimit", yearly_left AS "YearlyLeft", needs_authorization AS "NeedsAuthorization", part AS "Part",
+          frames_left AS "FramesLeft", lenses_left AS "LensesLeft", larger_id AS "LargerId", larger AS "Larger", larger_left AS "LargerLeft"
+        """;
 
     private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Guid, Task<T>> work, CancellationToken cancellationToken) =>
         actor is { Organization: { Type: OrganizationType.Provider } active, MustSetUpTwoSteps: false }

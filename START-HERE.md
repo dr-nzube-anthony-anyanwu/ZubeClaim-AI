@@ -225,6 +225,36 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### One visit: type everything once
+A visit keeps one day of care together: the coverage check, the services, the insurer's agreements and the claim. Its patient is `SYN-VISIT-0001`, born 4 June 1991. Everything is made up.
+
+1. As `admin@eye-clinic.example`, check this patient with the service code `CONSULT` and today's date. Select **Start a visit**.
+
+   ✅ **You should see** "Next: Add the services of this visit."
+2. Choose **Eye consultation** and type your price, `15000`. Select **Add another service**, choose **Progressive lens** and type `40000`. Select **Save**.
+
+   ✅ **You should see** "Next: Ask the insurer before treatment."
+3. Under **Agreement before treatment**, type a short reason and select **Ask the insurer**. Sign out.
+4. As a reviewer, open **Authorizations**, select `SYN-VISIT-0001`, take the request and approve it.
+5. As the clinic, open **Visits** and the patient. Select **Prepare the claim**.
+
+   ✅ **You should see** the claim, already filled in, with its authorization. You typed nothing again.
+6. **The doctor orders more.** Do not send the claim. Select **The visit** at the top, add **OCT scan** at `35000`, save, and ask the insurer again. Approve it as a reviewer.
+7. As the clinic, open the visit and select **Take over again**, then **Yes, replace them**.
+
+   ✅ **You should see** three services and **two** authorizations on one claim. Submit it.
+8. Open the visit once more.
+
+   ✅ **You should see** "This visit can no longer change."
+
+| Try this too | What happens |
+|---|---|
+| Open the visit's address as a reviewer | "This page is not for your role." Only the clinic sees visits |
+| Check the same patient and day again, and select **Start a visit** before you sent the claim | The same visit opens. There are never two open ones |
+| Select **Close this visit** while an approval is unused | Refused. Cancel the approval first, so that the benefit is free again |
+| Come back after 24 hours | Select **Check cover again**. You do not need the birth date, and the patient sees that you asked |
+| Select **Start a claim** instead of a visit | Works as before |
+
 ### Glasses: one frame and two lenses
 The plan **Clear Sight** pays for one pair of glasses in 24 months, up to NGN 60,000.00. A pair is **one frame and two lenses**. All eye care together has a larger limit of NGN 150,000.00. Everything is made up.
 
@@ -301,6 +331,7 @@ What you see in the menu depends on who you are:
 |---|---|---|
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
 | **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
+| **Visits** | One patient on one day: services, agreements and the claim together | Clinic |
 | **Authorizations** | Requests before treatment, with their answers and codes | Clinic, reviewers, insurer's administrator, auditor |
 | **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
 | **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |
