@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 29 December 2026, after EC-01c of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 30 December 2026, after EC-01c of the eye care upgrade. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -35,8 +35,8 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01c, authorization before treatment | Built, waiting for the owner's review. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | Phase 09, Android app | **Not authorized** |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-01b | 555 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-01b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Tests after EC-01c | 591 passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-01c; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for the EC-01b commit `17da6eb` |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
@@ -353,6 +353,7 @@ Read the part that matches your task before changing anything there.
 | Two copies of the same database structure looked different | PostgreSQL writes the same rule in other words after a restore | Dump and restore both copies before comparing |
 | Two tests failed after a message and a coverage answer got new fields | They list every field that leaves the API. That is their purpose | Look at each new field, decide whether that reader may see it, then add it to the list. Never loosen the list |
 | The authorization journey failed in one of two clean builds, at two minutes past midnight | The browser test took its date from UTC, the system counts days in Lagos. For one hour each night the test asked for a treatment "yesterday", and the system rightly wanted a reason | The test uses the day in Lagos. **A test that depends on the time of day must use the same calendar as the rule** |
+| The new demo plan was missing after the update, without any message | Its member number was already taken in the demo data, and the setup skipped it silently | The example has its own number, and the setup says when it leaves something out. Found by looking at the database after the update |
 | The whole backend suite gave no result at all | My own ten-minute limit ended it, and the output was kept back until the end | Write the output to a file while it runs. **A run that did not finish is no result, not a good one** |
 | A summary test failed in one of two clean builds: the job never started | The computer's clock jumped back 20 seconds, so "not before 18:59:22" was still in the future | A new job is ready at once; the time to wait is used only after a failure. A test now recreates the jump. The list for reading documents takes its time from the database and could wait in the same way; it catches up by itself |
 

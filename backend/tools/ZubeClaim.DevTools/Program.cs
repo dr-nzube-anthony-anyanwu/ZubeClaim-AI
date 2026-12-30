@@ -247,10 +247,16 @@ async Task SeedEyeCareAsync(DateTimeOffset now)
 async Task SeedAuthorizationAsync(DateTimeOffset now)
 {
     const string name = "ZC-Fictional Eye Care Complete";
-    const string number = "SYN-MEM-0003";
+    const string number = "SYN-EYE-0001";
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
-    if (await database.Plans.AnyAsync(p => p.InsurerId == insurer.Id && p.Name == name) || await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == number))
+    if (await database.Plans.AnyAsync(p => p.InsurerId == insurer.Id && p.Name == name))
     {
+        return;
+    }
+
+    if (await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == number))
+    {
+        Console.WriteLine($"The authorization example was left out, because member {number} already exists.");
         return;
     }
 
@@ -258,7 +264,7 @@ async Task SeedAuthorizationAsync(DateTimeOffset now)
     var plan = InsurancePlan.Create(insurer.Id, name, now);
     var version = PlanVersion.Draft(plan, 1, today.AddDays(-180), today.AddDays(365), 600_000m, now);
     var lenses = PlanBenefit.Create(version, "LENSES", "Spectacle lenses", null, 2, 24, "Tints and coatings only when listed", now);
-    var member = InsuredMember.Create(insurer.Id, number, "Fictional Member Three", new DateOnly(1979, 3, 15), null, now);
+    var member = InsuredMember.Create(insurer.Id, number, "Fictional Eye Patient", new DateOnly(1979, 3, 15), null, now);
     database.AddRange(plan, version, member);
     await database.SaveChangesAsync();
     database.Add(lenses);

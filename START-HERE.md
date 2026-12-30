@@ -226,13 +226,13 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
 ### Ask before treatment
-The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-MEM-0003`, born 15 March 1979.
+The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-EYE-0001`, born 15 March 1979.
 
 1. As the clinic, check this member with the service code `LENS-PROG` and today's date.
 
    ✅ **You should see** "Needs authorization."
 2. Select **Ask for authorization**. Type `2` pieces and a short reason, then select **Send to the insurer**. Sign out.
-3. As a reviewer, open **Authorizations** and select `SYN-MEM-0003`. Select **Take this request**.
+3. As a reviewer, open **Authorizations** and select `SYN-EYE-0001`. Select **Take this request**.
 4. Type `40000.00` instead of the suggested amount, write a short explanation, select **Record decision**, then **Yes, record it**. You approved one of two lenses.
 5. As the clinic, open **Authorizations** again.
 
