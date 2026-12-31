@@ -52,7 +52,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S1 Honest optical limits | ACCEPTED | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Accepted by the owner, 30 December 2026 |
 | S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S2b Parents and guardians | ACCEPTED | [Verification report](evidence/ec-02-s2b/verification-report.md), [learning notes](evidence/ec-02-s2b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S3 Insurers outside ZubeClaim | IN_PROGRESS | — | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
+| S3 Insurers outside ZubeClaim | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s3/verification-report.md), [learning notes](evidence/ec-02-s3/learning-notes.md) | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
@@ -83,7 +83,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 
 - 31 December 2026: owner approved the EC-02 S3 plan and building it, including two database migrations after a tested backup, with decisions H1 to H7: one step; made-up insurer names only; the clinic's file number and initials only; a telephone answer is checked by calling back; with one employee it stays not checked and blocks nothing; all clinic staff for now; mistakes are ended, not edited. Pushing S3 needs a separate yes.
 
-Next: S3 is being built. S4 to S6 and Phase 09 stay closed.
+- 31 December 2026: EC-02 S3 complete. 729 tests passed, 0 failed, 0 skipped, in two clean builds; ten security scans passed; thirteen deliberate faults are caught, one of them only after a test was improved. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+
+Next: the owner reviews EC-02 S3. S4 to S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

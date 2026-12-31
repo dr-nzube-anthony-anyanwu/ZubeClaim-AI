@@ -39,7 +39,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02, the rest | S4 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S3 | TOTAL_HERE passed, 0 failed, 0 skipped, in two clean builds |
+| Tests after EC-02 S3 | 729 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S3; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for S2b on commit `1ccdbbe`. NOT RUN for S3 until it is pushed. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
@@ -259,7 +259,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
 | EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
 | EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | 698 |
-| EC-02 S3 Insurers outside ZubeClaim | Answers written down by the clinic, checked by a colleague, one list for all work | TOTAL_HERE |
+| EC-02 S3 Insurers outside ZubeClaim | Answers written down by the clinic, checked by a colleague, one list for all work | 729 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).

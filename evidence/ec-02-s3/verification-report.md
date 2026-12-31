@@ -1,6 +1,6 @@
 # EC-02 S3: verification report
 
-Date: 31 December 2026. Code tested: commit `CODE_HERE`. Result: **READY_FOR_REVIEW**. S4 to S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `b3c1e6b`. Result: **READY_FOR_REVIEW**. S4 to S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -26,18 +26,32 @@ Date: 31 December 2026. Code tested: commit `CODE_HERE`. Result: **READY_FOR_REV
 | H7 No editing | Facts cannot change; end and write down again |
 
 ## Tests
-TESTS_HERE
+Two complete clean builds of the same commit, one after the other, with the same result.
+
+| Suite | Passed | Failed | Skipped |
+|---|---|---|---|
+| Backend | 558 | 0 | 0 |
+| Website code | 61 | 0 | 0 |
+| Built website | 41 | 0 | 0 |
+| Browser, with accessibility checks | 27 | 0 | 0 |
+| Python reader | 42 | 0 | 0 |
+| **Total** | **729** | **0** | **0** |
+
+Each build gave no warnings and changed no tracked file. The live test with the real virus scanner and reader passed for documents of claims, and so did the 16 checks that the reader is sealed off. Proof for outside answers uses the same code. It was tested with a pretend scanner, **not with the real one**.
+
+**Thirteen protections were broken on purpose, one at a time.** The tests noticed twelve. They did not notice when a service was added to a record later, because the record in the test had already changed and another rule refused it. The test was improved before the clean builds, and the same fault is now noticed.
 
 ## Database
-Two migrations add five tables. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 60 tables were identical. DBUPDATE_HERE
+Two migrations add five tables. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 60 tables were identical. A fresh backup was made and restored before the update. The local database was then updated twice. Its 33 claims are identical to before, and only the made-up examples were added.
 
 ## Security
-- SCANS_HERE
+- All ten scan steps passed: secrets in files and history, .NET and npm packages, code, settings, three images and the software list.
 - One threat, control and negative test for each new ability: TR-87, TR-88, TR-89 and TR-106 in the [threat register](../../docs/21-THREAT-REGISTER.md).
 - No new package, no cost, no call to a paid language model, and no connection to any insurer.
 
 ## Found and fixed on the way
 - **A rehearsal looked fine although the update had failed.** Both scratch databases stopped at the same wrong table name, so they were equal. The rehearsal now also checks that the update finished.
+- If somebody checked a record while its file still waited for the virus scan, nobody could scan the file any more. Now it can still be scanned, but nothing can be added.
 - The protection of uploaded files is now one shared piece of code for claims and outside answers. All earlier document tests pass unchanged.
 
 ## For your review
