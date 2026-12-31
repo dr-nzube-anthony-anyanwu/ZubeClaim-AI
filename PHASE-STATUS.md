@@ -51,7 +51,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | EC-02 research and plan | ACCEPTED | [Research](evidence/ec-02/01-product-and-industry-research.md), [gaps](evidence/ec-02/03-gap-analysis.md), [roadmap](evidence/ec-02/08-implementation-roadmap.md) | Accepted by the owner, 30 December 2026 |
 | S1 Honest optical limits | ACCEPTED | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Accepted by the owner, 30 December 2026 |
 | S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S2b Parents and guardians | IN_PROGRESS | — | Plan approved 30 December 2026; building authorized 31 December 2026; the result is not accepted yet |
+| S2b Parents and guardians | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s2b/verification-report.md), [learning notes](evidence/ec-02-s2b/learning-notes.md) | Plan approved 30 December 2026; building authorized 31 December 2026; the result is not accepted yet |
 | S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
@@ -76,7 +76,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 
 - 31 December 2026: CI passed completely for S2a with the corrected browser test, commit `78d5b56`.
 
-Next: S2b is being built. S3 to S6 and Phase 09 stay closed.
+- 31 December 2026: EC-02 S2b complete. 698 tests passed, 0 failed, 0 skipped, in three clean builds; ten security scans passed; fourteen deliberate faults are caught, one of them only after a test was improved. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+
+Next: the owner reviews EC-02 S2b. S3 to S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

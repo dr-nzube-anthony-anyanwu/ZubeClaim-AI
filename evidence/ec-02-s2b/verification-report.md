@@ -1,6 +1,6 @@
 # EC-02 S2b: verification report
 
-Date: 31 December 2026. Code tested: commit `CODE_HERE`. Result: **READY_FOR_REVIEW**. S3 to S6 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `4a7608a`. Result: **READY_FOR_REVIEW**. S3 to S6 and Phase 09 are not authorized. All people, plans and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
@@ -18,13 +18,28 @@ Date: 31 December 2026. Code tested: commit `CODE_HERE`. Result: **READY_FOR_REV
 | Staff who are parents | `Staff_never_decide_confirm_or_pay_for_their_own_child_even_after_the_link_ended`: reviewing, second approvals, authorizations, preparing and authorizing payments |
 
 ## Tests
-TESTS_HERE
+Three complete clean builds, one after the other. The first two tested commit `bf0db6a`. The last one tested `4a7608a`, which differs only in one improved test. All three gave the same result.
+
+| Suite | Passed | Failed | Skipped |
+|---|---|---|---|
+| Backend | 536 | 0 | 0 |
+| Website code | 57 | 0 | 0 |
+| Built website | 37 | 0 | 0 |
+| Browser, with accessibility checks | 26 | 0 | 0 |
+| Python reader | 42 | 0 | 0 |
+| **Total** | **698** | **0** | **0** |
+
+Each build gave no warnings and changed no tracked file. The live test with the real virus scanner and reader passed, and so did the 16 checks that the reader is sealed off.
+
+**Fourteen protections were broken on purpose, one at a time.** The tests noticed thirteen. They did not notice when the parent's own records and the child's appeared together, because the parent in the test had no cover to mix. The rule itself was right. The test was improved, and the same fault is now noticed.
+
+Before the clean builds, one browser test failed because it counted six claims and the new journey adds a seventh. The number was corrected.
 
 ## Database
-Two migrations add one table and one column. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 59 tables were identical. DBUPDATE_HERE
+Two migrations add one table and one column. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 59 tables were identical. A fresh backup was made and restored before the update. The local database was then updated twice. Its 33 claims are identical to before, and only the made-up child and partner were added.
 
 ## Security
-- SCANS_HERE
+- All ten scan steps passed on commit `bf0db6a`, and again on the final version: secrets in files and history, .NET and npm packages, code, settings, three images and the software list.
 - One threat, control and negative test for each new ability: TR-86, TR-104 and TR-105 in the [threat register](../../docs/21-THREAT-REGISTER.md).
 - No new package, no cost, and no call to a paid language model.
 
@@ -32,6 +47,7 @@ Two migrations add one table and one column. They were rehearsed on a copy and o
 - **The link form started with somebody already chosen.** One careless click could have linked the wrong family. Now every field starts empty. Only looking at a picture of the page showed it.
 - Two sentences were not quite true, such as "only the child sees it" after the birthday.
 - My first version wrote the proof into the activity record. An older rule refuses such details there. The rule stayed, and the proof is kept with the link.
+- A test that should show that records never mix could not show it (see Tests).
 
 ## For your review
 1. **One administrator is enough to make a link** (your decision G6). A mistake or a false certificate gives a stranger access to a child's cover until somebody ends the link. It is recorded and works at once. A second person can be required later.

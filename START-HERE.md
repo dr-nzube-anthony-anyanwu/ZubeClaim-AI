@@ -228,7 +228,7 @@ Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `D
 ### A parent sees a child's cover
 Everything is made up. The parent is `SYN-MEM-0001` (`member@people.example`), the child is `SYN-CHILD-0001`, born 12 April 2017, and `SYN-PARTNER-0001` is an adult.
 
-You need the member's account with two-step sign-in. If you have not made it yet, first follow the steps for `member@people.example` above.
+You need the member's account with two-step sign-in. If you have not made it yet, first follow **Create one person** with `member@people.example`, including the phone code.
 
 1. As `admin@health-plan.example`, open **Account** and find **Parents and guardians**. Select **Link a parent or guardian to a child**.
 2. First try the partner: choose `SYN-PARTNER-0001` as the child, `SYN-MEM-0001` as the parent, **Parent**, and what you looked at, such as **Birth certificate**. Select **Link them** and confirm.
@@ -249,8 +249,8 @@ You need the member's account with two-step sign-in. If you have not made it yet
 
 | Try this too | What happens |
 |---|---|
-| Send a claim for the child as the clinic, refuse it as a reviewer, and appeal as the parent | Everybody sees "(by a parent or guardian)", without a name |
-| Copy the child's address and open it as somebody else | "You cannot see this" |
+| Send a claim for the child as the clinic, refuse it as a reviewer, and appeal as the parent | The clinic and the insurer see "(by a parent or guardian)", without a name |
+| Copy the child's address and open it as somebody else | It stays closed |
 | Open **Activity** as the administrator | Linking and ending are listed |
 
 ### One visit: type everything once

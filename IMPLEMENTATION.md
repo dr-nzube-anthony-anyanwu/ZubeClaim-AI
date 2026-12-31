@@ -38,7 +38,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02, the rest | S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S2b | TOTAL_HERE passed, 0 failed, 0 skipped, in two clean builds |
+| Tests after EC-02 S2b | 698 passed, 0 failed, 0 skipped, in three clean builds |
 | Security scans | All 10 passed after EC-02 S2b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for S2a on commit `78d5b56`, after one failure caused by a browser test that went on too early (section 10). NOT RUN for S2b until it is pushed |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
@@ -255,7 +255,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
 | EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
 | EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
-| EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | TOTAL_HERE |
+| EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | 698 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -418,6 +418,7 @@ Read the part that matches your task before changing anything there.
 | Some tests set a time only one second into the past | This computer's clock jumps back 10 to 20 seconds every few minutes | They use an hour, and test helpers no longer look for "the newest" by time. **Leave a wide margin whenever a test touches time** |
 | The browser tests failed on GitHub for S2a (commit `400227a`), but never here | After "Yes, authorize" the test reloaded the patient's page at once. The payment request was still on its way, and that page does not refresh itself. A slower computer lost the race. Making every sent request 1.5 seconds slower repeated the same failure at the same line, and showed a second such place at "Accept" | Every confirmed step in the browser tests now waits for the server's answer. The program was right. The failure for S1 (commit `196782e`) probably had the same cause, but its details were never visible. **To find a race, slow the requests down on purpose; do not add retries** |
 | Every request to link a family failed with an error at first | The activity record accepts details only for a fixed list of settings, and I had added "Parent, BirthCertificate" | The rule stayed, and the detail was dropped; the link itself keeps the proof. **When an old protection stands in the way, first ask why it is there** |
+| One of fourteen deliberate faults was not caught: the parent's and the child's records mixed on one page | The rule was right, but the parent in the test had no cover, so there was nothing to mix | The parent in the test now has cover and a check. **To test that two things stay apart, both must exist** |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
