@@ -1,6 +1,6 @@
 # EC-02 S4a: verification report
 
-Date: 31 December 2026. Code tested: commit `d3bc959`. Result: **READY_FOR_REVIEW**. S4b, S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `d3bc959`. Result: **ACCEPTED by the owner on 31 December 2026**, including the two review items below. S4b, S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md). Numbers 3 to 6 are about waiting times and files on requests. They belong to S4b: **NOT BUILT**.
@@ -46,7 +46,7 @@ Each build gave no warnings and changed no tracked file. The live test with the 
 **Thirteen protections were broken on purpose, one at a time.** The tests noticed eleven. For two rules about handing over work, our program refuses earlier than the database, so the database rule itself was untested. Direct tests were added, and both faults are now noticed.
 
 ## Database
-Two migrations add two columns, one table and extra conditions. No accepted rule for a table was rewritten. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 65 tables were identical. A fresh backup was made and restored before the update. The local database was then updated twice. Its 33 claims are identical to before, everybody at a clinic has all three duties, and only two invitations for made-up staff were added.
+Two migrations add two columns, one table and extra conditions. No accepted rule for a table was rewritten. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 65 tables were identical. A fresh backup was made and restored before the update. The local database was then updated twice. Its 33 claims are identical to before, everybody at a clinic has all three duties, and only invitations for two made-up members of staff were added.
 
 ## Security
 - All ten scan steps passed: secrets in files and history, .NET and npm packages, code, settings, three images and the software list.

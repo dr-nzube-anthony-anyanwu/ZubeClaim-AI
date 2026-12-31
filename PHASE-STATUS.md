@@ -53,7 +53,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S2b Parents and guardians | ACCEPTED | [Verification report](evidence/ec-02-s2b/verification-report.md), [learning notes](evidence/ec-02-s2b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S3 Insurers outside ZubeClaim | ACCEPTED | [Verification report](evidence/ec-02-s3/verification-report.md), [learning notes](evidence/ec-02-s3/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S4a Duties and one list of work | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
+| S4a Duties and one list of work | ACCEPTED | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S4b Waiting times | NOT_STARTED | — | Outlined with S4a; needs its own approval |
 | S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
@@ -94,7 +94,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 
 - 31 December 2026: EC-02 S4a complete. 742 tests passed, 0 failed, 0 skipped, in two clean builds, after two earlier rounds had failures (see the report); ten security scans passed; thirteen deliberate faults are caught, two of them only after tests were added. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
-Next: the owner reviews EC-02 S4a. S4b, S5, S6 and Phase 09 stay closed.
+- 31 December 2026: **EC-02 S4a accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: the front desk still sees which services a patient gets, and everybody keeps all duties until an administrator changes them. The owner also authorized pushing it.
+
+Next: the owner approves the details of S4b, or something else. S4b, S5, S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

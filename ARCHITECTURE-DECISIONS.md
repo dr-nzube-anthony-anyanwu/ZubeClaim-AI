@@ -422,7 +422,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Consequences:** two dishonest colleagues can still invent an answer; the history shows both. The patient does not see these records. How long they may be kept is a question for a lawyer before real data. S6 can compare the amount with what arrived.
 
 ## ADR-040: Duties at a clinic, and one list of work (EC-02 S4a)
-**Status:** approved with the S4 plan, 31 December 2026 (decisions J1 to J8). Built on 31 December 2026; waits for the owner's acceptance. The answer clock belongs to S4b.
+**Status:** approved with the S4 plan, 31 December 2026 (decisions J1 to J8). Built and accepted by the owner on 31 December 2026. The answer clock belongs to S4b.
 
 **Context:** every clinic employee could open every claim, medical reason and document. 46 addresses and about 25 database rules treated all clinic staff alike.
 
