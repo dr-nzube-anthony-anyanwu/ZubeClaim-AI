@@ -18,7 +18,7 @@ Last updated: 1 January 2027, after EC-02 S5. It holds no passwords, keys or pri
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S5. |
+| Finish a part | I accept EC-02 S6. |
 | Start the next part | I authorize building EC-02 S6. First show me the details. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
@@ -38,7 +38,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S3, insurers outside ZubeClaim | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s3/verification-report.md) |
 | EC-02 S4a, duties and one list of work | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4a/verification-report.md) |
 | EC-02 S4b, waiting times | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4b/verification-report.md) |
-| EC-02 S5, cost estimates | **Ready for the owner's review.** See [the report](evidence/ec-02-s5/verification-report.md) |
+| EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02, the rest | S6 follows, with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |

@@ -1,6 +1,6 @@
 # EC-02 S5: verification report
 
-Date: 1 January 2027. Code tested: commit `d8699aa`. Result: **READY FOR REVIEW**. Only the owner can accept it. S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 1 January 2027. Code tested: commit `d8699aa`. Result: **ACCEPTED by the owner on 1 January 2027**, including the two review items below. S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md).

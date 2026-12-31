@@ -55,7 +55,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S3 Insurers outside ZubeClaim | ACCEPTED | [Verification report](evidence/ec-02-s3/verification-report.md), [learning notes](evidence/ec-02-s3/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S4a Duties and one list of work | ACCEPTED | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S4b Waiting times | ACCEPTED | [Verification report](evidence/ec-02-s4b/verification-report.md), [learning notes](evidence/ec-02-s4b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S5 Quotation | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s5/verification-report.md), [learning notes](evidence/ec-02-s5/learning-notes.md) | Waiting for the owner |
+| S5 Quotation | ACCEPTED | [Verification report](evidence/ec-02-s5/verification-report.md), [learning notes](evidence/ec-02-s5/learning-notes.md) | Accepted by the owner, 1 January 2027 |
 | S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
@@ -104,8 +104,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: CI passed completely for S4b, commit `e304aff`.
 - 31 December 2026: owner approved the S5 plan and building S5, including two database migrations after a tested backup, with decisions L1 to L8: front desk and insurance desk make quotations; two-step sign-in for it, also at the front desk; a service that still needs the insurer's yes counts as paid by the patient; at most one alternative, the cheaper for the patient first; the clinic records the patient's choice, without a signature; the patient or a verified parent sees it, the insurer does not; the check of a claim is advice, and only the two existing stops remain; no quotations for outside insurers. Pushing S5 needs its own yes.
 - 1 January 2027: EC-02 S5 complete. 775 tests passed, 0 failed, 0 skipped, with three complete clean builds and two small corrections on the way, see the report; ten security scans passed; fourteen deliberate faults are caught. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+- 1 January 2027: **EC-02 S5 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an estimate can be too friendly while a large decision waits for a second reviewer, and it assumes that the clinic charges its full price. The owner also authorized pushing it.
 
-Next: the owner reviews S5. S6 and Phase 09 stay closed.
+Next: the owner decides about planning S6. S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
