@@ -408,6 +408,22 @@ public sealed class DutySecurity : Migration
           WHERE i.token_hash = (SELECT app.invitation_hash()) AND i.organization_id = staff_memberships.organization_id AND i.role = staff_memberships.role AND i.duties = staff_memberships.duties
             AND i.accepted_at IS NULL AND i.expires_at > now()));
 
+        ---------------------------------------------------------------- the same list of access requests, without repeated work
+        CREATE OR REPLACE FUNCTION app.access_request_list()
+         RETURNS TABLE(id uuid, type character varying, organization_name character varying, city character varying, contact_name character varying, job_title character varying, email character varying, state character varying, created_at timestamp with time zone, decided_at timestamp with time zone, verification character varying, refusal character varying, similar_name character varying)
+         LANGUAGE sql
+         STABLE SECURITY DEFINER
+         SET search_path TO ''
+        AS $$
+          -- Every name is made plain once for the whole list, not again for each request.
+          WITH known AS MATERIALIZED (SELECT o.display_name, app.plain_name(o.display_name) AS plain, o.created_at FROM app.organizations o),
+            asked AS MATERIALIZED (SELECT r.*, app.plain_name(r.organization_name) AS plain FROM app.access_requests r WHERE app.is_platform_operator() AND (r.state <> 'Waiting' OR r.created_at >= now() - interval '30 days')
+              ORDER BY (r.state = 'Waiting') DESC, CASE WHEN r.state = 'Waiting' THEN r.created_at END, r.decided_at DESC LIMIT 150)
+          SELECT r.id, r.type, r.organization_name, r.city, r.contact_name, r.job_title, r.email, r.state, r.created_at, r.decided_at, r.verification, r.refusal,
+            CASE WHEN r.state = 'Waiting' AND length(r.plain) >= 4 THEN (SELECT k.display_name FROM known k
+              WHERE length(k.plain) >= 4 AND (strpos(k.plain, r.plain) > 0 OR strpos(r.plain, k.plain) > 0) ORDER BY k.created_at LIMIT 1) END
+          FROM asked r ORDER BY (r.state = 'Waiting') DESC, CASE WHEN r.state = 'Waiting' THEN r.created_at END, r.decided_at DESC $$;
+
         ---------------------------------------------------------------- who may do what
         GRANT UPDATE (duties) ON app.staff_memberships TO zubeclaim_app;
         ALTER TABLE app.work_tasks ENABLE ROW LEVEL SECURITY;

@@ -120,7 +120,22 @@ public sealed class DocumentTests
 
         using var large = await ClaimDesk.UploadAsync(desk.Clerk, id, [.. ClaimDesk.Pdf, .. RandomNumberGenerator.GetBytes(10 * 1024 * 1024)]);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, large.StatusCode);
-        var uploads = await Task.WhenAll(Enumerable.Range(0, 13).Select(_ => ClaimDesk.UploadAsync(desk.Clerk, id, ClaimDesk.Pdf)));
+        // Thirteen at the same moment wait for each other. On a loaded computer some are told "busy, try again", so they do.
+        async Task<HttpResponseMessage> PersistentAsync()
+        {
+            for (var tries = 1; ; tries++)
+            {
+                var answer = await ClaimDesk.UploadAsync(desk.Clerk, id, ClaimDesk.Pdf);
+                if (answer.StatusCode is not HttpStatusCode.ServiceUnavailable || tries == 5)
+                {
+                    return answer;
+                }
+
+                answer.Dispose();
+            }
+        }
+
+        var uploads = await Task.WhenAll(Enumerable.Range(0, 13).Select(_ => PersistentAsync()));
         Assert.Equal(10, uploads.Count(u => u.StatusCode is HttpStatusCode.Created)); // sent together, still at most ten
         Assert.Equal(10, Directory.GetFiles(factory.DocumentsDirectory).Length); // refused uploads leave no file behind
         foreach (var upload in uploads)

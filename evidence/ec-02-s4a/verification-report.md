@@ -38,6 +38,7 @@ Two migrations add two columns, one table and extra conditions. No accepted rule
 ## Found and fixed on the way
 - **The invitation form started with "Clinic administrator".** One careless click could have given a new receptionist the most powerful role. Now nothing is chosen at the start. This was so before S4a.
 - The administrator stood in the list "Change duties", where saving their own duties is refused. They now have a box of their own.
+- **The operator's list of access requests could take 30 seconds,** since UX-02. For every waiting request it compared all organizations anew. The test database holds 22,000 of them. Now this work is done once: 40 requests took 0.6 seconds instead of 30.6, with exactly the same answers.
 - Two older tests needed a clerk without two-step sign-in. Clerks in the tests now have all duties, so these checks moved to a front-desk person. Nothing is tested less.
 
 ## For your review
