@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. More realistic optical limits are built and accepted. One connected visit is built and accepted. Access for parents and guardians is built and accepted. Records for insurers outside ZubeClaim are built and accepted. Duties for clinic staff and one list of work are built and accepted. Three more parts are planned. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. More realistic optical limits are built and accepted. One connected visit is built and accepted. Access for parents and guardians is built and accepted. Records for insurers outside ZubeClaim are built and accepted. Duties for clinic staff and one list of work are built and accepted. Waiting times and taking an approval back are built and wait for review. Two more parts are planned. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 The eye care upgrade added five things: a new design, requests for access, eye care benefits with limits, a view of all benefits before care, and authorization before treatment.
 
@@ -143,7 +143,7 @@ scripts/test-ai-service.sh       # tries to break out of the sealed container
 scripts/install-scanners.sh      # security scanners, first time only
 scripts/scan.sh                  # all security scans
 ```
-Run them one after the other, because they share a test database. After EC-02 S4a, 742 tests passed with none failed or skipped: 566 backend, 65 website code, 41 built website, 28 browser and 42 Python. GitHub runs the same checks on every push to `main`.
+Run them one after the other, because they share a test database. After EC-02 S4b, 757 tests passed with none failed or skipped: 578 backend, 67 website code, 41 built website, 29 browser and 42 Python. GitHub runs the same checks on every push to `main`.
 
 ## Known limits
 - No real data, insurer connection, payment service or email service.
