@@ -16,6 +16,12 @@ public enum WorkNext
     /// <summary>The insurer asked, and its answer waits for us.</summary>
     AnswerInsurer,
 
+    /// <summary>The insurer's time is over. Treat if the patient needs it, and note it.</summary>
+    NoAnswerInTime,
+
+    /// <summary>The insurer took an approval back before the day of care.</summary>
+    ReadWithdrawal,
+
     /// <summary>An approval ends within three days and is not used yet.</summary>
     UseApprovalSoon,
 

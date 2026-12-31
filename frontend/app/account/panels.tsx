@@ -146,6 +146,23 @@ export function AuthorizationDays() {
   );
 }
 
+export function AnswerTime() {
+  const [time, setTime] = useState<{ hours: number; lateDays: number } | null>(null);
+  const load = useCallback(() => { get<{ hours: number; lateDays: number }>("/insurer-settings/answer-time").then(setTime, () => setTime(null)); }, []);
+  useEffect(load, [load]);
+  if (time === null) return null;
+  return (
+    <div className="panel">
+      <h2>Your time to answer</h2>
+      <Form button="Save" onSend={async (values) => { await send("POST", "/insurer-settings/answer-time", { hours: Number(values.hours), lateDays: Number(values.lateDays) }); load(); return "Saved. It applies to new requests."; }}>
+        <p>Clinics see this time on every request. It also runs at night and on weekends, and rests while you wait for the clinic&apos;s reply. If it ends, nothing is approved by itself.</p>
+        <Field key={`h${time.hours}`} label="Hours to answer a request" name="hours" type="number" min={1} max={24} defaultValue={time.hours} hint="1 to 24." />
+        <Field key={`d${time.lateDays}`} label="Days after treatment in which a clinic can still ask" name="lateDays" type="number" min={2} max={30} defaultValue={time.lateDays} hint="2 to 30. The clinic must say why it is late." />
+      </Form>
+    </div>
+  );
+}
+
 export function SecondApproval() {
   const [amount, setAmount] = useState<string | null>(null);
   const load = useCallback(() => { get<{ amount: string }>("/insurer-settings/second-approval").then((s) => setAmount(s.amount), () => setAmount(null)); }, []);

@@ -1,5 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -14,6 +15,11 @@ export function invitationFor(email: string): string {
 }
 
 export const newEmail = (name: string) => `${name}-${randomUUID().slice(0, 8)}@people.example`;
+
+/** Nobody can wait an hour in a test. The history of one request moves into the past, in the test database only. */
+export const passTime = (path: string, minutes: number): void => {
+  execFileSync("dotnet", [process.env.ZUBECLAIM_TEST_TOOL!, "pass-time", path.split("/").at(-1)!, String(minutes)], { stdio: "pipe" });
+};
 
 /** What an authenticator app calculates (RFC 6238). */
 function code(secret: string): string {

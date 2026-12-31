@@ -22,6 +22,9 @@ Order: price limit, member's share, frames or lenses left, benefit money, larger
 Dates: one pair in 24 months, last on 29 February 2024: again from 28 February 2026.
 ## Authorization before treatment (EC-01c, ADR-035)
 Requested -> UnderReview -> Approved | PartiallyApproved | Refused, or -> NeedsInformation -> Requested. Large amounts: UnderReview -> AwaitingSecondApproval -> Approved | PartiallyApproved, or back to UnderReview. The clinic may cancel until a claim uses it. Order for a claim: price limit and agreed price, agreed pieces and amount, member's share, benefit limit, yearly limit. Example, fictional: two progressive lenses for NGN 40,000 each are requested and one is approved. The patient's share is 20%, so NGN 32,000 of the insurer's part is set aside. A claim for two gets at most one; after its decision NGN 32,000 counts as used, once.
+## Waiting for the insurer (EC-02 S4b, ADR-042)
+The clock runs in Requested, UnderReview and AwaitingSecondApproval, and rests in NeedsInformation. It has the insurer's hours, one by default. Example: asked at 10:00, question at 10:40, answer at 15:00. Twenty minutes are left, so the time is over at 15:20. When it is over, no state changes. "Treated without an answer" is a note beside the request: urgent at any time, no answer only when the time is over. Approved | PartiallyApproved -> Withdrawn by a reviewer, with a reason: only unused, before the day of care, and without a note about treatment. What two reviewers approved, two must withdraw.
+
 ## The visit (EC-02 S2a, ADR-037)
 Open -> Sent when its claim is submitted, or -> Closed without a claim. One open visit for a patient, clinic and day. A visit can be used until 14 days after care. The claim takes services and approved authorizations from it while it is a draft; afterwards nothing in the visit can reach the claim. A claim can use several authorizations; each authorization belongs to one claim that is not cancelled.
 

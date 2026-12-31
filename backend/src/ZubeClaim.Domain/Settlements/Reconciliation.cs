@@ -94,6 +94,14 @@ public sealed class InsurerSettings
     /// <summary>How long an approved authorization can be used.</summary>
     public int AuthorizationDays { get; private set; }
 
+    /// <summary>How long this insurer takes to answer a request, by its own promise.</summary>
+    public int AnswerHours { get; private set; } = Authorizations.AnswerTime.DefaultHours;
+    public int LateDays { get; private set; } = Authorizations.AnswerTime.DefaultLateDays;
+
+    /// <summary>For new requests. The ones that wait already keep their time.</summary>
+    public void ChangeAnswerTime(int hours, int lateDays) =>
+        (AnswerHours, LateDays) = (Authorizations.AnswerTime.RequireHours(hours), Authorizations.AnswerTime.RequireLateDays(lateDays));
+
     public static InsurerSettings Create(Guid insurerId, decimal secondApprovalAbove = DefaultSecondApprovalAbove, int authorizationDays = DefaultAuthorizationDays) => new()
     {
         InsurerId = insurerId,

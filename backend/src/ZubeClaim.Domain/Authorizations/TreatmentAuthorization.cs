@@ -16,6 +16,9 @@ public enum AuthorizationState
     PartiallyApproved,
     Refused,
     Cancelled,
+
+    /// <summary>The insurer took an unused approval back before the day of care, and said why.</summary>
+    Withdrawn,
 }
 
 /// <summary>Every allowed step, and who may take it. Anything not listed here is refused.</summary>
@@ -40,6 +43,8 @@ public static class AuthorizationSteps
         [(AuthorizationState.AwaitingSecondApproval, AuthorizationState.Cancelled)] = ClaimParty.Provider,
         [(AuthorizationState.Approved, AuthorizationState.Cancelled)] = ClaimParty.Provider,
         [(AuthorizationState.PartiallyApproved, AuthorizationState.Cancelled)] = ClaimParty.Provider,
+        [(AuthorizationState.Approved, AuthorizationState.Withdrawn)] = ClaimParty.Reviewer,
+        [(AuthorizationState.PartiallyApproved, AuthorizationState.Withdrawn)] = ClaimParty.Reviewer,
     };
 
     public static bool IsAllowed(AuthorizationState from, AuthorizationState to, ClaimParty by) =>
@@ -74,7 +79,6 @@ public sealed record AuthorizationTerm(DateOnly ValidFrom, DateOnly ValidUntil, 
 /// </summary>
 public sealed class TreatmentAuthorization
 {
-    public const int DaysAfterTreatment = 14;
     private const string CodeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // nothing that looks like something else
 
     private TreatmentAuthorization() { }
@@ -108,16 +112,23 @@ public sealed class TreatmentAuthorization
     public Guid CreatedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>The insurer's own promise on the day of the request. A later change of its settings does not touch it. Empty for older requests.</summary>
+    public int? AnswerHours { get; private set; }
+
+    /// <summary>Not answered yet, as far as the clinic knows.</summary>
+    public bool IsWaiting => State is AuthorizationState.Requested or AuthorizationState.UnderReview or AuthorizationState.NeedsInformation or AuthorizationState.AwaitingSecondApproval;
+
     public bool IsApproved => State is AuthorizationState.Approved or AuthorizationState.PartiallyApproved;
 
     public static TreatmentAuthorization Request(Guid providerId, Guid insurerId, Guid memberId, Guid enrollmentId, Guid checkId, Guid creationKey,
-        DateOnly treatmentDate, string reason, string? lateReason, int validDays, Guid createdBy, DateTimeOffset now, Guid? visitId = null)
+        DateOnly treatmentDate, string reason, string? lateReason, int validDays, Guid createdBy, DateTimeOffset now, Guid? visitId = null,
+        int answerHours = AnswerTime.DefaultHours, int lateDays = AnswerTime.DefaultLateDays)
     {
         var today = BusinessCalendar.Today(now);
         var isLate = treatmentDate < today;
-        if (treatmentDate < today.AddDays(-DaysAfterTreatment))
+        if (treatmentDate < today.AddDays(-lateDays))
         {
-            throw new DomainRuleException($"A late request is possible up to {DaysAfterTreatment} days after treatment.");
+            throw new DomainRuleException($"A late request is possible up to {lateDays} days after treatment.");
         }
 
         if (treatmentDate > today.AddDays(validDays))
@@ -147,7 +158,19 @@ public sealed class TreatmentAuthorization
             Version = 1,
             CreatedBy = createdBy,
             CreatedAt = now,
+            AnswerHours = AnswerTime.RequireHours(answerHours),
         };
+    }
+
+    /// <summary>A file came or went. Whoever is deciding must look again. While a second reviewer is asked it works too; a refusal would tell the clinic.</summary>
+    public void FilesChanged()
+    {
+        if (!IsWaiting)
+        {
+            throw new ClaimConflictException("Files can only be added before the insurer has answered.");
+        }
+
+        Version++;
     }
 
     public void RequireVersion(int seen)

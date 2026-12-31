@@ -77,9 +77,9 @@ function Records({ child }: { child?: MyChild }) {
           {requests.items.map((a) => (
             <section className="card" key={a.id}>
               <div className="card-head"><h3>{a.clinic}, {a.treatmentDate}</h3><Pill tone={authorizationTone[a.state]}>{authorizationText[a.state]}</Pill></div>
-              <ul>{a.lines.map((l) => <li key={`${l.description}-${l.eye}`}>{l.description}{eyeNote(l.eye) && `, ${eyeNote(l.eye)}`}{l.allowed === null ? `, ${l.quantity} asked` : l.units === 0 ? ", not approved" : `, ${l.units} of ${l.quantity} approved. You pay ${naira(l.memberPays!)}`}</li>)}</ul>
+              <ul>{a.lines.map((l) => <li key={`${l.description}-${l.eye}`}>{l.description}{eyeNote(l.eye) && `, ${eyeNote(l.eye)}`}{a.state === "Cancelled" || a.state === "Withdrawn" ? "" : l.allowed === null ? `, ${l.quantity} asked` : l.units === 0 ? ", not approved" : `, ${l.units} of ${l.quantity} approved. You pay ${naira(l.memberPays!)}`}</li>)}</ul>
               {a.note && <p>Your insurer says: {a.note}</p>}
-              {a.code && a.state !== "Cancelled" && <p>Code {a.code}</p>}
+              {a.code && a.state !== "Cancelled" && a.state !== "Withdrawn" && <p>Code {a.code}</p>}
               <p>{myUseText(a)}</p>
             </section>))}
         </div>

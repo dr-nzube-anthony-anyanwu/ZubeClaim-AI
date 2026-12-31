@@ -250,6 +250,40 @@ Clinic staff have duties: **front desk**, **insurance desk** and **billing**. Yo
 | Untick your own **Insurance desk** while nobody else has it | Refused. Nobody could send claims |
 | Suspend the receptionist | The visit is free again in **All work** |
 
+### An insurer that takes too long
+Each insurer says how long it may take to answer: one hour, unless it changes that. When the time is over, **nothing is approved by itself**. Both sides only see it. One request is ready for you, for `SYN-WAIT-0001`, a made-up patient. It was sent two hours before this example was added.
+
+1. As `admin@eye-clinic.example`, open **Home**.
+
+   ✅ **You should see** "Insurer did not answer in time" with the number 1.
+2. Select it, then `SYN-WAIT-0001`.
+
+   ✅ **You should see** "No answer in time", and "No answer is not an approval."
+3. The patient could not wait. Under **Already treated?** choose **No answer in time** and today's date. Select **Note the treatment**.
+
+   ✅ **You should see** "Treated without an answer". It is a note, not an approval.
+4. If the scanner runs, add a PDF under **Files**. Sign out.
+5. As a reviewer, open **Authorizations**.
+
+   ✅ **You should see** `SYN-WAIT-0001` at the top, in red. Open it: the note and the file are there. Take it and approve it.
+
+   ✅ **You should see** "Answered late".
+
+**Take an approval back**
+1. As the clinic, ask for `SYN-EYE-0001`, service `OCT`, with a date **three days from now**. Approve it as a reviewer.
+2. Still as the reviewer, find **Approved by mistake?**, type a reason and select **Take the approval back**.
+3. As the clinic, open **All work**.
+
+   ✅ **You should see** "The insurer took its approval back. Read why and tell the patient".
+
+| Try this too | What happens |
+|---|---|
+| As a reviewer, use **Send question** on a new request | The clock pauses. After the clinic's answer it goes on with what was left |
+| Select **This note is a mistake** before the insurer answers | The note stays in the history, marked as a mistake |
+| Look for **Take the approval back** when treatment is today | It is not there. It is too late |
+| Take back `LASER` at `320000.00`, which two reviewers approved | A second reviewer must agree. The clinic learns nothing until then |
+| As `admin@health-plan.example`, open **Account**, **Your time to answer** | Set 1 to 24 hours. Only new requests get the new time. **Home** shows how many requests were answered in time |
+
 ### An insurer that does not use ZubeClaim
 Some insurers answer by telephone, letter, email or their own portal. The clinic writes the answer down, and a colleague checks it. Everything is made up.
 
@@ -400,7 +434,7 @@ The plan **Eye Care Complete** wants to agree before some treatments. Its member
 | Use the same authorization for a second claim | It is no longer offered |
 | Refuse a request, then ask again as the clinic | The reviewer who refused cannot take it. Another one must |
 | Ask for `LASER` at `320000.00` | The amount is large, so two reviewers must agree. The clinic sees only "Being reviewed" until then |
-| Use a date of service three days ago | The page asks why you could not ask before |
+| Use a date of service three days ago | The page asks why you could not ask before. It is possible up to 14 days, unless the insurer changed that |
 
 ## Part 5: Look around
 What you see in the menu depends on who you are:
@@ -420,7 +454,7 @@ What you see in the menu depends on who you are:
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
 | **Platform** | Requests for access, organizations and system health | Platform operator |
 | **My cover** | Your own insurance, what is left, who asked about you, requests before treatment, and your claims | The patient |
-| **Account** | Sign out, password, phone codes. Administrators also invite staff here, and an insurer sets how many days an approval lasts | Everyone |
+| **Account** | Sign out, password, phone codes. Administrators also invite staff here, and an insurer sets how many days an approval lasts and how fast it answers | Everyone |
 
 - **"This page is not for your role"** is not a fault. The safety rules are working.
 - **To see many hints at once,** sign in as `reviewer@demo-mutual.example` and open **Claims**.

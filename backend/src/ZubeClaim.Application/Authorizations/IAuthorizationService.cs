@@ -10,7 +10,8 @@ public sealed record RequestedService(string ServiceCode, int Quantity, decimal 
 public sealed record NewAuthorization(Guid EligibilityCheckId, string Reason, string? LateReason, IReadOnlyList<RequestedService> Services, Guid? VisitId = null);
 
 public sealed record AuthorizationSummary(Guid Id, string Partner, string MemberNumber, DateOnly TreatmentDate, AuthorizationState State, bool IsLate,
-    string? Code, DateOnly? ValidUntil, DateOnly? ClaimBy, bool IsExpired, bool IsUsed, bool IsMine, DateTimeOffset CreatedAt);
+    string? Code, DateOnly? ValidUntil, DateOnly? ClaimBy, bool IsExpired, bool IsUsed, bool IsMine, DateTimeOffset CreatedAt,
+    AnswerClock? Clock, bool IsTreated);
 
 /// <summary>Most, Suggested, Finding and Benefit are for the insurer only. Units and amounts exist once there is a decision.</summary>
 public sealed record AuthorizationLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount,
@@ -21,7 +22,8 @@ public sealed record AuthorizationDecisionView(int Round, AuthorizationState Out
 public sealed record AuthorizationEventView(AuthorizationState State, string? Note, bool ByUs, DateTimeOffset At);
 public sealed record AuthorizationView(AuthorizationSummary Summary, string PlanName, int Version, string Reason, string? LateReason, DateOnly? ValidFrom,
     Guid? ClaimId, decimal? LimitLeft, IReadOnlyList<AuthorizationLineView> Lines, IReadOnlyList<AuthorizationDecisionView> Decisions,
-    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps);
+    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps,
+    IReadOnlyList<TreatmentNoteView> Treated, IReadOnlyList<AuthorizationFileView> Files, WithdrawalView? Withdrawal, bool CanWithdraw);
 
 /// <summary>For the reviewer: something that may be asked for twice. It says nothing about why.</summary>
 public sealed record AuthorizationOverlap(string ServiceCode, Guid? OtherRequest, DateOnly? OtherTreatment);

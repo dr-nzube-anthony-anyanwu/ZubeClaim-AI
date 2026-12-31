@@ -1,4 +1,5 @@
-import type { Visit, VisitLine, VisitService, VisitState, VisitSummary } from "./api-client";
+import type { Visit, VisitLine, VisitRequest, VisitService, VisitState, VisitSummary } from "./api-client";
+import { isWaiting } from "./authorization-text.ts";
 import type { Tone } from "./status-tone.ts";
 
 export const visitText: Record<VisitState, string> = { Open: "Open", Sent: "Claim sent", Closed: "Closed without a claim" };
@@ -16,7 +17,10 @@ export function stillToAsk(visit: Pick<Visit, "lines" | "requests">, services: V
   return visit.lines.filter((l) => needs.has(l.serviceCode) && !asked.has(l.id));
 }
 
-/** The next thing to do, in one sentence. */
+/** The insurer's own time is over and it is still its turn. */
+export const isLate = (r: Pick<VisitRequest, "state" | "isOver">): boolean => r.isOver && isWaiting(r.state);
+
+/** The next thing to do, in short sentences. */
 export function nextStep(visit: Pick<Visit, "state" | "isUsable" | "lines" | "requests" | "claim">, toAsk: number): string {
   if (visit.state === "Sent") return "The claim is with the insurer. This visit can no longer change.";
   if (visit.state === "Closed") return "This visit was closed without a claim.";
@@ -25,6 +29,7 @@ export function nextStep(visit: Pick<Visit, "state" | "isUsable" | "lines" | "re
   if (visit.requests.some((r) => r.state === "NeedsInformation")) return "The insurer has a question. Open the request and answer.";
   if (toAsk > 0) return "Ask the insurer before treatment. Urgent care never waits for this.";
   // Before the claim: whoever sends it now would lose what is still being decided.
+  if (visit.requests.some((r) => isLate(r) && !r.isTreated)) return "The insurer has not answered in time. Call them. If you treat now, open the request and note it. It is not an approval.";
   if (visit.requests.some((r) => r.state === "Requested" || r.state === "UnderReview")) return "Waiting for the insurer's answer. Send the claim afterwards. Urgent care never waits for this.";
   return visit.claim ? "If something changed, take it over into the claim again. Then check the claim, add documents and send it." : "Prepare the claim.";
 }
@@ -32,6 +37,7 @@ export function nextStep(visit: Pick<Visit, "state" | "isUsable" | "lines" | "re
 /** For the front desk, which neither asks the insurer nor sends the claim. */
 export function frontDeskNext(visit: Pick<Visit, "state" | "isUsable" | "lines" | "requests" | "claim">): string {
   if (visit.state !== "Open" || !visit.isUsable || visit.lines.length === 0) return nextStep(visit, 0);
+  if (visit.requests.some((r) => isLate(r) && !r.isTreated)) return "The insurer has not answered in time. The insurance desk is on it. Urgent care never waits for this.";
   if (visit.requests.some((r) => r.state === "Requested" || r.state === "UnderReview" || r.state === "NeedsInformation")) return "The insurance desk is waiting for the insurer. Urgent care never waits for this.";
   return "Your part is done. The insurance desk asks the insurer if needed, and sends the claim.";
 }

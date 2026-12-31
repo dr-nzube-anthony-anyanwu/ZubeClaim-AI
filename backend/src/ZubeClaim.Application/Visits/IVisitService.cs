@@ -9,7 +9,7 @@ namespace ZubeClaim.Application.Visits;
 
 public sealed record VisitSummary(Guid Id, string Insurer, string MemberNumber, DateOnly ServiceDate, VisitState State, bool IsUsable, decimal Total, DateTimeOffset CreatedAt);
 public sealed record VisitLineView(Guid Id, string ServiceCode, string Description, int Quantity, decimal UnitPrice, decimal Amount, EyeSide Eye);
-public sealed record VisitRequestView(Guid Id, AuthorizationState State, string? Code, DateOnly? ValidUntil, IReadOnlyList<string> Services, IReadOnlyList<Guid> LineIds);
+public sealed record VisitRequestView(Guid Id, AuthorizationState State, string? Code, DateOnly? ValidUntil, IReadOnlyList<string> Services, IReadOnlyList<Guid> LineIds, bool IsOver, bool IsTreated);
 public sealed record VisitClaimView(Guid Id, ClaimState State);
 public sealed record VisitView(Guid Id, string Insurer, string MemberNumber, string PlanName, DateOnly ServiceDate, DateOnly LastDay, VisitState State, bool IsUsable, int Version,
     DateTimeOffset CheckedUntil, string? ReferredBy, DateOnly? ReferredOn, IReadOnlyList<VisitLineView> Lines, IReadOnlyList<VisitRequestView> Requests, VisitClaimView? Claim);

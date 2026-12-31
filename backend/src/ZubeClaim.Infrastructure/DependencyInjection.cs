@@ -64,6 +64,7 @@ public static class DependencyInjection
         services.AddScoped<IOutsideService, OutsideRecordService>();
         services.AddScoped<IClaimService, ClaimService>();
         services.AddScoped<IAuthorizationService, AuthorizationService>();
+        services.AddScoped<IWaitingService, WaitingService>();
         services.AddScoped<IVisitService, VisitService>();
         services.AddScoped<IWorkService, WorkService>();
         services.AddSingleton<HoldCleaner>();

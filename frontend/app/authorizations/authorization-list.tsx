@@ -8,7 +8,7 @@ import { Notices } from "../../components/notices";
 import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
 import type { AuthorizationSummary } from "../../lib/api-client";
-import { authorizationText, authorizationTone, goodFor } from "../../lib/authorization-text";
+import { authorizationText, authorizationTone, clockText, goodFor } from "../../lib/authorization-text";
 
 export function AuthorizationList() {
   return (
@@ -44,7 +44,7 @@ function List({ isClinic }: { isClinic: boolean }) {
               <thead><tr><th scope="col">Member</th><th scope="col">Status</th><th scope="col">With</th><th scope="col">Treatment</th><th scope="col">Code</th></tr></thead>
               <tbody>{found.map((a) => (
                 <tr key={a.id}><td><Link href={`/authorizations/${a.id}`}>{a.memberNumber}</Link></td>
-                  <td><Pill tone={authorizationTone[a.state]}>{authorizationText[a.state]}{a.isMine && a.state === "UnderReview" ? " by you" : ""}</Pill></td>
+                  <td><Pill tone={authorizationTone[a.state]}>{authorizationText[a.state]}{a.isMine && a.state === "UnderReview" ? " by you" : ""}</Pill><Waiting request={a} /></td>
                   <td>{a.partner}</td><td>{a.treatmentDate}{a.isLate && <p className="small-note">Asked after treatment</p>}</td>
                   <td>{a.code ?? "None"}{goodFor(a) && <p className="small-note">{goodFor(a)}</p>}</td></tr>))}</tbody>
             </Table>
@@ -54,4 +54,10 @@ function List({ isClinic }: { isClinic: boolean }) {
       </div>
     </>
   );
+}
+
+/** The insurer's time, while it runs or when it is over. In the list, an answer in time needs no words. */
+function Waiting({ request }: { request: AuthorizationSummary }) {
+  const time = request.clock?.isAnswered ? null : clockText(request);
+  return <>{time && <p className="small-note">{time.tone === "danger" ? <Pill tone="danger">{time.text}</Pill> : time.text}</p>}{request.isTreated && <p className="small-note">Treated without an answer</p>}</>;
 }

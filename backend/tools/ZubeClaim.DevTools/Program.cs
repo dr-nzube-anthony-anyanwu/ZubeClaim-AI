@@ -12,7 +12,7 @@ const string Setting = "ZUBECLAIM_MIGRATIONS_CONNECTION";
 var connection = Environment.GetEnvironmentVariable(Setting);
 if (args is not [var command, ..] || string.IsNullOrWhiteSpace(connection))
 {
-    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER | seed-operator OUTBOX_FOLDER | ai-limits [CALLS USD_PER_DAY USD_IN_TOTAL] | ai-show SETTINGS | ai-measure SETTINGS COUNT OUTPUT [KEY_FILE]");
+    Console.Error.WriteLine($"Usage: set {Setting}, then run: migrate | seed-demo OUTBOX_FOLDER | seed-operator OUTBOX_FOLDER | pass-time REQUEST MINUTES | ai-limits [CALLS USD_PER_DAY USD_IN_TOTAL] | ai-show SETTINGS | ai-measure SETTINGS COUNT OUTPUT [KEY_FILE]");
     return 2;
 }
 
@@ -49,6 +49,10 @@ switch (command)
     case "seed-operator" when args.Length == 2 && target.Database is "zubeclaim_test":
         await SeedOperatorAsync(args[1]);
         return 0;
+    // For browser tests only: nobody can wait an hour. The whole history of one request moves into the past.
+    case "pass-time" when args.Length == 3 && target.Database is "zubeclaim_test" && Guid.TryParse(args[1], out var request)
+        && int.TryParse(args[2], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var minutes):
+        return await database.Database.ExecuteSqlAsync($"UPDATE app.authorization_events SET at = at - make_interval(mins => {minutes}) WHERE authorization_id = {request}") > 0 ? 0 : 2;
     default:
         Console.Error.WriteLine("Unknown command.");
         return 2;
@@ -119,6 +123,7 @@ async Task SeedAsync(string outbox)
     await SeedFamilyAsync(now);
     await DemoOutside.SeedAsync(database, now);
     await DemoGlasses.SeedAsync(database, now);
+    await DemoWaiting.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");

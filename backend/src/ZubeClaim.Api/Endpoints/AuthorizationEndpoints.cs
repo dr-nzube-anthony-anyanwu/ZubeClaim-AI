@@ -29,7 +29,8 @@ public sealed record AuthorizationDecisionResponse(int Round, AuthorizationState
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe, IReadOnlyList<AuthorizedLineResponse> Lines);
 public sealed record AuthorizationResponse(AuthorizationSummary Summary, string PlanName, int Version, string Reason, string? LateReason, DateOnly? ValidFrom,
     Guid? ClaimId, string? LimitLeft, IReadOnlyList<AuthorizationLineResponse> Lines, IReadOnlyList<AuthorizationDecisionResponse> Decisions,
-    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps);
+    IReadOnlyList<AuthorizationEventView> History, IReadOnlyList<AuthorizationOverlap> Overlaps,
+    IReadOnlyList<TreatmentNoteView> Treated, IReadOnlyList<AuthorizationFileView> Files, WithdrawalView? Withdrawal, bool CanWithdraw);
 
 public sealed class AuthorizationEndpoints : IEndpointModule
 {
@@ -94,7 +95,7 @@ public sealed class AuthorizationEndpoints : IEndpointModule
             BenefitRoomResponse.From(l.Benefit), l.Eye, l.Part))],
         [.. a.Decisions.Select(d => new AuthorizationDecisionResponse(d.Round, d.Outcome, d.Note, Money.Write(d.InsurerPays), d.DecidedAt, d.NeedsSecondApproval, d.SecondReviewerAgreed,
             d.SecondReviewerNote, d.ByMe, [.. d.Lines.Select(l => new AuthorizedLineResponse(l.LineId, l.Units, Money.Write(l.Allowed), Money.Write(l.MemberPays), Money.Write(l.InsurerPays)))]))],
-        a.History, a.Overlaps);
+        a.History, a.Overlaps, a.Treated, a.Files, a.Withdrawal, a.CanWithdraw);
 
     private static string? Text(decimal? amount) => amount is { } value ? Money.Write(value) : null;
 

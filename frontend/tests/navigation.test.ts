@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Duty, Me, Role } from "../lib/api-client.ts";
 import { homeFor, mustFinishSetup, pagesFor } from "../lib/navigation.ts";
-import { actionText } from "../lib/portal-text.ts";
+import { actionText, tileNumber } from "../lib/portal-text.ts";
 
 function person(role: Role | null, more: Partial<Me> = {}, duties: Duty[] = ["FrontDesk", "InsuranceDesk", "Billing"]): Me {
   return {
@@ -47,4 +47,10 @@ test("activity is written in plain words", () => {
   assert.equal(actionText("claim.submitted"), "Claim submitted");
   assert.equal(actionText("claim.appealed_by_member"), "Claim appealed by the member");
   assert.equal(actionText("settlement.some_new_step"), "Settlement some new step");
+});
+
+test("only the share of answers in time is a percentage", () => {
+  assert.equal(tileNumber("AnsweredInTime", 80), "80%");
+  assert.equal(tileNumber("OverdueRequests", 3), "3");
+  assert.equal(actionText("authorization.treated_without_answer"), "Treatment without an answer noted");
 });

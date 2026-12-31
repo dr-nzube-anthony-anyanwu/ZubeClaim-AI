@@ -10,6 +10,8 @@ export const kindText: Record<WorkKind, string> = { Visit: "Visit", Authorizatio
 export const nextText: Record<WorkNext, string> = {
   AnswerInsurer: "Answer the insurer's question",
   UseApprovalSoon: "Treat and send the claim: the approval ends within 3 days",
+  NoAnswerInTime: "No answer in time. Call the insurer. If the patient was treated, note it",
+  ReadWithdrawal: "The insurer took its approval back. Read why and tell the patient",
   AcceptOrAppeal: "Accept the amount, or appeal",
   CheckOutside: "Check what a colleague wrote down",
   SendClaim: "Finish and send the claim",

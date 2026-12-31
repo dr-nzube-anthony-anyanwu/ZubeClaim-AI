@@ -22,7 +22,7 @@ public sealed record MyServiceResponse(string Description, bool IsCovered, decim
     BenefitCounting? Counting, int? MoneyMonths);
 public sealed record MyAuthorizationLineResponse(string Description, int Quantity, int? Units, string? Allowed, string? MemberPays, EyeSide Eye);
 public sealed record MyAuthorizationResponse(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
-    string? Note, bool IsUsed, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineResponse> Lines);
+    string? Note, bool IsUsed, bool IsOver, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineResponse> Lines);
 public sealed record MyClaimSummaryResponse(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, string Total, bool ClinicAccepted, bool MayAppeal);
 public sealed record MyClaimLineResponse(string Description, int Quantity, string Amount, EyeSide Eye);
@@ -86,7 +86,7 @@ public sealed class PortalEndpoints : IEndpointModule
             TypedResults.Ok(await portal.ListChecksAsync(actors.Current!, Child(http), cancel)));
         my.MapGet("/authorizations", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListAuthorizationsAsync(actors.Current!, Child(http), cancel)).Select(a => new MyAuthorizationResponse(a.Id, a.Clinic, a.Insurer, a.TreatmentDate, a.State,
-                a.Code, a.ValidUntil, a.Note, a.IsUsed, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
+                a.Code, a.ValidUntil, a.Note, a.IsUsed, a.IsOver, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
                     l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null, l.Eye))]))));
         my.MapGet("/claims", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, Child(http), cancel)).Select(Describe)));

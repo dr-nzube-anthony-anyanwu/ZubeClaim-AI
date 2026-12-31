@@ -9,7 +9,7 @@ import { dutiesOf } from "../../lib/duty-text";
 import { mustFinishSetup } from "../../lib/navigation";
 import { roleText } from "../../lib/portal-text";
 import { Guardians } from "./guardians";
-import { AuthorizationDays, MemberAccounts, OwnDuties, SecondApproval, StaffPanel } from "./panels";
+import { AnswerTime, AuthorizationDays, MemberAccounts, OwnDuties, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
 export function Account() {
@@ -50,7 +50,7 @@ function Details({ me, load }: { me: Me; load: () => void }) {
         <div key={me.organization.id}>
           {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} myEmail={me.email} />}
           {me.organization.role === "ProviderAdmin" && <OwnDuties duties={me.organization.duties} onChange={load} />}
-          {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><Guardians /><SecondApproval /><AuthorizationDays /></>}
+          {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><Guardians /><SecondApproval /><AuthorizationDays /><AnswerTime /></>}
         </div>
       )}
       <div className="panel">

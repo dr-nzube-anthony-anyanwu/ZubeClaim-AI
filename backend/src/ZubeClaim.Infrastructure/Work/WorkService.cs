@@ -16,7 +16,7 @@ namespace ZubeClaim.Infrastructure.Work;
 public sealed class WorkService(ActorTransaction transactions, AuditTrail audit, TimeProvider clock) : IWorkService
 {
     private sealed record Row(string Kind, Guid Id, string Person, string Partner, DateOnly CareOn, string State, bool IsUsed, bool IsAccepted, DateOnly? Until, bool IsMineToCheck,
-        Guid? TakenBy, string? TakenByName, DateTimeOffset At);
+        bool IsOver, bool IsTreated, Guid? TakenBy, string? TakenByName, DateTimeOffset At);
 
     public Task<IReadOnlyList<WorkItem>> ListAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync<IReadOnlyList<WorkItem>>(actor, async (database, clinic) =>
@@ -24,7 +24,7 @@ public sealed class WorkService(ActorTransaction transactions, AuditTrail audit,
             var today = BusinessCalendar.Today(clock.GetUtcNow());
             var rows = await database.Database.SqlQuery<Row>($"""
                 SELECT kind AS "Kind", id AS "Id", person AS "Person", partner AS "Partner", care_on AS "CareOn", state AS "State", is_used AS "IsUsed", is_accepted AS "IsAccepted", until AS "Until",
-                  is_mine_to_check AS "IsMineToCheck", taken_by AS "TakenBy", taken_by_name AS "TakenByName", at AS "At" FROM app.work_list()
+                  is_mine_to_check AS "IsMineToCheck", is_over AS "IsOver", is_treated AS "IsTreated", taken_by AS "TakenBy", taken_by_name AS "TakenByName", at AS "At" FROM app.work_list()
                 """).ToListAsync(cancellationToken);
             return [.. rows.Select(r => Describe(r, clinic.Duties, actor.UserId, today)).OrderBy(w => w.Next).ThenByDescending(w => w.At)];
         }, cancellationToken);
@@ -113,7 +113,8 @@ public sealed class WorkService(ActorTransaction transactions, AuditTrail audit,
         (_, "NeedsInformation") => WorkNext.AnswerInsurer,
         (WorkKind.Authorization, "Approved" or "PartiallyApproved") => r.IsUsed || r.Until < today ? WorkNext.Nothing
             : r.Until <= today.AddDays(WorkTask.SoonDays) ? WorkNext.UseApprovalSoon : WorkNext.UseApproval,
-        (WorkKind.Authorization, "Requested" or "UnderReview") => WorkNext.WaitForInsurer,
+        (WorkKind.Authorization, "Requested" or "UnderReview") => r.IsOver && !r.IsTreated ? WorkNext.NoAnswerInTime : WorkNext.WaitForInsurer,
+        (WorkKind.Authorization, "Withdrawn") => r.CareOn >= today ? WorkNext.ReadWithdrawal : WorkNext.Nothing,
         (WorkKind.Claim, "Draft") => WorkNext.SendClaim,
         (WorkKind.Claim, "PartiallyApproved") => r.IsAccepted ? WorkNext.WaitForPayment : WorkNext.AcceptOrAppeal,
         (WorkKind.Claim, "Denied") => WorkNext.ReadRefusal,

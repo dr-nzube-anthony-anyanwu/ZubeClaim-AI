@@ -33,13 +33,14 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | EC-02 S2b | Verified parents or guardians see a child under 18 | Only the insurer links; it ends by itself on the 18th birthday; a parent can appeal; staff never handle their own child's claims |
 | EC-02 S3 | A clinic writes down answers of insurers outside ZubeClaim | Never called approved; a colleague checks; no link to decisions or payments; one list for all work |
 | EC-02 S4a | Front desk, insurance desk and billing; one list of work | Each person sees only what the work needs; nobody loses access on the day of the update; work is taken by one person and never blocks another |
+| EC-02 S4b | How long an insurer may take, treatment before an answer, files on a request, taking an approval back | Nothing is approved by silence; both sides see the same clock; what two approved, two take back |
 | EC-02 S1 | Limits inside limits, money per number of months, a pair of glasses counted by one frame and two lenses, right or left eye | Every page gives the same numbers; old plans calculate as before; a renewal never forgets use by accident |
 
 FR-16, the Android app, is the only requirement above that has not been started.
 ## Planned: the rest of EC-02 (plan accepted 30 December 2026, not built)
 | Part | Requirement |
 |---|---|
-| S4b to S6 | Waiting times, quotation, money for clinics |
+| S5 and S6 | Quotation, money for clinics |
 
 Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
 ## Workflows and edge cases

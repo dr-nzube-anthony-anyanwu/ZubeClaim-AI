@@ -16,7 +16,7 @@ public sealed record MyServiceView(string Description, bool IsCovered, decimal M
     BenefitCounting? Counting, int? MoneyMonths);
 public sealed record MyAuthorizationLineView(string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, EyeSide Eye);
 public sealed record MyAuthorizationView(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
-    string? Note, bool IsUsed, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineView> Lines);
+    string? Note, bool IsUsed, bool IsOver, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineView> Lines);
 public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, decimal Total, bool ClinicAccepted);
 public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount, EyeSide Eye);
@@ -59,6 +59,7 @@ public enum DashboardKey
     QuestionsForUs,
     DecisionsToAccept,
     AuthorizationQuestions,
+    NoAnswerInTime,
     AuthorizationsToUse,
     WithInsurer,
     Refused,
@@ -69,6 +70,7 @@ public enum DashboardKey
     SecondApprovals,
     MyAuthorizationReviews,
     NewAuthorizations,
+    OverdueRequests,
     AuthorizationSecondApprovals,
     ReadyToPay,
     ToAuthorize,
@@ -76,6 +78,7 @@ public enum DashboardKey
     Members,
     EnrolledToday,
     OpenClaims,
+    AnsweredInTime,
     HintsUseful,
     HintsNotUseful,
     DecisionsJustBelowLimit,

@@ -8,6 +8,9 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   QuestionsForUs: { label: "Questions to answer", href: "/claims" },
   DecisionsToAccept: { label: "Partly approved, to accept or appeal", href: "/claims" },
   AuthorizationQuestions: { label: "Authorizations: questions to answer", href: "/authorizations" },
+  NoAnswerInTime: { label: "Insurer did not answer in time", href: "/authorizations" },
+  OverdueRequests: { label: "Requests past your answer time", href: "/authorizations" },
+  AnsweredInTime: { label: "Requests answered in time, last 30 days", href: "/authorizations" },
   AuthorizationsToUse: { label: "Approved authorizations to use", href: "/authorizations" },
   MyAuthorizationReviews: { label: "Your open authorization reviews", href: "/authorizations" },
   NewAuthorizations: { label: "New authorization requests", href: "/authorizations" },
@@ -31,6 +34,9 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   Paid: { label: "Paid (simulated)", href: "/claims" },
 };
 
+/** Most numbers count things. This one is a share. */
+export const tileNumber = (key: DashboardKey, count: number): string => key === "AnsweredInTime" ? `${count}%` : String(count);
+
 /** Areas of the activity record, as the API names them. */
 export const areas = {
   claim: "Claims", authorization: "Authorizations", document: "Documents", settlement: "Payments", settings: "Settings", staff: "Staff",
@@ -50,6 +56,12 @@ const special: Record<string, string> = {
   "claim.authorization_used": "Authorization linked to a claim",
   "claim.authorization_removed": "Authorization removed from a claim",
   "authorization.information_requested": "Authorization: question sent to the clinic",
+  "authorization.treated_without_answer": "Treatment without an answer noted",
+  "authorization.treatment_note_revoked": "Note about treatment marked as a mistake",
+  "authorization.withdrawal_asked": "Asked to take an approval back",
+  "authorization.withdrawal_declined": "Approval kept, the second reviewer did not agree",
+  "authorization.withdrawn": "Approval taken back",
+  "settings.answer_time_changed": "Time to answer requests changed",
   "authorization.returned": "Authorization sent back by the second reviewer",
   "settings.second_approval_changed": "Second-approval amount changed",
   "staff.sign_in_reset_started": "Sign-in reset started",

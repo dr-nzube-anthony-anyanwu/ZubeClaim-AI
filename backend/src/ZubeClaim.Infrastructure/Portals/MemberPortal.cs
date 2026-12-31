@@ -18,7 +18,7 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
         DateOnly StartsOn, DateOnly EndsOn, decimal AnnualLimit, decimal Used, decimal Held);
     private sealed record ServiceRow(Guid EnrollmentId, string Description, bool IsCovered, decimal MemberPercent, int WaitingDays,
         decimal? MemberFixed, string Category, string? Benefit, decimal? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization, string? Counting, int? MoneyMonths);
-    private sealed record AuthorizationRow(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, string State, string? Code, DateOnly? ValidUntil, string? Note, bool IsUsed,
+    private sealed record AuthorizationRow(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, string State, string? Code, DateOnly? ValidUntil, string? Note, bool IsUsed, bool IsOver,
         DateTimeOffset RequestedAt);
     private sealed record AuthorizationLineRow(Guid AuthorizationId, string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, string Eye);
     private sealed record ClaimLineRow(string Description, int Quantity, decimal Amount, string Eye);
@@ -79,14 +79,14 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
         {
             var rows = await database.Database.SqlQuery<AuthorizationRow>($"""
                 SELECT id AS "Id", clinic AS "Clinic", insurer AS "Insurer", treatment_date AS "TreatmentDate", state AS "State", code AS "Code", valid_until AS "ValidUntil",
-                  note AS "Note", is_used AS "IsUsed", requested_at AS "RequestedAt" FROM app.my_authorizations()
+                  note AS "Note", is_used AS "IsUsed", is_over AS "IsOver", requested_at AS "RequestedAt" FROM app.my_authorizations()
                 """).ToListAsync(cancellationToken);
             var lines = (await database.Database.SqlQuery<AuthorizationLineRow>($"""
                 SELECT authorization_id AS "AuthorizationId", description AS "Description", quantity AS "Quantity", units AS "Units", allowed AS "Allowed",
                   member_pays AS "MemberPays", eye AS "Eye" FROM app.my_authorization_lines()
                 """).ToListAsync(cancellationToken)).ToLookup(l => l.AuthorizationId);
             return [.. rows.OrderByDescending(r => r.RequestedAt).Select(r => new MyAuthorizationView(r.Id, r.Clinic, r.Insurer, r.TreatmentDate, Enum.Parse<AuthorizationState>(r.State),
-                r.Code, r.ValidUntil, r.Note, r.IsUsed, r.RequestedAt,
+                r.Code, r.ValidUntil, r.Note, r.IsUsed, r.IsOver, r.RequestedAt,
                 [.. lines[r.Id].Select(l => new MyAuthorizationLineView(l.Description, l.Quantity, l.Units, l.Allowed, l.MemberPays, Enum.Parse<EyeSide>(l.Eye)))]))];
         }, cancellationToken);
 

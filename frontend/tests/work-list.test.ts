@@ -45,5 +45,5 @@ test("the front desk is not told to do the insurance desk's work", () => {
   const visit = { state: "Open" as const, isUsable: true, lines: [line], requests: [], claim: null };
   assert.match(frontDeskNext(visit), /Your part is done/);
   assert.match(frontDeskNext({ ...visit, lines: [] }), /Add the services/);
-  assert.match(frontDeskNext({ ...visit, requests: [{ id: "1", state: "UnderReview", code: null, validUntil: null, services: [], lineIds: [] }] }), /waiting for the insurer/);
+  assert.match(frontDeskNext({ ...visit, requests: [{ id: "1", state: "UnderReview", code: null, validUntil: null, services: [], lineIds: [], isOver: false, isTreated: false }] }), /waiting for the insurer/);
 });

@@ -1,7 +1,7 @@
 // One fictional claim, followed by everybody who touches it, in the real website with the real API and database.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { newEmail, Person } from "./people";
+import { newEmail, passTime, Person } from "./people";
 
 test.describe.configure({ mode: "serial" });
 
@@ -1040,6 +1040,100 @@ test("front desk, insurance desk and billing each see their own part, and hand w
   await page.getByText("Change duties").click();
   expect(await inspect(page, "/account", "clinic duties")).toEqual([]);
   expect([...front.problems, ...bill.problems]).toEqual([]);
+});
+
+test("an insurer that is late is late for everybody to see, and takes an approval back with a reason", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const person = `${number}-WAIT`;
+  const plan = await admin.send("/plans", { name: "ZC-Fictional In Time" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "400000.00" });
+  await admin.send(`/plan-versions/${version.id}/services`, { code: "OCT", description: "OCT scan", isCovered: true, price: "35000.00", memberPercent: 10, waitingDays: 0, category: "Investigation", needsAuthorization: true });
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Waiter", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  const patientEmail = newEmail("waiter");
+  await admin.send(`/insured-members/${memberId}/account`, { email: patientEmail });
+  const patient = await Person.join(browser, patientEmail, "Fictional Waiter");
+
+  const { page } = clerk;
+  await page.goto("/coverage");
+  await page.getByLabel("Member number").fill(person);
+  await page.getByLabel("Date of birth").fill("1985-05-17");
+  await page.getByLabel("Date of service").fill(day(3));
+  await page.getByLabel("Service code").fill("OCT");
+  await clerk.press("Check");
+  await page.getByRole("link", { name: "Ask for authorization" }).click();
+  await page.getByLabel("Why does the patient need this?").fill("Swelling must be measured.");
+  await clerk.press("Send to the insurer");
+  await expect(page).toHaveURL(/\/authorizations\/[0-9a-f-]{36}$/);
+  const path = new URL(page.url()).pathname;
+  await clerk.sees(/^Answer due by /);
+  await clerk.sees("Time to answer, set by the insurer: 1 hour.");
+  // Before the time is over, only urgent care can be noted, and nothing is chosen for the person.
+  await expect(page.getByLabel("Why before the answer?")).toHaveValue("");
+  await expect(page.getByLabel("Why before the answer?").getByRole("option")).toHaveText(["Choose", "Urgent care"]);
+  // The scanner is switched off in this run, so the file must stay locked for both sides.
+  await page.getByLabel("Add a document").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF\n") });
+  await clerk.sees("Locked: waiting for the virus scan");
+  expect(await inspect(page, path, "clinic waits for an answer")).toEqual([]);
+
+  passTime(path, 61);
+  await page.goto("/home");
+  await page.getByRole("link", { name: /Insurer did not answer in time 1/ }).click();
+  await page.getByRole("link", { name: person }).click();
+  await clerk.sees("No answer is not an approval.");
+  await patient.page.goto("/my");
+  await patient.sees("Your insurer has not answered in time. Urgent care does not have to wait for this.");
+  await page.getByLabel("Why before the answer?").selectOption({ label: "No answer in time" });
+  await page.getByLabel("Day of treatment").fill(day(0));
+  await clerk.press("Note the treatment");
+  await clerk.sees("A claim gets nothing for it unless the insurer approves.");
+  await expect(page.getByRole("button", { name: "Note the treatment" })).toHaveCount(0);
+  expect(await inspect(page, path, "clinic treated without an answer")).toEqual([]);
+
+  await firstReviewer.page.goto("/home");
+  await firstReviewer.page.getByRole("link", { name: /Requests past your answer time 1/ }).click();
+  await expect(firstReviewer.page.getByRole("row").nth(1)).toContainText(person); // the late one comes first
+  expect(await inspect(firstReviewer.page, "/authorizations", "reviewer list with a late answer")).toEqual([]);
+  await firstReviewer.page.getByRole("link", { name: person }).click();
+  await firstReviewer.sees("No answer in time, treated on");
+  await firstReviewer.sees("Locked: waiting for the virus scan");
+  await expect(firstReviewer.page.getByLabel("Add a document")).toHaveCount(0);
+
+  await clerk.pressAndAgree("This note is a mistake", "Both stay in the history.", "Yes, it is a mistake");
+  await clerk.sees("was marked as a mistake.");
+  await firstReviewer.page.reload();
+  await firstReviewer.sees("The clinic and the patient see this too.");
+  await firstReviewer.press("Take this request");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Answered late");
+
+  // The day of care is in three days and no claim uses the approval, so the insurer can still take it back.
+  await firstReviewer.page.getByLabel("Why? The clinic and the patient read this").fill("Entered for the wrong person.");
+  expect(await inspect(firstReviewer.page, path, "reviewer can take it back")).toEqual([]);
+  await firstReviewer.pressAndAgree("Take the approval back", "The clinic and the patient will read the reason.", "Yes, take it back");
+  await firstReviewer.sees("Do not use this approval any more");
+  await page.goto("/work");
+  await clerk.sees("The insurer took its approval back. Read why and tell the patient");
+  await page.goto(path);
+  await clerk.sees("Entered for the wrong person.");
+  await expect(page.getByRole("button", { name: "Cancel this request" })).toHaveCount(0);
+  expect(await inspect(page, path, "clinic approval taken back")).toEqual([]);
+  await patient.page.reload();
+  await patient.sees("Your insurer says: Entered for the wrong person.");
+  await expect(patient.page.getByText(/Code DEMO-AUTH|1 of 1 approved/)).toHaveCount(0);
+  expect(await inspect(patient.page, "/my", "member approval taken back")).toEqual([]);
+
+  // The administrator promises another time, and sees how often the promise was kept.
+  await admin.page.goto("/account");
+  await admin.page.getByLabel("Hours to answer a request").fill("4");
+  await admin.page.locator("form").filter({ has: admin.page.getByLabel("Hours to answer a request") }).getByRole("button", { name: "Save" }).click();
+  await admin.sees("Saved. It applies to new requests.");
+  await admin.page.goto("/home");
+  await expect(admin.page.getByRole("link", { name: /Requests answered in time, last 30 days \d+%/ })).toBeVisible();
+  await page.goto(path);
+  await clerk.sees("Time to answer, set by the insurer: 1 hour."); // the older request keeps its time
+  expect(patient.problems).toEqual([]);
 });
 
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */

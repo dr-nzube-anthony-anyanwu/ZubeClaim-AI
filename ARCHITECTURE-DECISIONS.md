@@ -439,5 +439,23 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 
 **Consequences:** the front desk still sees service names, because it types them, and a name can hint at an illness. Questions about totals need the insurance desk duty, because they are counted from claims. Several branches in one list come later.
 
+## ADR-042: Waiting for an insurer, files on a request, and taking an approval back (EC-02 S4b)
+**Status:** approved with the S4b plan, 31 December 2026 (decisions K1 to K8). Built; acceptance is open. ADR-041 is kept for S5 and S6.
+
+**Context:** a clinic that had asked saw only "waiting". Nobody knew how long, there was no place to write down that the patient could not wait, medical proof went by other ways, and an approval given by mistake could not be corrected.
+
+**Decision:**
+- **The clock is a calculation, not a timer.** `answer_clock` adds up, from the history, the time in which it was the insurer's turn. A question to the clinic pauses it; the answer continues with what is left. No background job, and nothing happens when the time ends, except that both sides see it.
+- **Silence is never a yes.** No state changes, no benefit is set aside, no claim is paid.
+- **The time belongs to the insurer:** 1 hour by default, 1 to 24 possible, also at night and on weekends. It is copied into each request, so a later change does not touch what was asked before. Requests from before this part have no clock. We never call it "the law"; the text of the NHIA's rule was not read.
+- **"Treated without an answer" is a note** by the insurance desk: urgent care at any time, no answer only after the time is over. It cannot be deleted, only marked as a mistake.
+- **Files** use the protection of claim documents. Only the clinic's insurance desk and that insurer's reviewers open them. A new file changes the version, so nobody decides without having had the chance to see it. A safe file stays.
+- **Taking an approval back:** unused, before the day of care, not after treatment was noted, always with a reason. If two reviewers approved it, a second one must agree.
+- **A second reviewer stays secret,** also in the clock, in refusals and when a withdrawal is asked.
+
+**Alternatives:** approval by silence (a computer would decide); working hours and holidays (every insurer has others); a stored end time (wrong after each pause); a job that marks late requests (one more thing that can stop).
+
+**Consequences:** nobody is told by SMS or email. Nothing is reported to an authority. An approval counts from the day of the request, so a patient may be treated before the planned day; linking the approval to a claim draft protects it from being taken back.
+
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

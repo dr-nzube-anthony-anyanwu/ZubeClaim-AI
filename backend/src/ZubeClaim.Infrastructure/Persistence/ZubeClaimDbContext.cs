@@ -71,6 +71,9 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<AuthorizationConfirmation> AuthorizationConfirmations => Set<AuthorizationConfirmation>();
     public DbSet<AuthorizationHold> AuthorizationHolds => Set<AuthorizationHold>();
     public DbSet<AuthorizationEvent> AuthorizationEvents => Set<AuthorizationEvent>();
+    public DbSet<TreatmentNote> TreatmentNotes => Set<TreatmentNote>();
+    public DbSet<AuthorizationFile> AuthorizationFiles => Set<AuthorizationFile>();
+    public DbSet<AuthorizationWithdrawal> AuthorizationWithdrawals => Set<AuthorizationWithdrawal>();
     public DbSet<DecisionConfirmation> DecisionConfirmations => Set<DecisionConfirmation>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
     public DbSet<LedgerEntry> LedgerEntries => Set<LedgerEntry>();
@@ -370,6 +373,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.HasOne<Visit>().WithMany().HasForeignKey(l => l.VisitId).OnDelete(DeleteBehavior.Restrict);
         });
         ConfigureOutside(builder);
+        ConfigureWaiting(builder);
         builder.Entity<WorkTask>(task =>
         {
             task.ToTable("work_tasks", AppSchema);
@@ -474,6 +478,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             request.ToTable("authorizations", AppSchema);
             request.Property(a => a.Id).ValueGeneratedNever();
             request.Ignore(a => a.IsApproved);
+            request.Ignore(a => a.IsWaiting);
             request.Property(a => a.Reason).HasMaxLength(1000);
             request.Property(a => a.LateReason).HasMaxLength(1000);
             request.Property(a => a.Code).HasMaxLength(20);
@@ -708,12 +713,44 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             settings.Property(s => s.InsurerId).ValueGeneratedNever();
             settings.Property(s => s.SecondApprovalAbove).HasPrecision(19, 2);
             settings.Property(s => s.AuthorizationDays).HasDefaultValue(Domain.Settlements.InsurerSettings.DefaultAuthorizationDays);
+            settings.Property(s => s.AnswerHours).HasDefaultValue(AnswerTime.DefaultHours);
+            settings.Property(s => s.LateDays).HasDefaultValue(AnswerTime.DefaultLateDays);
             settings.HasOne<Organization>().WithMany().HasForeignKey(s => s.InsurerId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
     [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]
     private static partial Regex WordStart();
+
+    private static void ConfigureWaiting(ModelBuilder builder)
+    {
+        builder.Entity<TreatmentNote>(note =>
+        {
+            note.ToTable("treatment_notes", AppSchema);
+            note.Property(n => n.Id).ValueGeneratedNever();
+            note.HasIndex(n => n.AuthorizationId).IsUnique().HasFilter("revoked_at IS NULL");
+            note.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(n => n.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationFile>(file =>
+        {
+            file.ToTable("authorization_files", AppSchema);
+            file.Property(f => f.Id).ValueGeneratedNever();
+            file.Property(f => f.FileName).HasMaxLength(100);
+            file.Property(f => f.ContentType).HasMaxLength(40);
+            file.Property(f => f.Sha256).HasMaxLength(32);
+            file.HasIndex(f => f.AuthorizationId);
+            file.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(f => f.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<AuthorizationWithdrawal>(withdrawal =>
+        {
+            withdrawal.ToTable("authorization_withdrawals", AppSchema);
+            withdrawal.Property(w => w.Id).ValueGeneratedNever();
+            withdrawal.Property(w => w.Reason).HasMaxLength(1000);
+            withdrawal.Ignore(w => w.IsOpen);
+            withdrawal.HasIndex(w => w.AuthorizationId).IsUnique().HasFilter("needs_second_person AND agreed IS NULL");
+            withdrawal.HasOne<TreatmentAuthorization>().WithMany().HasForeignKey(w => w.AuthorizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
 
     /// <summary>These tables point only at organizations and at each other. Nothing points from them to a claim, a decision or a payment, or back (ADR-039).</summary>
     private static void ConfigureOutside(ModelBuilder builder)

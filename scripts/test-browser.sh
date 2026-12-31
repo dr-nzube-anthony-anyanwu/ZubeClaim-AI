@@ -63,7 +63,8 @@ done
 
 operator=$(sed -n 's/^To: //p' "$work"/outbox/*.txt)
 (cd frontend && NEXT_TELEMETRY_DISABLED=1 ZUBECLAIM_WEB_URL="https://localhost:$web_port" ZUBECLAIM_TEST_OUTBOX="$work/outbox" \
-  ZUBECLAIM_TEST_OPERATOR="$operator" ZUBECLAIM_TEST_DOCUMENTS="$documents" npx playwright test "$@")
+  ZUBECLAIM_TEST_OPERATOR="$operator" ZUBECLAIM_TEST_DOCUMENTS="$documents" \
+  ZUBECLAIM_MIGRATIONS_CONNECTION="$migrations" ZUBECLAIM_TEST_TOOL="$PWD/../backend/tools/ZubeClaim.DevTools/bin/$configuration/net10.0/ZubeClaim.DevTools.dll" npx playwright test "$@")
 
 # Private details must not reach the log of the API.
 if grep -qE '@people\.example|SYN-[0-9]|fictional phrase|medically needed|1985-05-17' "$work/api.log"; then

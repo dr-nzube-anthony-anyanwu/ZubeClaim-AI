@@ -6,7 +6,7 @@ import { Icon } from "../../components/icons";
 import { State, useList } from "../../components/list";
 import type { DashboardTile, Me } from "../../lib/api-client";
 import { naira } from "../../lib/coverage-text";
-import { tileText } from "../../lib/portal-text";
+import { tileNumber, tileText } from "../../lib/portal-text";
 
 export function Dashboard() {
   return (
@@ -44,7 +44,7 @@ function TileList({ tiles }: { tiles: DashboardTile[] }) {
       <li key={t.key} className={t.forMe && t.count > 0 ? "tile busy" : "tile"}>
         <Link href={t.key === "Paid" && tiles.some((x) => x.key === "Members") ? "/payments" : tileText[t.key].href}>
           <span className="tile-label">{tileText[t.key].label}</span>
-          <strong>{t.count}</strong>
+          <strong>{tileNumber(t.key, t.count)}</strong>
           {t.amount !== null && <span>{naira(t.amount)}</span>}
         </Link>
       </li>))}</ul>

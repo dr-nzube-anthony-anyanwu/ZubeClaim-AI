@@ -27,8 +27,8 @@ export function Area({ label, name, hint, ...input }:
 }
 
 /** Shows progress and problems the same way everywhere. */
-export function Form({ button, onSend, children }:
-  { button: string; onSend: (values: Record<string, string>) => Promise<string | void>; children: ReactNode }) {
+export function Form({ button, quiet = false, onSend, children }:
+  { button: string; quiet?: boolean; onSend: (values: Record<string, string>) => Promise<string | void>; children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; good: boolean } | null>(null);
 
@@ -54,7 +54,7 @@ export function Form({ button, onSend, children }:
   return (
     <form className="form" onSubmit={submit}>
       {children}
-      <button type="submit" disabled={busy}>{busy ? "Please wait" : button}</button>
+      <button type="submit" className={quiet ? "quiet" : undefined} disabled={busy}>{busy ? "Please wait" : button}</button>
       <p role="status" className={message?.good ? "good" : "problem"}>{message?.text}</p>
     </form>
   );

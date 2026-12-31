@@ -1,6 +1,7 @@
 # Every address of the API and who may use it. See AccessRuleListTests.cs. "signed-in" alone needs a good reason.
 ANY /health/live public
 ANY /health/ready public
+DELETE /api/v1/authorizations/{id:guid}/files/{fileId:guid} InsuranceDesk
 DELETE /api/v1/claims/{id:guid}/documents/{documentId:guid} InsuranceDesk
 DELETE /api/v1/insured-members/{id:guid}/account InsurerAdministrator
 DELETE /api/v1/outside-records/{id:guid}/files/{fileId:guid} InsuranceDesk
@@ -11,6 +12,7 @@ GET /api/v1/auth/csrf public
 GET /api/v1/authorizations InsurerOrInsuranceDesk
 GET /api/v1/authorizations/services/{checkId:guid} InsuranceDesk
 GET /api/v1/authorizations/{id:guid} InsurerOrInsuranceDesk
+GET /api/v1/authorizations/{id:guid}/files/{fileId:guid}/content InsurerOrInsuranceDesk
 GET /api/v1/claims InsurerOrClaimMoney
 GET /api/v1/claims/{id:guid} InsurerOrInsuranceDesk
 GET /api/v1/claims/{id:guid}/authorizations InsuranceDesk
@@ -26,6 +28,7 @@ GET /api/v1/foundation/protected signed-in
 GET /api/v1/guardian-links InsurerAdministrator
 GET /api/v1/insured-members signed-in
 GET /api/v1/insured-members/{id:guid} signed-in
+GET /api/v1/insurer-settings/answer-time InsurerStaff
 GET /api/v1/insurer-settings/authorization-days InsurerStaff
 GET /api/v1/insurer-settings/second-approval InsurerStaff
 GET /api/v1/ledger FinanceReaders
@@ -80,8 +83,14 @@ POST /api/v1/authorizations/{id:guid}/ask ClaimsReviewer
 POST /api/v1/authorizations/{id:guid}/cancel InsuranceDesk
 POST /api/v1/authorizations/{id:guid}/confirm ClaimsReviewer
 POST /api/v1/authorizations/{id:guid}/decisions ClaimsReviewer
+POST /api/v1/authorizations/{id:guid}/files InsuranceDesk
+POST /api/v1/authorizations/{id:guid}/files/{fileId:guid}/scan InsuranceDesk
 POST /api/v1/authorizations/{id:guid}/release InsurerStaff
 POST /api/v1/authorizations/{id:guid}/take ClaimsReviewer
+POST /api/v1/authorizations/{id:guid}/treated InsuranceDesk
+POST /api/v1/authorizations/{id:guid}/treated/{noteId:guid}/revoke InsuranceDesk
+POST /api/v1/authorizations/{id:guid}/withdraw ClaimsReviewer
+POST /api/v1/authorizations/{id:guid}/withdraw/answer ClaimsReviewer
 POST /api/v1/claims InsuranceDesk
 POST /api/v1/claims/{id:guid}/accept ClaimMoney
 POST /api/v1/claims/{id:guid}/appeal InsuranceDesk
@@ -108,6 +117,7 @@ POST /api/v1/guardian-links InsurerAdministrator
 POST /api/v1/guardian-links/{id:guid}/end InsurerAdministrator
 POST /api/v1/insured-members InsurerAdministrator
 POST /api/v1/insured-members/{id:guid}/account InsurerAdministrator
+POST /api/v1/insurer-settings/answer-time InsurerAdministrator
 POST /api/v1/insurer-settings/authorization-days InsurerAdministrator
 POST /api/v1/insurer-settings/second-approval InsurerAdministrator
 POST /api/v1/me/active-organization signed-in

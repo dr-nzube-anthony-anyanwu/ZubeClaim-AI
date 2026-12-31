@@ -25,7 +25,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
 {
     private sealed record Label(Guid VisitId, string Insurer, string MemberNumber, string PlanName);
     private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
-    private sealed record RequestRow(Guid Id, string State, DateOnly? ValidUntil, string[] Services, bool IsOpen);
+    private sealed record RequestRow(Guid Id, string State, DateOnly? ValidUntil, string[] Services, bool IsOpen, bool IsOver, bool IsTreated);
     private sealed record ServiceRow(string Code, string Description, string Category, bool IsCovered, bool NeedsAuthorization, bool AsksEye);
 
     // ---------------------------------------------------------------- reading
@@ -56,7 +56,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             var requests = actor.Organization!.Duties.HasAny(ClinicDuties.InsuranceDesk)
                 ? await FullRequestsAsync(database, visitId, lines, cancellationToken)
                 // The front desk learns where a request stands. Its reason, code and notes stay at the insurance desk.
-                : [.. (await RequestsAsync(database, visitId, cancellationToken)).Select(r => new VisitRequestView(r.Id, Enum.Parse<AuthorizationState>(r.State), null, r.ValidUntil, r.Services, []))];
+                : [.. (await RequestsAsync(database, visitId, cancellationToken)).Select(r => new VisitRequestView(r.Id, Enum.Parse<AuthorizationState>(r.State), null, r.ValidUntil, r.Services, [], r.IsOver, r.IsTreated))];
             var claim = await ActiveClaim(database, visitId).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
             var checkedUntil = await database.EligibilityChecks.Where(c => c.Id == visit.EligibilityCheckId).Select(c => c.ExpiresAt).SingleAsync(cancellationToken);
             return new VisitView(visit.Id, label.Insurer, label.MemberNumber, label.PlanName, visit.ServiceDate, visit.LastDay, visit.State, visit.IsUsable(clock.GetUtcNow()), visit.Version,
@@ -70,16 +70,18 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
     {
         var requests = await database.Authorizations.AsNoTracking().Where(a => a.VisitId == visitId).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);
         var ids = requests.Select(a => a.Id).ToList();
+        var waiting = (await RequestsAsync(database, visitId, cancellationToken)).ToDictionary(r => r.Id);
         var asked = (await database.AuthorizationLines.AsNoTracking().Where(l => ids.Contains(l.AuthorizationId)).OrderBy(l => l.Position).ToListAsync(cancellationToken)).ToLookup(l => l.AuthorizationId);
         // The clinic does not learn that a second reviewer is being asked.
         return [.. requests.Select(a => new VisitRequestView(a.Id, a.State is AuthorizationState.AwaitingSecondApproval ? AuthorizationState.UnderReview : a.State, a.Code, a.ValidUntil,
             [.. asked[a.Id].Select(l => l.Description)],
-            a.State is AuthorizationState.Refused or AuthorizationState.Cancelled ? [] : [.. lines.Where(l => asked[a.Id].Any(r => Asks(r, l))).Select(l => l.Id)]))];
+            a.State is AuthorizationState.Refused or AuthorizationState.Cancelled or AuthorizationState.Withdrawn ? [] : [.. lines.Where(l => asked[a.Id].Any(r => Asks(r, l))).Select(l => l.Id)],
+            waiting.GetValueOrDefault(a.Id)?.IsOver ?? false, waiting.GetValueOrDefault(a.Id)?.IsTreated ?? false))];
     }
 
     private static Task<List<RequestRow>> RequestsAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<RequestRow>($"""
-            SELECT id AS "Id", state AS "State", valid_until AS "ValidUntil", services AS "Services", is_open AS "IsOpen" FROM app.visit_requests({visitId})
+            SELECT id AS "Id", state AS "State", valid_until AS "ValidUntil", services AS "Services", is_open AS "IsOpen", is_over AS "IsOver", is_treated AS "IsTreated" FROM app.visit_requests({visitId})
             """).ToListAsync(cancellationToken);
 
     public Task<IReadOnlyList<VisitServiceView>?> ListServicesAsync(Actor actor, Guid visitId, CancellationToken cancellationToken) =>

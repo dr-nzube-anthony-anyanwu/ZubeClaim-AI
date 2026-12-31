@@ -352,6 +352,63 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.ToTable("authorization_events", "app");
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authorization_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("Scan")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("scan");
+
+                    b.Property<DateTimeOffset?>("ScannedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scanned_at");
+
+                    b.Property<byte[]>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("sha256");
+
+                    b.Property<int>("Size")
+                        .HasColumnType("integer")
+                        .HasColumnName("size");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("uploaded_at");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorizationId");
+
+                    b.ToTable("authorization_files", "app");
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationHold", b =>
                 {
                     b.Property<Guid>("Id")
@@ -504,11 +561,64 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.ToTable("authorization_lines", "app");
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationWithdrawal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool?>("Agreed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("agreed");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("answered_at");
+
+                    b.Property<Guid?>("AnsweredBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("answered_by");
+
+                    b.Property<DateTimeOffset>("AskedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("asked_at");
+
+                    b.Property<Guid>("AskedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asked_by");
+
+                    b.Property<Guid>("AuthorizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authorization_id");
+
+                    b.Property<bool>("NeedsSecondPerson")
+                        .HasColumnType("boolean")
+                        .HasColumnName("needs_second_person");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorizationId")
+                        .IsUnique()
+                        .HasFilter("needs_second_person AND agreed IS NULL");
+
+                    b.ToTable("authorization_withdrawals", "app");
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<int?>("AnswerHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("answer_hours");
 
                     b.Property<Guid?>("AssignedTo")
                         .HasColumnType("uuid")
@@ -611,6 +721,51 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("authorizations", "app");
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.TreatmentNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authorization_id");
+
+                    b.Property<DateTimeOffset>("NotedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("noted_at");
+
+                    b.Property<Guid>("NotedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("noted_by");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_by");
+
+                    b.Property<DateOnly>("TreatedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("treated_on");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorizationId")
+                        .IsUnique()
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("treatment_notes", "app");
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Claims.BenefitReservation", b =>
@@ -2721,11 +2876,23 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("insurer_id");
 
+                    b.Property<int>("AnswerHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("answer_hours");
+
                     b.Property<int>("AuthorizationDays")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(30)
                         .HasColumnName("authorization_days");
+
+                    b.Property<int>("LateDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(14)
+                        .HasColumnName("late_days");
 
                     b.Property<decimal>("SecondApprovalAbove")
                         .HasPrecision(19, 2)
@@ -3490,6 +3657,15 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationFile", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationHold", b =>
                 {
                     b.HasOne("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", null)
@@ -3535,6 +3711,15 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.AuthorizationWithdrawal", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", b =>
                 {
                     b.HasOne("ZubeClaim.Domain.Coverage.EligibilityCheck", null)
@@ -3571,6 +3756,15 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("VisitId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Authorizations.TreatmentNote", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Authorizations.TreatmentAuthorization", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ZubeClaim.Domain.Claims.BenefitReservation", b =>

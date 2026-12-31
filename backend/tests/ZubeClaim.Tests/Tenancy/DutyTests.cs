@@ -17,12 +17,13 @@ public sealed class DutyTests
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     /// <summary>A clinic with one of everything, full of words that only the insurance desk may read.</summary>
-    private sealed record Clinic(ClaimDesk Desk, Guid Visit, Guid Request, Guid Approved, Guid Claim, Guid Document, Guid Outside);
+    private sealed record Clinic(ClaimDesk Desk, Guid Visit, Guid Request, Guid Approved, Guid Claim, Guid Document, Guid Outside, Guid File);
 
     private static async Task<Clinic> FullClinicAsync(ApiFactory factory)
     {
         var desk = await AuthorizationDesk.OpenAsync(factory);
         var request = await AuthorizationDesk.RequestedAsync(desk);
+        var file = (await WaitingDesk.UploadAsync(desk.Clerk, request, null, "secret-report.pdf")).File.GetProperty("id").GetGuid();
         var visit = await VisitDesk.OpenedAsync(desk, null, new VisitDesk.Line("LENS", 1, "20000.00"));
         var approved = await VisitDesk.ApprovedAsync(desk, visit, "20000.00", 0);
         var claim = await desk.DraftAsync(ClaimDesk.Line(price: "20000.00"));
@@ -42,7 +43,7 @@ public sealed class DutyTests
         using var outside = new OutsideDesk { Clinic = desk.Insurer.Clinic, Admin = admin, Clerk = writer, Colleague = writer };
         var (status, record, text) = await outside.TryRecordAsync(outside.Facts(("insurerId", insurer), ("answeredBy", "Secret agent")));
         Assert.True(status is HttpStatusCode.Created, text);
-        return new Clinic(desk, visit, request, approved, claim, document, record);
+        return new Clinic(desk, visit, request, approved, claim, document, record, file);
     }
 
     private static async Task<SecureClient> StaffAsync(ApiFactory factory, Organization clinic, ClinicDuties duties, StaffRole role = StaffRole.ProviderClerk) =>
@@ -69,7 +70,7 @@ public sealed class DutyTests
             {
                 foreach (var id in new[] { clinic.Visit, clinic.Request, clinic.Approved, clinic.Claim, clinic.Outside })
                 {
-                    var address = path.Replace("{documentId:guid}", clinic.Document.ToString(), StringComparison.Ordinal).Replace("{kind}", "Claim", StringComparison.Ordinal)
+                    var address = path.Replace("{documentId:guid}", clinic.Document.ToString(), StringComparison.Ordinal).Replace("{fileId:guid}", clinic.File.ToString(), StringComparison.Ordinal).Replace("{kind}", "Claim", StringComparison.Ordinal)
                         .Replace("{id:guid}", id.ToString(), StringComparison.Ordinal).Replace("{checkId:guid}", id.ToString(), StringComparison.Ordinal);
                     if (address.Contains('{', StringComparison.Ordinal))
                     {
@@ -338,7 +339,7 @@ public sealed class DutyTests
         using var adminClient = await StaffAsync(factory, of, ClinicDuties.None, StaffRole.ProviderAdmin);
         var (frontId, billingId, admin, clerk) = (await MemberPortalTests.UserIdAsync(front), await MemberPortalTests.UserIdAsync(billing), await MemberPortalTests.UserIdAsync(adminClient), await MemberPortalTests.UserIdAsync(desk.Clerk));
         string[] onlyDesk = ["claim_revisions", "claim_lines", "claim_events", "claim_documents", "claim_decisions", "claim_decision_lines", "authorizations", "authorization_lines", "authorization_decisions",
-            "authorization_decision_lines", "authorization_events", "outside_insurers", "outside_records", "outside_services", "outside_events", "authorization_labels()", $"claim_authorized('{clinic.Claim}')", $"outside_people('{clinic.Outside}')"];
+            "authorization_decision_lines", "authorization_events", "authorization_files", "outside_insurers", "outside_records", "outside_services", "outside_events", "authorization_labels()", $"claim_authorized('{clinic.Claim}')", $"outside_people('{clinic.Outside}')"];
         foreach (var from in onlyDesk)
         {
             foreach (var who in new[] { frontId, billingId, admin })

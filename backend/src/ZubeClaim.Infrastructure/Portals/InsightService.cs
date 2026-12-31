@@ -81,6 +81,8 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             new(DashboardKey.QuestionsForUs, true, Count(ClaimState.NeedsInformation)),
             new(DashboardKey.DecisionsToAccept, true, toAccept),
             new(DashboardKey.AuthorizationQuestions, true, await requests.CountAsync(a => a.State == AuthorizationState.NeedsInformation, cancellationToken)),
+            new(DashboardKey.NoAnswerInTime, true, await database.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM app.work_list() w WHERE w.kind = 'Authorization' AND w.state IN ('Requested', 'UnderReview') AND w.is_over AND NOT w.is_treated")
+                .SingleAsync(cancellationToken)),
             new(DashboardKey.AuthorizationsToUse, false, await requests.CountAsync(a => a.HeldUntil >= today
                 && (a.State == AuthorizationState.Approved || a.State == AuthorizationState.PartiallyApproved)
                 && !database.ClaimAuthorizations.Any(k => k.AuthorizationId == a.Id && k.EndedAt == null), cancellationToken)),
@@ -116,6 +118,10 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
         var requests = await database.Database.SqlQuery<int>($"""
             SELECT count(*)::int AS "Value" FROM app.authorizations a WHERE a.insurer_id = {insurer} AND a.state = 'Requested' AND app.may_decide_authorization(a.id)
             """).SingleAsync(cancellationToken);
+        var overdue = await database.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM app.authorizations a CROSS JOIN LATERAL app.answer_clocks(ARRAY[a.id]) c
+            WHERE a.insurer_id = {insurer} AND a.state IN ('Requested', 'UnderReview', 'AwaitingSecondApproval') AND c.is_over
+            """).SingleAsync(cancellationToken);
         var requestsToConfirm = await database.Database.SqlQuery<int>($"""
             SELECT count(*)::int AS "Value" FROM app.authorizations a JOIN app.authorization_decisions d ON d.authorization_id = a.id
             WHERE a.insurer_id = {insurer} AND a.state = 'AwaitingSecondApproval' AND app.may_confirm_authorization(d.id)
@@ -129,6 +135,7 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             new(DashboardKey.Appeals, true, appeals),
             new(DashboardKey.SecondApprovals, true, second),
             new(DashboardKey.MyAuthorizationReviews, true, mineToAuthorize),
+            new(DashboardKey.OverdueRequests, true, overdue),
             new(DashboardKey.NewAuthorizations, true, requests),
             new(DashboardKey.AuthorizationSecondApprovals, true, requestsToConfirm),
         ];
@@ -164,9 +171,16 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             new(DashboardKey.EnrolledToday, false, await database.Enrollments
                 .Where(e => e.InsurerId == insurer && e.StartsOn <= today && e.EndsOn >= today).Select(e => e.MemberId).Distinct().CountAsync(cancellationToken)),
             new(DashboardKey.OpenClaims, false, await database.Claims.CountAsync(c => c.InsurerId == insurer && !finished.Contains(c.State), cancellationToken)),
+            .. await AnsweredInTimeAsync(database, insurer, cancellationToken),
             await PaidAsync(database.Settlements.Where(s => s.InsurerId == insurer), cancellationToken),
         ];
     }
+
+    /// <summary>In percent, for the last 30 days. Nothing is shown while nothing was answered.</summary>
+    private static async Task<IReadOnlyList<DashboardTile>> AnsweredInTimeAsync(ZubeClaimDbContext database, Guid insurer, CancellationToken cancellationToken) =>
+        await database.Database.SqlQuery<int?>($"SELECT app.answered_in_time({insurer}) AS \"Value\"").SingleAsync(cancellationToken) is { } percent
+            ? [new DashboardTile(DashboardKey.AnsweredInTime, false, percent)]
+            : [];
 
     /// <summary>Adds how often hints helped, and how many decisions of the last 90 days just avoided a second approval (TR-30).</summary>
     private async Task<IReadOnlyList<DashboardTile>> AuditorAsync(ZubeClaimDbContext database, Guid insurer, CancellationToken cancellationToken)

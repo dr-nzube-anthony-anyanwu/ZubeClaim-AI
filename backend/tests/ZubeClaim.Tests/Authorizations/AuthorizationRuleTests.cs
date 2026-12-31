@@ -18,8 +18,9 @@ public sealed class AuthorizationRuleTests
     {
         var allowed = (from f in Enum.GetValues<AuthorizationState>() from t in Enum.GetValues<AuthorizationState>() from p in Enum.GetValues<ClaimParty>()
                        where AuthorizationSteps.IsAllowed(f, t, p) select (f, t, p)).ToList();
-        Assert.Equal(16, allowed.Count);
-        Assert.DoesNotContain(allowed, s => s.f is AuthorizationState.Refused or AuthorizationState.Cancelled); // the end
+        Assert.Equal(18, allowed.Count);
+        Assert.DoesNotContain(allowed, s => s.f is AuthorizationState.Refused or AuthorizationState.Cancelled or AuthorizationState.Withdrawn); // the end
+        Assert.Equal([AuthorizationState.Approved, AuthorizationState.PartiallyApproved], allowed.Where(s => s.t is AuthorizationState.Withdrawn && s.p is ClaimParty.Reviewer).Select(s => s.f)); // only an approval can be taken back
         Assert.All(allowed.Where(s => s.t is AuthorizationState.Approved or AuthorizationState.PartiallyApproved or AuthorizationState.Refused), s => Assert.Equal(ClaimParty.Reviewer, s.p));
         Assert.All(allowed.Where(s => s.p is ClaimParty.Provider), s => Assert.True(s.t is AuthorizationState.Requested or AuthorizationState.Cancelled));
     }

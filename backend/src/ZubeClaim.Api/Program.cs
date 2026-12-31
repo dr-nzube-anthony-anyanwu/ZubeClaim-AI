@@ -63,6 +63,7 @@ builder.Services.AddSingleton<IEndpointModule, AccessRequestEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CoverageEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ClaimEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, AuthorizationEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, WaitingEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, VisitEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, WorkEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, OutsideEndpoints>();

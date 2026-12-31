@@ -11,7 +11,7 @@ export interface Me {
 export type Duty = "FrontDesk" | "InsuranceDesk" | "Billing";
 export interface Staff { id: string; displayName: string; email: string; role: Role; status: "Active" | "Suspended"; duties: Duty[] }
 export type WorkKind = "Visit" | "Authorization" | "Claim" | "Outside";
-export type WorkNext = "AnswerInsurer" | "UseApprovalSoon" | "AcceptOrAppeal" | "CheckOutside" | "SendClaim" | "ReadRefusal" | "ContinueVisit" | "CloseVisit" | "UseApproval" | "WaitForInsurer" | "WaitForPayment" | "Nothing";
+export type WorkNext = "AnswerInsurer" | "UseApprovalSoon" | "NoAnswerInTime" | "ReadWithdrawal" | "AcceptOrAppeal" | "CheckOutside" | "SendClaim" | "ReadRefusal" | "ContinueVisit" | "CloseVisit" | "UseApproval" | "WaitForInsurer" | "WaitForPayment" | "Nothing";
 export interface WorkItem {
   kind: WorkKind; id: string; person: string; partner: string; careOn: string; state: string; next: WorkNext; forMe: boolean; canOpen: boolean; canTake: boolean; takenBy: string | null; isMine: boolean; at: string;
 }
@@ -74,10 +74,13 @@ export interface Claim {
   visitId: string | null;
 }
 export interface UsableAuthorization { id: string; code: string; treatmentDate: string; validUntil: string }
-export type AuthorizationState = "Requested" | "UnderReview" | "NeedsInformation" | "AwaitingSecondApproval" | "Approved" | "PartiallyApproved" | "Refused" | "Cancelled";
+export type AuthorizationState = "Requested" | "UnderReview" | "NeedsInformation" | "AwaitingSecondApproval" | "Approved" | "PartiallyApproved" | "Refused" | "Cancelled" | "Withdrawn";
+/** The time the insurer promised itself. dueAt while it runs, remainingMinutes while a question pauses it. */
+export interface AnswerClock { hours: number; dueAt: string | null; remainingMinutes: number | null; isOver: boolean; pauses: number; isAnswered: boolean }
+export type TreatedReason = "Urgent" | "NoAnswer";
 export interface AuthorizationSummary {
   id: string; partner: string; memberNumber: string; treatmentDate: string; state: AuthorizationState; isLate: boolean; code: string | null; validUntil: string | null; claimBy: string | null;
-  isExpired: boolean; isUsed: boolean; isMine: boolean; createdAt: string;
+  isExpired: boolean; isUsed: boolean; isMine: boolean; createdAt: string; clock: AnswerClock | null; isTreated: boolean;
 }
 export interface AuthorizableService { code: string; description: string; priceLimit: string; asksEye: boolean }
 export interface Authorization {
@@ -87,15 +90,19 @@ export interface Authorization {
     lines: { lineId: string; units: number; allowed: string; memberPays: string; insurerPays: string }[] }[];
   history: { state: AuthorizationState; note: string | null; byUs: boolean; at: string }[];
   overlaps: { serviceCode: string; otherRequest: string | null; otherTreatment: string | null }[];
+  treated: { id: string; reason: TreatedReason; treatedOn: string; notedAt: string; isRevoked: boolean }[];
+  files: Pick<ClaimDocument, "id" | "fileName" | "size" | "scan" | "canRemove">[];
+  /** For the insurer only: a second reviewer must still agree. */
+  withdrawal: { reason: string; askedAt: string; byMe: boolean } | null; canWithdraw: boolean;
 }
 export interface MyAuthorization {
-  id: string; clinic: string; insurer: string; treatmentDate: string; state: AuthorizationState; code: string | null; validUntil: string | null; note: string | null; isUsed: boolean; requestedAt: string;
+  id: string; clinic: string; insurer: string; treatmentDate: string; state: AuthorizationState; code: string | null; validUntil: string | null; note: string | null; isUsed: boolean; requestedAt: string; isOver: boolean;
   lines: { description: string; quantity: number; units: number | null; allowed: string | null; memberPays: string | null; eye: EyeSide }[];
 }
 export type VisitState = "Open" | "Sent" | "Closed";
 export interface VisitSummary { id: string; insurer: string; memberNumber: string; serviceDate: string; state: VisitState; isUsable: boolean; total: string; createdAt: string }
 export interface VisitLine { id: string; serviceCode: string; description: string; quantity: number; unitPrice: string; amount: string; eye: EyeSide }
-export interface VisitRequest { id: string; state: AuthorizationState; code: string | null; validUntil: string | null; services: string[]; lineIds: string[] }
+export interface VisitRequest { id: string; state: AuthorizationState; code: string | null; validUntil: string | null; services: string[]; lineIds: string[]; isOver: boolean; isTreated: boolean }
 export interface Visit {
   id: string; insurer: string; memberNumber: string; planName: string; serviceDate: string; lastDay: string; state: VisitState; isUsable: boolean; version: number; checkedUntil: string;
   referredBy: string | null; referredOn: string | null; total: string; lines: VisitLine[]; requests: VisitRequest[]; claim: { id: string; state: ClaimState } | null;
@@ -137,7 +144,7 @@ export interface OutsideRecord {
   summary: OutsideSummary; answeredBy: string; answeredAt: string; reference: string | null; recordedBy: string; reason: string | null; version: number; canTakeFiles: boolean;
   services: { description: string; quantity: number; eye: EyeSide }[]; files: { id: string; fileName: string; size: number; scan: ClaimDocument["scan"]; canRemove: boolean }[]; history: OutsideEvent[];
 }
-export type DashboardKey = "OpenVisits" | "OutsideToCheck" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
+export type DashboardKey = "OpenVisits" | "OutsideToCheck" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "NoAnswerInTime" | "OverdueRequests" | "AnsweredInTime" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
 export interface AuditLine { at: string; action: string; who: string; succeeded: boolean; detail: string | null }
 export type HintKind = "SameBillTwice" | "SimilarBill" | "PriceFarAbovePlan" | "ManyVisits" | "JustBelowSecondApproval" | "SplitBill" | "MayOverlap" | "DocumentDiffers" | "DocumentNotReadable" | "UnusualPattern";

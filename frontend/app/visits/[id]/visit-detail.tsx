@@ -14,7 +14,7 @@ import { eyeNote, stateText } from "../../../lib/claim-text";
 import { explain, naira } from "../../../lib/coverage-text";
 import { newestOnly } from "../../../lib/newest-only";
 import { claimTone } from "../../../lib/status-tone";
-import { frontDeskNext, nextStep, stillToAsk, visitSays } from "../../../lib/visit-text";
+import { frontDeskNext, isLate, nextStep, stillToAsk, visitSays } from "../../../lib/visit-text";
 import { VisitEditor } from "./visit-editor";
 
 export function VisitDetail({ id }: { id: string }) {
@@ -110,7 +110,8 @@ function Requests({ visit, canOpen, toAsk, path, onChange }: { visit: Visit; can
       {visit.requests.map((r) => (
         <section className="card" key={r.id}>
           <p>{r.services.join(", ")}</p>
-          <p><Pill tone={authorizationTone[r.state]}>{authorizationText[r.state]}</Pill></p>
+          <p><Pill tone={authorizationTone[r.state]}>{authorizationText[r.state]}</Pill>{isLate(r) && <> <Pill tone="danger">No answer in time</Pill></>}</p>
+          {r.isTreated && <p className="small-note">The insurance desk noted: treated without an answer. This is not an approval.</p>}
           <p className="small-note">{canOpen && <Link href={`/authorizations/${r.id}`}>{r.code ?? "Open the request"}</Link>}{r.validUntil && `${canOpen ? ", until" : "Until"} ${r.validUntil}`}</p>
         </section>))}
       {toAsk.length > 0 && (

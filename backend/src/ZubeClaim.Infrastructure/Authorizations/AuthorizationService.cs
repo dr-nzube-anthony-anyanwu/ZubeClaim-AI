@@ -27,12 +27,20 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
     public Task<IReadOnlyList<AuthorizationSummary>> ListAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync<IReadOnlyList<AuthorizationSummary>>(actor, async database =>
         {
-            var requests = await database.Authorizations.AsNoTracking().OrderByDescending(a => a.CreatedAt).Take(200).ToListAsync(cancellationToken);
+            // Requests without an answer always fit into the 200, however old they are.
+            var requests = await database.Authorizations.AsNoTracking()
+                .OrderByDescending(a => a.State == AuthorizationState.Requested || a.State == AuthorizationState.UnderReview || a.State == AuthorizationState.NeedsInformation || a.State == AuthorizationState.AwaitingSecondApproval)
+                .ThenByDescending(a => a.CreatedAt).Take(200).ToListAsync(cancellationToken);
             var ids = requests.Select(a => a.Id).ToList();
             var used = (await database.ClaimAuthorizations.AsNoTracking().Where(k => ids.Contains(k.AuthorizationId) && k.EndedAt == null)
                 .Select(k => k.AuthorizationId).ToListAsync(cancellationToken)).ToHashSet();
             var labels = await LabelsAsync(database, cancellationToken);
-            return [.. requests.Where(a => labels.ContainsKey(a.Id)).Select(a => Summarize(actor, a, labels[a.Id], used.Contains(a.Id)))];
+            var clocks = await WaitingService.ClocksAsync(database, [.. ids], cancellationToken);
+            var treated = (await database.TreatmentNotes.AsNoTracking().Where(n => ids.Contains(n.AuthorizationId) && n.RevokedAt == null).Select(n => n.AuthorizationId).ToListAsync(cancellationToken)).ToHashSet();
+            // The insurer sees first what is over its time, the longest wait on top. After that, for everybody, the newest first.
+            bool IsLate(TreatmentAuthorization a) => actor.Organization!.Type is OrganizationType.Insurer && a.IsWaiting && a.State is not AuthorizationState.NeedsInformation && clocks.GetValueOrDefault(a.Id) is { IsOver: true };
+            return [.. requests.Where(a => labels.ContainsKey(a.Id)).OrderByDescending(IsLate).ThenBy(a => IsLate(a) ? a.CreatedAt : default).ThenByDescending(a => a.CreatedAt)
+                .Select(a => Summarize(actor, a, labels[a.Id], used.Contains(a.Id), clocks.GetValueOrDefault(a.Id), treated.Contains(a.Id)))];
         }, cancellationToken);
 
     public Task<AuthorizationView?> GetAsync(Actor actor, Guid authorizationId, CancellationToken cancellationToken) =>
@@ -56,7 +64,14 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
             var confirmations = await database.AuthorizationConfirmations.AsNoTracking().Where(k => decisionIds.Contains(k.DecisionId)).ToDictionaryAsync(k => k.DecisionId, cancellationToken);
             var history = await database.AuthorizationEvents.AsNoTracking().Where(e => e.AuthorizationId == authorizationId).OrderBy(e => e.AuthorizationVersion).ToListAsync(cancellationToken);
             var claim = await database.ClaimAuthorizations.AsNoTracking().Where(k => k.AuthorizationId == authorizationId && k.EndedAt == null).Select(k => (Guid?)k.ClaimId).SingleOrDefaultAsync(cancellationToken);
-            return new AuthorizationView(Summarize(actor, request, label, claim is not null), label.PlanName, request.Version, request.Reason, request.LateReason, request.ValidFrom,
+            var time = (await WaitingService.ClocksAsync(database, [authorizationId], cancellationToken)).GetValueOrDefault(authorizationId);
+            var notes = await database.TreatmentNotes.AsNoTracking().Where(n => n.AuthorizationId == authorizationId).OrderBy(n => n.NotedAt).ToListAsync(cancellationToken);
+            var isTreated = notes.Any(n => n.RevokedAt is null);
+            var files = await database.AuthorizationFiles.AsNoTracking().Where(f => f.AuthorizationId == authorizationId).OrderBy(f => f.UploadedAt).ToListAsync(cancellationToken);
+            // Asking a second reviewer about a withdrawal stays inside the insurer, like a second approval.
+            var withdrawal = ours ? null : await database.AuthorizationWithdrawals.AsNoTracking()
+                .SingleOrDefaultAsync(w => w.AuthorizationId == authorizationId && w.NeedsSecondPerson && w.Agreed == null, cancellationToken);
+            return new AuthorizationView(Summarize(actor, request, label, claim is not null, time, isTreated), label.PlanName, request.Version, request.Reason, request.LateReason, request.ValidFrom,
                 claim, ours ? null : await ScalarAsync<decimal>(database, $"SELECT app.authorization_limit_left({authorizationId}) AS \"Value\"", cancellationToken),
                 [.. lines.Select(l => new AuthorizationLineView(l.Id, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, l.Amount, allowances.GetValueOrDefault(l.Id)?.Finding,
                     allowances.GetValueOrDefault(l.Id)?.Most, allowances.GetValueOrDefault(l.Id)?.Suggested, allowances.GetValueOrDefault(l.Id)?.Benefit,
@@ -68,7 +83,11 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
                 [.. history.Where(e => !ours || (e.To is not AuthorizationState.AwaitingSecondApproval
                         && (e.From is not AuthorizationState.AwaitingSecondApproval || e.To is not AuthorizationState.UnderReview)))
                     .Select(e => new AuthorizationEventView(e.To, e.Note, ours == IsClinicStep(e.To), e.At))],
-                ours ? [] : await OverlapsAsync(database, request, lines, cancellationToken));
+                ours ? [] : await OverlapsAsync(database, request, lines, cancellationToken),
+                [.. notes.Select(n => new TreatmentNoteView(n.Id, n.Reason, n.TreatedOn, n.NotedAt, n.RevokedAt is not null))],
+                [.. files.Select(f => new AuthorizationFileView(f.Id, f.FileName, f.Size, f.Scan, ours && request.IsWaiting && f.Scan is not ScanStatus.Clean))],
+                withdrawal is null ? null : new WithdrawalView(withdrawal.Reason, withdrawal.AskedAt, withdrawal.AskedBy == actor.UserId),
+                actor.Organization.Role is StaffRole.ClaimsReviewer && AuthorizationWithdrawal.Problem(request, claim is not null, isTreated, BusinessCalendar.Today(clock.GetUtcNow())) is null);
         }, cancellationToken);
 
     // ---------------------------------------------------------------- the clinic's steps
@@ -119,8 +138,9 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
 
             var now = clock.GetUtcNow();
             var days = await ScalarAsync<int>(database, $"SELECT app.authorization_days({person.InsurerId}) AS \"Value\"", cancellationToken);
+            var time = await WaitingService.ReadTimeAsync(database, person.InsurerId, cancellationToken);
             var added = TreatmentAuthorization.Request(provider, person.InsurerId, person.MemberId, person.EnrollmentId, request.EligibilityCheckId, creationKey,
-                person.ServiceDate, request.Reason, request.LateReason, days, actor.UserId, now, request.VisitId);
+                person.ServiceDate, request.Reason, request.LateReason, days, actor.UserId, now, request.VisitId, time.Hours, time.LateDays);
             database.Authorizations.Add(added);
             await database.SaveChangesAsync(cancellationToken);
             database.AuthorizationLines.AddRange(request.Services.Select((s, i) =>
@@ -308,7 +328,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
                             join e in database.Enrollments on a.EnrollmentId equals e.Id
                             join s in database.PlanServices on new { e.PlanVersionId, Code = l.ServiceCode } equals new { s.PlanVersionId, s.Code }
                             where a.MemberId == request.MemberId && a.TreatmentDate >= @from && a.TreatmentDate <= to
-                                && a.State != AuthorizationState.Refused && a.State != AuthorizationState.Cancelled
+                                && a.State != AuthorizationState.Refused && a.State != AuthorizationState.Cancelled && a.State != AuthorizationState.Withdrawn
                             select new { a.Id, a.TreatmentDate, l.ServiceCode, l.Eye, s.Part }).ToListAsync(cancellationToken);
         var mine = others.Where(o => o.Id == request.Id).ToList();
         static bool Glasses(GlassesPart one, GlassesPart other) => one is GlassesPart.CompleteGlasses && other is GlassesPart.Frame or GlassesPart.Lens;
@@ -327,9 +347,9 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
         return AuthorizationTerm.Work(BusinessCalendar.Today(request.CreatedAt), request.TreatmentDate, request.LateReason is not null, BusinessCalendar.Today(now), days, enrolledUntil);
     }
 
-    private AuthorizationSummary Summarize(Actor actor, TreatmentAuthorization a, Label label, bool isUsed) => new(a.Id, label.Partner, label.MemberNumber, a.TreatmentDate,
+    private AuthorizationSummary Summarize(Actor actor, TreatmentAuthorization a, Label label, bool isUsed, AnswerClock? time, bool isTreated) => new(a.Id, label.Partner, label.MemberNumber, a.TreatmentDate,
         a.ProviderId == actor.Organization!.Id && a.State is AuthorizationState.AwaitingSecondApproval ? AuthorizationState.UnderReview : a.State, a.LateReason is not null,
-        a.Code, a.ValidUntil, a.HeldUntil, a.IsApproved && !isUsed && a.HeldUntil < BusinessCalendar.Today(clock.GetUtcNow()), isUsed, a.AssignedTo == actor.UserId, a.CreatedAt);
+        a.Code, a.ValidUntil, a.HeldUntil, a.IsApproved && !isUsed && a.HeldUntil < BusinessCalendar.Today(clock.GetUtcNow()), isUsed, a.AssignedTo == actor.UserId, a.CreatedAt, time, isTreated);
 
     private static Task<List<AuthorizationLine>> LinesAsync(ZubeClaimDbContext database, Guid authorizationId, CancellationToken cancellationToken) =>
         database.AuthorizationLines.AsNoTracking().Where(l => l.AuthorizationId == authorizationId).OrderBy(l => l.Position).ToListAsync(cancellationToken);
