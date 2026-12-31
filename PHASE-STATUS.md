@@ -86,6 +86,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: EC-02 S3 complete. 729 tests passed, 0 failed, 0 skipped, in two clean builds; ten security scans passed; thirteen deliberate faults are caught, one of them only after a test was improved. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
 - 31 December 2026: **EC-02 S3 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: "checked" only means that a colleague says so, and free text and files can still hold private details. The owner also authorized pushing it.
+- 31 December 2026: CI passed completely for S3, commit `8225f7c`.
 
 Next: the owner looks at S4 and S5 again and authorizes planning, or something else. S4 to S6 and Phase 09 stay closed.
 

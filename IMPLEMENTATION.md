@@ -41,7 +41,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S3 | 729 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S3; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S2b on commit `1ccdbbe`. NOT RUN for S3 until it is pushed. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Checks on GitHub | Passed for S3 on commit `8225f7c`. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
