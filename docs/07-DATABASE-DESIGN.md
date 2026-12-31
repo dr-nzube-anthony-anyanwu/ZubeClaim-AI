@@ -36,6 +36,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Authorizations | authorizations, authorization_lines, authorization_decisions, authorization_decision_lines, authorization_confirmations, authorization_events, authorization_holds (written only by triggers), treatment_notes, authorization_files, authorization_withdrawals |
 | `app` | Visits | visits, visit_lines (only the clinic), claim_authorizations (which authorization belongs to which claim; an ended link stays as history) |
 | `app` | Families | guardian_links (which verified person may see which child; only the insurer's administrator reads and ends them; nothing is deleted) |
+| `app` | Cost estimates | quotations, quotation_lines (only the clinic writes; the patient reads the newest of each visit through `my_quotations`; written once) |
 | `app` | Outside insurers | outside_insurers, outside_records, outside_services, outside_files, outside_events (only the clinic; no link to claims, decisions, payments or authorizations; the database writes the events) |
 | `app` | Work | work_tasks (who is on a visit, request, claim or outside answer; one person for each) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
@@ -52,6 +53,7 @@ The table at the top is the original plan. These are the real tables:
 - `line_authorization` is the one place that says which authorization a service of a claim uses (ADR-037).
 - `my_members` is the person; `viewed_members` is the person or one linked child; `concerns_me` says whether staff must stay out. Never add children to `my_members` (ADR-038).
 - `clinic_may(n)` is the one place that asks for a duty: 1 front desk, 2 insurance desk, 4 billing, added up for "one of these". A new table with reasons or documents of a clinic needs a restrictive policy with `clinic_may(2)` (ADR-040).
+- `care_facts` gives everything the calculation needs for one person's plan. Only `quotation_facts` (after a fresh, recorded question) and `claim_facts` (an open claim with a fresh check) may ask it (ADR-041).
 - `answer_clock` is the one place that says how long an insurer has taken. It reads the history and never goes below zero. `answer_clocks` is the same for whoever may see the request (ADR-042).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

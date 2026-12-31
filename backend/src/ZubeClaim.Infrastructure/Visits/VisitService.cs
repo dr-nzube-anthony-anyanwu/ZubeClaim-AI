@@ -127,27 +127,9 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
     public Task<bool> SetContentAsync(Actor actor, Guid visitId, int version, VisitContent content, CancellationToken cancellationToken) =>
         ChangeAsync(actor, visitId, version, async (database, visit, now) =>
         {
-            if (content.Lines.Count > VisitLine.Most)
-            {
-                throw new DomainRuleException($"A visit can have at most {VisitLine.Most} services.");
-            }
-
-            var known = (await ServicesAsync(database, visitId, cancellationToken)).ToDictionary(s => s.Code);
-            if (content.Lines.FirstOrDefault(l => !known.ContainsKey(l.ServiceCode)) is not null)
-            {
-                throw new DomainRuleException("Choose services from the patient's plan. Anything else can be added on the claim.");
-            }
-
+            var added = await BuildLinesAsync(database, visitId, content.Lines, now, cancellationToken);
             visit.Describe(content.ReferredBy, content.ReferredOn);
             database.VisitLines.RemoveRange(await database.VisitLines.Where(l => l.VisitId == visitId).ToListAsync(cancellationToken));
-            var added = content.Lines.Select((l, i) => VisitLine.Create(visitId, i + 1, l.ServiceCode, known[l.ServiceCode].Description, l.Quantity, l.UnitPrice, l.Eye, now)).ToList();
-            if (added.FirstOrDefault(l => known[l.ServiceCode].AsksEye && !l.Eye.IsNamed()) is { } unnamed)
-            {
-                throw new DomainRuleException($"Say which eye: {unnamed.ServiceCode}. The plan asks for it.");
-            }
-
-            Eyes.RequireOneLineEach(added);
-            _ = Naira.Require(added.Sum(l => l.Amount), "total");
             database.VisitLines.AddRange(added);
             await database.SaveChangesAsync(cancellationToken);
         }, cancellationToken);
@@ -276,6 +258,31 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
 
     // ---------------------------------------------------------------- shared
 
+    /// <summary>The rules for services of a visit, and for the other choice of a quotation.</summary>
+    internal static async Task<List<VisitLine>> BuildLinesAsync(ZubeClaimDbContext database, Guid visitId, IReadOnlyList<NewVisitLine> lines, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (lines.Count > VisitLine.Most)
+        {
+            throw new DomainRuleException($"A visit can have at most {VisitLine.Most} services.");
+        }
+
+        var known = (await ServicesAsync(database, visitId, cancellationToken)).ToDictionary(s => s.Code);
+        if (lines.FirstOrDefault(l => !known.ContainsKey(l.ServiceCode)) is not null)
+        {
+            throw new DomainRuleException("Choose services from the patient's plan. Anything else can be added on the claim.");
+        }
+
+        var added = lines.Select((l, i) => VisitLine.Create(visitId, i + 1, l.ServiceCode, known[l.ServiceCode].Description, l.Quantity, l.UnitPrice, l.Eye, now)).ToList();
+        if (added.FirstOrDefault(l => known[l.ServiceCode].AsksEye && !l.Eye.IsNamed()) is { } unnamed)
+        {
+            throw new DomainRuleException($"Say which eye: {unnamed.ServiceCode}. The plan asks for it.");
+        }
+
+        Eyes.RequireOneLineEach(added);
+        _ = Naira.Require(added.Sum(l => l.Amount), "total");
+        return added;
+    }
+
     private static bool Asks(AuthorizationLine asked, VisitLine line) => asked.ServiceCode == line.ServiceCode && asked.Eye == line.Eye;
 
     private static IQueryable<Claim> ActiveClaim(ZubeClaimDbContext database, Guid visitId) =>
@@ -294,7 +301,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             SELECT insurer_id AS "InsurerId", member_id AS "MemberId", enrollment_id AS "EnrollmentId", service_date AS "ServiceDate" FROM app.claimable_check({checkId})
             """).SingleOrDefaultAsync(cancellationToken);
 
-    private static Task<List<VisitLine>> LinesAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
+    internal static Task<List<VisitLine>> LinesAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
         database.VisitLines.AsNoTracking().Where(l => l.VisitId == visitId).OrderBy(l => l.Position).ToListAsync(cancellationToken);
 
     private static Task<List<ServiceRow>> ServicesAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
@@ -308,7 +315,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             SELECT visit_id AS "VisitId", insurer AS "Insurer", member_number AS "MemberNumber", plan_name AS "PlanName" FROM app.visit_labels()
             """).ToDictionaryAsync(l => l.VisitId, cancellationToken);
 
-    private static Task<Visit?> LockedAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
+    internal static Task<Visit?> LockedAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
         database.Visits.FromSql($"SELECT * FROM app.visits WHERE id = {visitId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
 
     private Task<bool> ChangeAsync(Actor actor, Guid visitId, int version, Func<ZubeClaimDbContext, Visit, DateTimeOffset, Task> work, CancellationToken cancellationToken) =>

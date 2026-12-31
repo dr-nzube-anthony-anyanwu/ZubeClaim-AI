@@ -1,4 +1,5 @@
 using ZubeClaim.Application.Security;
+using ZubeClaim.Application.Visits;
 using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
@@ -17,6 +18,8 @@ public sealed record MyServiceView(string Description, bool IsCovered, decimal M
 public sealed record MyAuthorizationLineView(string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, EyeSide Eye);
 public sealed record MyAuthorizationView(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
     string? Note, bool IsUsed, bool IsOver, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineView> Lines);
+public sealed record MyQuotationView(Guid Id, string Clinic, string Insurer, DateOnly ServiceDate, DateTimeOffset MadeAt, DateTimeOffset ValidUntil, bool IsCurrent, int? ChosenOption,
+    IReadOnlyList<QuotedOptionView> Options);
 public sealed record MyClaimSummary(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
     int Version, decimal Total, bool ClinicAccepted);
 public sealed record MyClaimLineView(string Description, int Quantity, decimal Amount, EyeSide Eye);
@@ -46,6 +49,9 @@ public interface IMemberPortal
     Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
     /// <summary>What clinics asked the insurer to agree to before treatment, and the answers.</summary>
     Task<IReadOnlyList<MyAuthorizationView>> ListAuthorizationsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
+
+    /// <summary>The newest estimate of each visit in the last 90 days.</summary>
+    Task<IReadOnlyList<MyQuotationView>> ListQuotationsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
     Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
     Task<MyClaimView?> GetClaimAsync(Actor actor, Guid? childId, Guid claimId, CancellationToken cancellationToken);
     Task<bool> AppealAsync(Actor actor, Guid? childId, Guid claimId, int version, string reason, CancellationToken cancellationToken);

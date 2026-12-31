@@ -4,13 +4,15 @@ import Link from "next/link";
 import { Loading, Only } from "../../components/app-frame";
 import { Pill } from "../../components/pill";
 import { Table } from "../../components/table";
+import { QuotedChoice } from "../../components/quoted";
 import { State, useList } from "../../components/list";
-import type { MyAuthorization, MyClaimSummary, MyChild, MyCoverage, MyCoverCheck } from "../../lib/api-client";
+import type { MyAuthorization, MyClaimSummary, MyChild, MyCoverage, MyCoverCheck, MyQuotation } from "../../lib/api-client";
 import { authorizationText, authorizationTone, myUseText } from "../../lib/authorization-text";
 import { benefitRule, categoryText, isUsedUp, myLeft, shareText } from "../../lib/benefit-text";
 import { eyeNote, memberStateText } from "../../lib/claim-text";
 import { recordsOf, relationText } from "../../lib/family-text";
 import { naira } from "../../lib/coverage-text";
+import { estimateTitle, estimateWhy, quotationState } from "../../lib/quotation-text";
 import { claimTone } from "../../lib/status-tone";
 
 export function MyCover() {
@@ -56,6 +58,7 @@ function Records({ child }: { child?: MyChild }) {
   const coverage = useList<MyCoverage>(`${base}/coverage`);
   const claims = useList<MyClaimSummary>(`${base}/claims`);
   const requests = useList<MyAuthorization>(`${base}/authorizations`);
+  const quotations = useList<MyQuotation>(`${base}/quotations`);
   const checks = useList<MyCoverCheck>(`${base}/cover-checks`);
   return (
     <>
@@ -82,6 +85,18 @@ function Records({ child }: { child?: MyChild }) {
               {a.code && a.state !== "Cancelled" && a.state !== "Withdrawn" && <p>Code {a.code}</p>}
               <p>{myUseText(a)}</p>
             </section>))}
+        </div>
+      )}
+      {quotations.items && quotations.items.length > 0 && (
+        <div className="panel">
+          <h2>Cost estimates</h2>
+          <p><strong>{estimateTitle}.</strong> {estimateWhy}</p>
+          {quotations.items.map((q) => {
+            const says = quotationState(q);
+            return (
+              <details key={q.id} open={q.isCurrent}><summary>{q.clinic}, {q.serviceDate} <Pill tone={says.tone}>{says.text}</Pill></summary>
+                {q.options.map((o) => <QuotedChoice key={o.number} option={o} chosen={q.chosenOption === o.number} />)}</details>);
+          })}
         </div>
       )}
       <State {...coverage} empty={child ? "This child is not enrolled in a plan." : "You are not enrolled in a plan."} />

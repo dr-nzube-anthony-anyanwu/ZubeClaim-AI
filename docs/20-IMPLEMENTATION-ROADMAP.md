@@ -135,7 +135,8 @@ Plan accepted by the owner on 30 December 2026. Each part needs its own approval
 - **S3** Insurers outside ZubeClaim. **Dependency:** S2b accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
 - **S4a** Duties and one list of work. **Dependency:** S3 accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
 - **S4b** Waiting times, "treated without answer", files on requests, withdrawing unused approvals. **Dependency:** S4a accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
-- **S5** quotation, **S6** money for clinics. The owner decided on 30 December 2026 that all S parts come before Phase 09, and on 31 December 2026 on the order S4a, S4b, S5, S6.
+- **S5** Cost estimates and "Is this claim complete?". **Dependency:** S4b accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
+- **S6** money for clinics. The owner decided on 30 December 2026 that all S parts come before Phase 09, and on 31 December 2026 on the order S4a, S4b, S5, S6.
 - **Phase 09** stays an Android app with .NET MAUI.
 
 ## Phase 09 — Android mobile client

@@ -17,6 +17,7 @@ import { newestOnly } from "../../../lib/newest-only";
 import { claimTone } from "../../../lib/status-tone";
 import { ClaimAuthorization } from "./claim-authorization";
 import { Documents } from "./documents";
+import { Readiness } from "./readiness";
 import { DecisionForm } from "./decision-form";
 import { Hints } from "./hints";
 import { Summary } from "./summary";
@@ -102,6 +103,7 @@ export function ClaimDetail({ id }: { id: string }) {
         <ol className="timeline">{claim.history.map((e, i) => <li key={i}><strong>{stateText[e.state]}{eventBy(e)}</strong><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>{e.note && <p>&quot;{e.note}&quot;</p>}</li>)}</ol></div>
       </div>
       <div className="side">
+      {actions.includes("submit") && <Readiness key={`check-${claim.version}-${claim.documents.map((d) => d.scan).join()}`} claimId={claim.id} />}
       {actions.includes("submit") && (
         <div className="panel">
           <h2>{claim.state === "Draft" ? "Submit" : "Send your answer"}</h2>

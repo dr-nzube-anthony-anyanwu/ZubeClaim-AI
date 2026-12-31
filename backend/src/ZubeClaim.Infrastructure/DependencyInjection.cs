@@ -66,6 +66,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthorizationService, AuthorizationService>();
         services.AddScoped<IWaitingService, WaitingService>();
         services.AddScoped<IVisitService, VisitService>();
+        services.AddScoped<IQuotationService, QuotationService>();
+        services.AddScoped<IReadinessService, ReadinessService>();
         services.AddScoped<IWorkService, WorkService>();
         services.AddSingleton<HoldCleaner>();
         services.AddHostedService(provider => provider.GetRequiredService<HoldCleaner>());

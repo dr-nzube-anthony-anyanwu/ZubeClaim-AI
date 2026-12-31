@@ -21,6 +21,8 @@ public sealed record MyServiceResponse(string Description, bool IsCovered, decim
     ServiceCategory Category, string? Benefit, string? AmountLimit, int? Times, int? EveryMonths, string? Exclusions, bool NeedsAuthorization,
     BenefitCounting? Counting, int? MoneyMonths);
 public sealed record MyAuthorizationLineResponse(string Description, int Quantity, int? Units, string? Allowed, string? MemberPays, EyeSide Eye);
+public sealed record MyQuotationResponse(Guid Id, string Clinic, string Insurer, DateOnly ServiceDate, DateTimeOffset MadeAt, DateTimeOffset ValidUntil, bool IsCurrent, int? ChosenOption,
+    IReadOnlyList<QuotedOptionResponse> Options);
 public sealed record MyAuthorizationResponse(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, AuthorizationState State, string? Code, DateOnly? ValidUntil,
     string? Note, bool IsUsed, bool IsOver, DateTimeOffset RequestedAt, IReadOnlyList<MyAuthorizationLineResponse> Lines);
 public sealed record MyClaimSummaryResponse(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, ClaimState State,
@@ -88,6 +90,9 @@ public sealed class PortalEndpoints : IEndpointModule
             TypedResults.Ok((await portal.ListAuthorizationsAsync(actors.Current!, Child(http), cancel)).Select(a => new MyAuthorizationResponse(a.Id, a.Clinic, a.Insurer, a.TreatmentDate, a.State,
                 a.Code, a.ValidUntil, a.Note, a.IsUsed, a.IsOver, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
                     l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null, l.Eye))]))));
+        my.MapGet("/quotations", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListQuotationsAsync(actors.Current!, Child(http), cancel)).Select(q => new MyQuotationResponse(q.Id, q.Clinic, q.Insurer, q.ServiceDate, q.MadeAt, q.ValidUntil, q.IsCurrent,
+                q.ChosenOption, [.. q.Options.Select(QuotedOptionResponse.From)]))));
         my.MapGet("/claims", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
             TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, Child(http), cancel)).Select(Describe)));
         my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>

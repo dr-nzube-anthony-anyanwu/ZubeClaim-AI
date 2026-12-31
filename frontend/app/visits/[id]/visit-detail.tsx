@@ -54,6 +54,7 @@ function Detail({ id, isInsuranceDesk }: { id: string; isInsuranceDesk: boolean 
         </div>
         <div className="side">
           {visit.isUsable && <Cover visit={visit} path={path} onChange={load} />}
+          {(visit.isUsable && visit.lines.length > 0 || visit.state === "Sent") && <div className="panel"><h2>What will the patient pay?</h2><p>{visit.state === "Sent" ? "Estimates made in this visit." : "An estimate, with a cheaper choice beside it if you like."}</p><p><Link href={`/visits/${visit.id}/quotation`} className={visit.isUsable ? "button" : undefined}>Cost estimate</Link></p></div>}
           {(visit.requests.length > 0 || (visit.isUsable && toAsk.length > 0)) && <Requests visit={visit} canOpen={isInsuranceDesk} toAsk={visit.isUsable ? toAsk : []} path={path} onChange={load} />}
           {isInsuranceDesk ? <ClaimPanel visit={visit} path={path} /> : visit.claim && <div className="panel"><h2>Claim</h2><p><Pill tone={claimTone[visit.claim.state]}>{stateText[visit.claim.state]}</Pill></p></div>}
           {visit.isUsable && !visit.claim && (

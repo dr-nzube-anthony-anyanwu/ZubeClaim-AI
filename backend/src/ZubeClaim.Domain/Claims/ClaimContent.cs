@@ -66,6 +66,10 @@ public static class Eyes
     /// <summary>Only right and left certainly do not overlap.</summary>
     public static bool Overlaps(this EyeSide one, EyeSide other) => (one, other) is not ((EyeSide.Right, EyeSide.Left) or (EyeSide.Left, EyeSide.Right));
 
+    /// <summary>Whether an agreement for one eye covers a service on another. The database has the same rule (eye_fits).</summary>
+    public static bool Fits(this EyeSide agreed, EyeSide other) =>
+        agreed == other || agreed is EyeSide.NotStated || (agreed is EyeSide.NotApplicable && !other.IsNamed()) || (agreed is EyeSide.Both && other is (EyeSide.Right or EyeSide.Left));
+
     /// <summary>The same service for the same eye belongs on one line, with more pieces.</summary>
     public static void RequireOneLineEach(IEnumerable<IPricedLine> lines)
     {

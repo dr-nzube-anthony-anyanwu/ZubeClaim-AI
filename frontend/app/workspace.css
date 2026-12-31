@@ -49,5 +49,5 @@ details { margin:14px 0; } .workspace summary { cursor:pointer; color:var(--teal
   .panel-page { padding:24px 20px 56px; } .split { grid-template-columns:minmax(0,1fr); } .side { position:static; } .page-title { font-size:26px; }
 }
 @media (max-width:560px) { .panel { padding:20px 18px; } .message { padding:28px 20px; } .topbar-note { display:none; } .tiles { grid-template-columns:minmax(0,1fr); } .workspace .tab-list { width:auto; } }
-@media print { .sidebar, .topbar, .side { display:none; } .workspace { display:block; } }
+@media print { .sidebar, .topbar, .side, .no-print, .crumbs { display:none; } .workspace { display:block; } }
 .ask-first { background:var(--info-tint); border-radius:12px; padding:14px 16px; margin:12px 0; } .ask-first p { margin:0 0 10px; }

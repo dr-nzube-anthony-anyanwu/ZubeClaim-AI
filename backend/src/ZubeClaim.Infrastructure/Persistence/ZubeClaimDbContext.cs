@@ -50,6 +50,8 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<WorkTask> WorkTasks => Set<WorkTask>();
     public DbSet<VisitLine> VisitLines => Set<VisitLine>();
+    public DbSet<Quotation> Quotations => Set<Quotation>();
+    public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
     public DbSet<OutsideInsurer> OutsideInsurers => Set<OutsideInsurer>();
     public DbSet<OutsideRecord> OutsideRecords => Set<OutsideRecord>();
     public DbSet<OutsideService> OutsideServices => Set<OutsideService>();
@@ -374,6 +376,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         });
         ConfigureOutside(builder);
         ConfigureWaiting(builder);
+        ConfigureQuotations(builder);
         builder.Entity<WorkTask>(task =>
         {
             task.ToTable("work_tasks", AppSchema);
@@ -721,6 +724,32 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
 
     [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]
     private static partial Regex WordStart();
+
+    private static void ConfigureQuotations(ModelBuilder builder)
+    {
+        builder.Entity<Quotation>(quotation =>
+        {
+            quotation.ToTable("quotations", AppSchema);
+            quotation.Property(q => q.Id).ValueGeneratedNever();
+            // Making one raises the version of the visit, so there is one for each version.
+            quotation.HasIndex(q => new { q.VisitId, q.VisitVersion }).IsUnique();
+            quotation.HasOne<Visit>().WithMany().HasForeignKey(q => q.VisitId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<QuotationLine>(line =>
+        {
+            line.ToTable("quotation_lines", AppSchema);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.ServiceCode).HasMaxLength(30);
+            line.Property(l => l.Description).HasMaxLength(200);
+            foreach (var amount in new[] { nameof(QuotationLine.UnitPrice), nameof(QuotationLine.Amount), nameof(QuotationLine.Allowed), nameof(QuotationLine.InsurerPays), nameof(QuotationLine.InsurerPaysIfAgreed) })
+            {
+                line.Property(amount).HasPrecision(19, 2);
+            }
+
+            line.HasIndex(l => new { l.QuotationId, l.Option, l.Position }).IsUnique();
+            line.HasOne<Quotation>().WithMany().HasForeignKey(l => l.QuotationId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
 
     private static void ConfigureWaiting(ModelBuilder builder)
     {

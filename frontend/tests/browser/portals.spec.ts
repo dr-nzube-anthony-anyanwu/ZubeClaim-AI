@@ -1136,6 +1136,101 @@ test("an insurer that is late is late for everybody to see, and takes an approva
   expect(patient.problems).toEqual([]);
 });
 
+test("the patient sees two prices before care, chooses the cheaper one, and the claim is checked for gaps", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const person = `${number}-PRICE`;
+  const plan = await admin.send("/plans", { name: "ZC-Fictional Clear Prices" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "400000.00" });
+  const benefit = await admin.send(`/plan-versions/${version.id}/benefits`, { code: "GLASSES", name: "Glasses", amountLimit: "25000.00", times: 1, everyMonths: 24, counting: "Pairs" });
+  for (const [code, description, price, part, asksEye, needsAuthorization, benefitId] of [["FRAME", "Frame", "30000.00", "Frame", false, false, benefit.id], ["LENS", "Single vision lens", "4000.00", "Lens", true, false, benefit.id],
+    ["OCT", "OCT scan", "35000.00", "None", false, true, null]]) {
+    await admin.send(`/plan-versions/${version.id}/services`, { code, description, isCovered: true, price, memberPercent: 0, waitingDays: 0, category: benefitId ? "Lenses" : "Investigation", part, asksEye, needsAuthorization, benefitId });
+  }
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  const { id: memberId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Buyer", dateOfBirth: "1985-05-17" });
+  await admin.send("/enrollments", { memberId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  const patientEmail = newEmail("buyer");
+  await admin.send(`/insured-members/${memberId}/account`, { email: patientEmail });
+  const patient = await Person.join(browser, patientEmail, "Fictional Buyer");
+
+  const { page } = clerk;
+  await page.goto("/coverage");
+  await page.getByLabel("Member number").fill(person);
+  await page.getByLabel("Date of birth").fill("1985-05-17");
+  await page.getByLabel("Date of service").fill(day(0));
+  await page.getByLabel("Service code").fill("FRAME");
+  await clerk.press("Check");
+  await clerk.press("Start a visit");
+  await expect(page).toHaveURL(/\/visits\/[0-9a-f-]{36}$/);
+  const visit = new URL(page.url()).pathname;
+  const service = (n: number) => page.getByRole("group", { name: `Service ${n}` });
+  await service(1).getByRole("combobox", { name: /^Service/ }).selectOption({ label: "Frame" });
+  await service(1).getByLabel("Your price for one, in naira").fill("30000.00");
+  await clerk.press("Add another service");
+  await service(2).getByRole("combobox", { name: /^Service/ }).selectOption({ label: "Single vision lens" });
+  await service(2).getByLabel("Quantity").fill("2");
+  await service(2).getByLabel("Your price for one, in naira").fill("4000.00");
+  await service(2).getByRole("combobox", { name: /eye/i }).selectOption({ index: 3 });
+  await clerk.press("Save");
+  await page.getByRole("link", { name: "Cost estimate" }).click();
+  await clerk.sees("No estimate yet.");
+  await page.getByLabel(/Show another choice beside it/).check();
+  await service(1).getByLabel("Your price for one, in naira").fill("20000.00");
+  await clerk.press("Make the estimate");
+  await clerk.sees("Estimate, not a guarantee");
+  // The cheaper one for the patient stands first, and both look the same.
+  const cards = page.locator("section.card");
+  await expect(cards.nth(0)).toContainText(/The other choice\s*Patient pays\s*NGN 3,000\.00\s*Insurer pays, about\s*NGN 25,000\.00\s*Total\s*NGN 28,000\.00/);
+  await expect(cards.nth(1)).toContainText(/As entered in the visit\s*Patient pays\s*NGN 13,000\.00/);
+  expect(await inspect(page, `${visit}/quotation`, "clinic estimate with two choices")).toEqual([]);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: "The patient chooses this" }).first()).toBeHidden();
+  await expect(cards.nth(0)).toBeVisible();
+  await page.emulateMedia({ media: null });
+
+  await patient.page.goto("/my");
+  await patient.sees("Cost estimates");
+  await patient.sees("The insurer decides after the claim");
+  await expect(patient.page.getByText(/Fictional Clerk/)).toHaveCount(0);
+  expect(await inspect(patient.page, "/my", "member with an estimate")).toEqual([]);
+  await clerk.pressAndAgree("The patient chooses this", "They replace the services of the visit.", "Yes, write it down");
+  await clerk.sees("Choice written down");
+  await patient.page.reload();
+  await patient.page.getByText("Choice written down").click();
+  await patient.sees("The patient's choice");
+
+  // A service that still needs the insurer's yes: the patient sees the careful amount first.
+  await page.goto(visit);
+  await expect(service(1).getByLabel("Your price for one, in naira")).toHaveValue("20000.00");
+  await clerk.press("Add another service");
+  await service(3).getByRole("combobox", { name: /^Service/ }).selectOption({ label: "OCT scan" });
+  await service(3).getByLabel("Your price for one, in naira").fill("35000.00");
+  await clerk.press("Save");
+  await clerk.sees("Ask the insurer before treatment.");
+  await page.getByRole("link", { name: "Cost estimate" }).click();
+  await clerk.sees("The visit was changed after this choice.");
+  await clerk.press("Make the estimate");
+  await clerk.sees("If the insurer agrees before treatment, the patient pays NGN 3,000.00.");
+  await expect(cards.nth(0)).toContainText(/Patient pays\s*NGN 38,000\.00/);
+  expect(await inspect(page, `${visit}/quotation`, "clinic estimate before the insurer agrees")).toEqual([]);
+
+  // The claim names its gaps and can still be sent.
+  await page.goto(visit);
+  await clerk.press("Prepare the claim");
+  await expect(page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  await clerk.sees("Please look at this first");
+  await clerk.sees("OCT: the plan wants an authorization, and none that fits is linked.");
+  await clerk.sees("LENS: more than what is left of a benefit or of the year.");
+  await clerk.sees("You can still send the claim.");
+  expect(await inspect(page, new URL(page.url()).pathname, "claim with gaps")).toEqual([]);
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+  await expect(page.getByText("Is this claim complete?")).toHaveCount(0);
+  await firstReviewer.page.goto(new URL(page.url()).pathname);
+  await expect(firstReviewer.page.getByText(/estimate/i)).toHaveCount(0); // the insurer never sees one
+  expect(patient.problems).toEqual([]);
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -1342,9 +1437,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("7 of 7 claims")).toBeVisible();
+  await expect(page.getByText("8 of 8 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("2 of 7 claims")).toBeVisible();
+  await expect(page.getByText("2 of 8 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

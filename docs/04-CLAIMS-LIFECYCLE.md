@@ -28,6 +28,9 @@ The clock runs in Requested, UnderReview and AwaitingSecondApproval, and rests i
 ## The visit (EC-02 S2a, ADR-037)
 Open -> Sent when its claim is submitted, or -> Closed without a claim. One open visit for a patient, clinic and day. A visit can be used until 14 days after care. The claim takes services and approved authorizations from it while it is a draft; afterwards nothing in the visit can reach the claim. A claim can use several authorizations; each authorization belongs to one claim that is not cancelled.
 
+## Cost estimate (EC-02 S5, ADR-041)
+Made from an open visit: good for now -> chosen, or ended by a change of the visit or after 24 hours. A chosen one is never changed. Example, fictional: NGN 25,000 is left for glasses. A frame for 30,000 and two lenses for 8,000: the patient pays 13,000. With a frame for 20,000 it is 3,000. If a service still needs the insurer's yes, its whole price counts for the patient, and a second amount shows the better case.
+
 ## A parent or guardian (EC-02 S2b, ADR-038)
 A verified parent or guardian can appeal for a child under 18, at the same steps as an insured person. The history says "by a parent or guardian". Staff of the insurer never take, decide, confirm or pay a claim or an authorization of their own child, also after the link has ended.
 

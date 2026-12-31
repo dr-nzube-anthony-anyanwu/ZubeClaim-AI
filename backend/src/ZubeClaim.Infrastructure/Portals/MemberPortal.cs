@@ -1,12 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Security;
+using ZubeClaim.Application.Visits;
 using ZubeClaim.Domain;
 using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
+using ZubeClaim.Infrastructure.Visits;
 
 namespace ZubeClaim.Infrastructure.Portals;
 
@@ -21,6 +23,8 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
     private sealed record AuthorizationRow(Guid Id, string Clinic, string Insurer, DateOnly TreatmentDate, string State, string? Code, DateOnly? ValidUntil, string? Note, bool IsUsed, bool IsOver,
         DateTimeOffset RequestedAt);
     private sealed record AuthorizationLineRow(Guid AuthorizationId, string Description, int Quantity, int? Units, decimal? Allowed, decimal? MemberPays, string Eye);
+    private sealed record QuotationRow(Guid Id, string Clinic, string Insurer, DateOnly ServiceDate, DateTimeOffset MadeAt, DateTimeOffset ValidUntil, bool IsCurrent, int? ChosenOption);
+    private sealed record QuotationLineRow(Guid QuotationId, int Option, string Description, int Quantity, decimal Amount, string Eye, string Finding, decimal Allowed, decimal InsurerPays, decimal InsurerPaysIfAgreed);
     private sealed record ClaimLineRow(string Description, int Quantity, decimal Amount, string Eye);
     private sealed record BenefitRow(Guid EnrollmentId, string Name, decimal? AmountLimit, decimal? AmountLeft, int? Times, int? EveryMonths, int? UnitsLeft,
         DateOnly? FreeAgainOn, string? Exclusions, string Counting, int? MoneyMonths, bool IsLarger, int? FramesLeft, int? LensesLeft, string? Larger);
@@ -88,6 +92,22 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
             return [.. rows.OrderByDescending(r => r.RequestedAt).Select(r => new MyAuthorizationView(r.Id, r.Clinic, r.Insurer, r.TreatmentDate, Enum.Parse<AuthorizationState>(r.State),
                 r.Code, r.ValidUntil, r.Note, r.IsUsed, r.IsOver, r.RequestedAt,
                 [.. lines[r.Id].Select(l => new MyAuthorizationLineView(l.Description, l.Quantity, l.Units, l.Allowed, l.MemberPays, Enum.Parse<EyeSide>(l.Eye)))]))];
+        }, cancellationToken);
+
+    public Task<IReadOnlyList<MyQuotationView>> ListQuotationsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyQuotationView>>(actor, childId, async database =>
+        {
+            var rows = await database.Database.SqlQuery<QuotationRow>($"""
+                SELECT id AS "Id", clinic AS "Clinic", insurer AS "Insurer", service_date AS "ServiceDate", made_at AS "MadeAt", valid_until AS "ValidUntil", is_current AS "IsCurrent",
+                  chosen_option AS "ChosenOption" FROM app.my_quotations()
+                """).ToListAsync(cancellationToken);
+            var lines = (await database.Database.SqlQuery<QuotationLineRow>($"""
+                SELECT quotation_id AS "QuotationId", option AS "Option", description AS "Description", quantity AS "Quantity", amount AS "Amount", eye AS "Eye", finding AS "Finding",
+                  allowed AS "Allowed", insurer_pays AS "InsurerPays", insurer_pays_if_agreed AS "InsurerPaysIfAgreed" FROM app.my_quotation_lines()
+                """).ToListAsync(cancellationToken)).ToLookup(l => l.QuotationId);
+            return [.. rows.OrderByDescending(r => r.MadeAt).Select(r => new MyQuotationView(r.Id, r.Clinic, r.Insurer, r.ServiceDate, r.MadeAt, r.ValidUntil, r.IsCurrent, r.ChosenOption,
+                QuotationService.Options(lines[r.Id], l => l.Option, l => new QuotedLineView(l.Description, l.Quantity, l.Amount, Enum.Parse<EyeSide>(l.Eye), Enum.Parse<CoverageReason>(l.Finding), l.Allowed, l.InsurerPays),
+                    l => l.InsurerPaysIfAgreed)))];
         }, cancellationToken);
 
     public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>

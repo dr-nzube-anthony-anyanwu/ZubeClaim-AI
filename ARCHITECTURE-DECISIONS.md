@@ -439,8 +439,29 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 
 **Consequences:** the front desk still sees service names, because it types them, and a name can hint at an illness. Questions about totals need the insurance desk duty, because they are counted from claims. Several branches in one list come later.
 
+## ADR-041: Cost estimates, and "Is this claim complete?" (EC-02 S5)
+**Status:** approved with the S5 plan, 31 December 2026 (decisions L1 to L8). Built; acceptance is open.
+
+**Context:** a patient learned the price only at the end. The clinic saw what is left of a benefit, but had to calculate the patient's share of a whole pair of glasses by hand. Gaps in a claim came to light after it was sent.
+
+**Decision:**
+- **An estimate is a statement, never an entitlement.** It sets nothing aside. No function about claims, approvals or payments reads it; a test looks for that.
+- **The calculation of claims, asked earlier** (`LineAllowance.WorkAll`), then the yearly limit. The facts come from one new database function, `care_facts`.
+- **Careful first:** a service that still needs the insurer's yes counts as paid by the patient. The better case stands beside it.
+- **A visit's own approvals do not count against it.** `active_holds` leaves them out when a visit asks, as it already did for a claim that uses them.
+- **Written once.** 24 hours or any change of the visit end it. The number of services is fixed with it, so nothing can be added later.
+- **At most one other choice,** built and shown in the same way. The cheaper one for the patient stands first.
+- **The clinic writes down the choice.** No signature. The other choice then becomes the services of the visit.
+- **Two-step sign-in,** also at the front desk, because the amounts show what is left (ADR-034). Each estimate is a recorded question about cover, counts towards the hourly limit, and the patient sees it.
+- **The patient or a verified parent sees it, the insurer does not.**
+- **The check of a claim is advice** by fixed rules. Only what stopped a claim before stops it now: no services, an unscanned file, a missing eye. If the coverage check is older than 24 hours, it says nothing about prices and limits; otherwise an old draft would be a window into the patient's cover.
+
+**Alternatives:** store the amount as binding (wrong as soon as another clinic treats the patient); a separate calculation (two truths); a language model that reads the claim (cost, and it could sound like a decision); a PDF library (the browser prints).
+
+**Consequences:** the estimate can be too friendly, because a decision that waits for a second reviewer stays secret. What the clinic really charges for the part above the plan's limit is its own matter.
+
 ## ADR-042: Waiting for an insurer, files on a request, and taking an approval back (EC-02 S4b)
-**Status:** approved with the S4b plan, 31 December 2026 (decisions K1 to K8). Built and accepted by the owner on 31 December 2026. ADR-041 is kept for S5 and S6.
+**Status:** approved with the S4b plan, 31 December 2026 (decisions K1 to K8). Built and accepted by the owner on 31 December 2026. ADR-041 describes S5.
 
 **Context:** a clinic that had asked saw only "waiting". Nobody knew how long, there was no place to write down that the patient could not wait, medical proof went by other ways, and an approval given by mistake could not be corrected.
 

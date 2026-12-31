@@ -107,6 +107,15 @@ export interface Visit {
   id: string; insurer: string; memberNumber: string; planName: string; serviceDate: string; lastDay: string; state: VisitState; isUsable: boolean; version: number; checkedUntil: string;
   referredBy: string | null; referredOn: string | null; total: string; lines: VisitLine[]; requests: VisitRequest[]; claim: { id: string; state: ClaimState } | null;
 }
+/** number 1 is the visit as entered, 2 the other choice. The API puts the cheaper one for the patient first. */
+export interface QuotedOption {
+  number: number; total: string; patientPays: string; insurerPays: string; patientPaysIfAgreed: string | null;
+  lines: { description: string; quantity: number; amount: string; eye: EyeSide; finding: Eligibility["reason"]; allowed: string; insurerPays: string; patientPays: string }[];
+}
+export interface Quotation { id: string; createdAt: string; validUntil: string; isCurrent: boolean; chosenOption: number | null; chosenAt: string | null; isOutdated: boolean; options: QuotedOption[] }
+export interface MyQuotation { id: string; clinic: string; insurer: string; serviceDate: string; madeAt: string; validUntil: string; isCurrent: boolean; chosenOption: number | null; options: QuotedOption[] }
+export type ReadinessKind = "NoServices" | "FileNotScanned" | "EyeMissing" | "ApprovalMissing" | "ApprovalChoice" | "ApprovalEndsSoon" | "NotPaid" | "PriceAbovePlan" | "MoreThanLeft" | "DiffersFromVisit" | "CheckTooOld";
+export interface ReadinessItem { kind: ReadinessKind; stops: boolean; codes: string[]; until: string | null }
 export interface VisitService { code: string; description: string; category: ServiceCategory; isCovered: boolean; needsAuthorization: boolean; asksEye: boolean }
 export type SettlementState = "Prepared" | "Sending" | "Paid" | "Failed" | "Cancelled";
 export interface Payable { claimId: string; clinic: string; memberNumber: string; state: ClaimState; amount: string }

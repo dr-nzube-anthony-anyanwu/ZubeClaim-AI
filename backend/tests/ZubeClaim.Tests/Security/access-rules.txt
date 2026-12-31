@@ -19,6 +19,7 @@ GET /api/v1/claims/{id:guid}/authorizations InsuranceDesk
 GET /api/v1/claims/{id:guid}/documents/{documentId:guid}/content InsurerOrInsuranceDesk
 GET /api/v1/claims/{id:guid}/hints HintReaders
 GET /api/v1/claims/{id:guid}/money ClaimMoney
+GET /api/v1/claims/{id:guid}/readiness InsuranceDesk
 GET /api/v1/claims/{id:guid}/summary HintReaders
 GET /api/v1/contracts InsurerOrProviderStaff
 GET /api/v1/dashboard InsurerOrProviderStaff
@@ -40,10 +41,12 @@ GET /api/v1/my/children/{childId:guid}/claims OwnRecords
 GET /api/v1/my/children/{childId:guid}/claims/{id:guid} OwnRecords
 GET /api/v1/my/children/{childId:guid}/cover-checks OwnRecords
 GET /api/v1/my/children/{childId:guid}/coverage OwnRecords
+GET /api/v1/my/children/{childId:guid}/quotations OwnRecords
 GET /api/v1/my/claims OwnRecords
 GET /api/v1/my/claims/{id:guid} OwnRecords
 GET /api/v1/my/cover-checks OwnRecords
 GET /api/v1/my/coverage OwnRecords
+GET /api/v1/my/quotations OwnRecords
 GET /api/v1/notices InsurerOrClaimMoney
 GET /api/v1/organizations Staff
 GET /api/v1/organizations/{id:guid} Staff
@@ -61,6 +64,7 @@ GET /api/v1/settlements FinanceReaders
 GET /api/v1/settlements/payable SettlementOfficer
 GET /api/v1/visits FrontDesk
 GET /api/v1/visits/{id:guid} FrontDesk
+GET /api/v1/visits/{id:guid}/quotations BenefitOverview
 GET /api/v1/visits/{id:guid}/services FrontDesk
 GET /api/v1/work ClinicDuty
 GET /api/v1/work/colleagues/{kind} ClinicDuty
@@ -161,6 +165,8 @@ POST /api/v1/visits/{id:guid}/check FrontDesk
 POST /api/v1/visits/{id:guid}/claim InsuranceDesk
 POST /api/v1/visits/{id:guid}/close FrontDesk
 POST /api/v1/visits/{id:guid}/content FrontDesk
+POST /api/v1/visits/{id:guid}/quotations BenefitOverview
+POST /api/v1/visits/{id:guid}/quotations/{quotationId:guid}/choose BenefitOverview
 POST /api/v1/work/{kind}/{id:guid}/give-back ClinicDuty
 POST /api/v1/work/{kind}/{id:guid}/pass ClinicDuty
 POST /api/v1/work/{kind}/{id:guid}/take ClinicDuty

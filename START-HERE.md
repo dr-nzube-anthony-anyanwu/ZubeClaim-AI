@@ -411,6 +411,30 @@ Choose the eye under **Which eye?** The plan asks for it only for lenses and sca
 
 ✅ **You should see** "Not published" and a list of limits that would start again. Leave it as a draft.
 
+### What will the patient pay?
+Before care, the clinic can show what the insurer would probably pay and what is left for the patient. It is an **estimate, not a promise**. Our example is `SYN-PRICE-0001`, born 5 November 1982. Everything is made up.
+
+1. As the clinic, open **Check coverage**, check this person with the service code `FRAME` and today's date, and select **Start a visit**.
+2. Add two services and save: **Spectacle frame**, 1 at `32000`; **Bifocal lens**, 2 at `16000`, both eyes.
+3. Select **Cost estimate**. Tick **Show another choice beside it**, change the price of the frame to `24000`, and select **Make the estimate**.
+
+   ✅ **You should see** the other choice first: the patient pays NGN 4,000.00. Below it: NGN 12,000.00. The insurer pays NGN 52,000.00 both times.
+4. Select **The patient chooses this** at the first one, then **Yes, write it down**.
+
+   ✅ **You should see** "Choice written down". Open the visit: the frame now costs 24,000.
+5. Select **Prepare the claim**.
+
+   ✅ **You should see** "Is this claim complete?" It says that your price for the frame is above the plan's limit. You can still send the claim.
+
+| Try this too | What happens |
+|---|---|
+| Change a price in the visit, then open the estimate again | It has ended, or says that the visit was changed. Make a new one |
+| Add **Special lens** at `25000` instead of the bifocal lenses | The patient pays all of it, and a second amount shows the better case if the insurer agrees |
+| Select **Print** | Only the estimate is printed, without menus and buttons |
+| Look at **My cover** as a patient with an account | The estimate is there, with "Estimate, not a guarantee" |
+| Look for it as a reviewer | It is nowhere. The insurer does not see estimates |
+| Open it as a receptionist without a phone code | The page asks for two-step sign-in first, because it shows what is left |
+
 ### Ask before treatment
 The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-EYE-0001`, born 15 March 1979.
 

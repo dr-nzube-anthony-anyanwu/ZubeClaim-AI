@@ -62,6 +62,8 @@ const special: Record<string, string> = {
   "authorization.withdrawal_declined": "Approval kept, the second reviewer did not agree",
   "authorization.withdrawn": "Approval taken back",
   "settings.answer_time_changed": "Time to answer requests changed",
+  "visit.quotation_made": "Cost estimate made for a patient",
+  "visit.quotation_chosen": "Patient's choice of an estimate written down",
   "authorization.returned": "Authorization sent back by the second reviewer",
   "settings.second_approval_changed": "Second-approval amount changed",
   "staff.sign_in_reset_started": "Sign-in reset started",
