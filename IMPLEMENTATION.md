@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 31 December 2026, after EC-02 S4b. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 1 January 2027, after EC-02 S5. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,8 +18,8 @@ Last updated: 31 December 2026, after EC-02 S4b. It holds no passwords, keys or 
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S4b. |
-| Start the next part | I authorize building EC-02 S5. First show me the details. |
+| Finish a part | I accept EC-02 S5. |
+| Start the next part | I authorize building EC-02 S6. First show me the details. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -38,12 +38,13 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S3, insurers outside ZubeClaim | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s3/verification-report.md) |
 | EC-02 S4a, duties and one list of work | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4a/verification-report.md) |
 | EC-02 S4b, waiting times | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4b/verification-report.md) |
-| EC-02, the rest | S5 and S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| EC-02 S5, cost estimates | **Ready for the owner's review.** See [the report](evidence/ec-02-s5/verification-report.md) |
+| EC-02, the rest | S6 follows, with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S4b | 757 passed, 0 failed, 0 skipped, in two clean builds; one browser run was repeated because the computer had gone to sleep |
-| Security scans | All 10 passed after EC-02 S4b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Tests after EC-02 S5 | 775 passed, 0 failed, 0 skipped, with three complete clean builds and two small corrections on the way, see the report |
+| Security scans | All 10 passed after EC-02 S5; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | NOT RUN for S5 until it is pushed. Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -266,6 +267,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-02 S3 Insurers outside ZubeClaim | Answers written down by the clinic, checked by a colleague, one list for all work | 729 |
 | EC-02 S4a Duties and one list of work | Front desk, insurance desk, billing; take and hand over work | 742 |
 | EC-02 S4b Waiting times | Answer clock, treatment before an answer, files on a request, approvals taken back | 757 |
+| EC-02 S5 Cost estimates | What the patient would pay, one other choice, "Is this claim complete?" | 775 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -368,6 +370,14 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **A test cannot wait an hour.** `pass-time` in the database tool moves the history of one request into the past. It works only with the test database.
 - **Demo:** SYN-WAIT-0001 has a request that is already late.
 
+### EC-02 S5: cost estimates
+- **Decisions (ADR-041):** an estimate gives no right; the calculation of claims is used, never a copy; a service without the insurer's yes counts for the patient; at most one other choice, the cheaper one first; the insurer sees no estimates.
+- **Nothing that decides or pays may read `quotations`.** A test looks through all database functions. S6 may show an estimate, but not calculate with it.
+- **`p_except` can now be a visit.** `active_holds` then leaves out the visit's own approvals.
+- **Amounts only with a fresh, recorded question.** `care_facts` has two doors, `quotation_facts` and `claim_facts`. A third one needs the same condition.
+- **The check of a claim advises.** `ReadinessRules.Stops` names what the sending step refuses anyway. A new entry there needs the same refusal in `SubmitAsync`.
+- **Demo:** SYN-PRICE-0001 in the plan Clear Sight.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -452,6 +462,10 @@ Read the part that matches your task before changing anything there.
 | The form for inviting staff started with the most powerful role | A list without a choice shows its first entry | It starts empty. **Never let a form choose a person, a role or a right by itself.** The same mistake was in the family form (S2b) |
 | Tests failed now and then with "service unavailable" | I first blamed the busy computer. The database log showed the real reason: the list of access requests cleaned up all 22,000 names again for each request and took over 10 seconds | The work is done once for the whole list: 0.6 instead of 30.6 seconds. **"The computer was busy" is a guess until the log says so** |
 | After that, a different test still failed in each clean build | The Windows clock was 14 seconds slow and its time service was stopped. Ubuntu corrected the time from the internet, Windows set it back, four times a minute. The database driver very probably measures its 3-second limit with this clock | The owner synchronized the Windows clock. Two clean builds then passed without a single jump. **If random tests fail, first watch the clock for a minute.** This also explains the clock jumps noted since S1 |
+| A test was called "the same as in the database" but never asked the database | I had compared our rule only with my own expectation | It now compares all combinations with the database. **A test name is a promise too** |
+| The first clean build of S5 failed in an older browser test | I ran only my new journey first, but it sends one more claim | **After adding a journey, run all of them before the long proof** |
+| The code scan failed only after two long builds | The scans ran last | **Run the scans before the long proof** |
+| Between midnight and 01:00 pretend bills had the date of the day before | Containers count in UTC | The tool uses the day in Lagos. **"Today" always needs a place** |
 | One of sixteen deliberate faults was not caught: the insurer's time could run backwards | The test allowed 44 to 61 minutes. Right was 50, and the wrong answer was 60 | The range is 44 to 56. **A generous range in a test must still exclude the wrong answer** |
 | A browser test failed in the second clean build of S4b, after 13,000 seconds | The computer had gone to sleep for three hours. Sign-in ends after 30 idle minutes, so the next click was refused | The suite was repeated completely. **Look at the clock record before looking at the code,** and keep the computer awake during a proof |
 | Another fault seemed to be caught, but the unbroken version failed as well | I had just extended the test, and its own count was wrong | Repeated after the correction. **First run the good version, then the broken one** |
@@ -507,10 +521,10 @@ Read the part that matches your task before changing anything there.
 - Solved by S3: L14 (every insurer had to use ZubeClaim). A clinic can write down answers of others; nothing is sent to them.
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 111 threats, 4 of them planned with EC-02 S5 and S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 115 threats, 2 of them planned with EC-02 S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 **The owner's notes for later parts (nothing built):**
-- The order is S5, then S6 (owner, 31 December 2026). All S parts come before Phase 09.
+- S6 is the last S part (owner, 31 December 2026). All S parts come before Phase 09.
 
 ## 12. Before Phase 09
 All parts of EC-02 come first (owner, 30 December 2026), so that the app can show the visit from the start. Phase 09 stays .NET MAUI.
