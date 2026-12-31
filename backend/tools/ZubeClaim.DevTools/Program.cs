@@ -117,6 +117,7 @@ async Task SeedAsync(string outbox)
     await SeedAuthorizationAsync(now);
     await SeedVisitorAsync(now);
     await SeedFamilyAsync(now);
+    await DemoOutside.SeedAsync(database, now);
     await DemoGlasses.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.

@@ -14,7 +14,7 @@ const links = (me: Me) => pagesFor(me).map((p) => p.href);
 
 test("each role gets its own menu", () => {
   assert.deepEqual(links(person("PlatformOperator")), ["/platform", "/audit", "/account"]);
-  assert.deepEqual(links(person("ProviderClerk")), ["/home", "/coverage", "/visits", "/authorizations", "/claims", "/account"]);
+  assert.deepEqual(links(person("ProviderClerk")), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/account"]);
   assert.deepEqual(links(person("SettlementOfficer")), ["/home", "/payments", "/claims", "/account"]);
   for (const role of ["ProviderClerk", "ClaimsReviewer", "SettlementOfficer"] as const) assert.ok(!links(person(role)).includes("/audit") && !links(person(role)).includes("/questions"));
 });

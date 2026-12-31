@@ -3,6 +3,7 @@ ANY /health/live public
 ANY /health/ready public
 DELETE /api/v1/claims/{id:guid}/documents/{documentId:guid} ProviderStaff
 DELETE /api/v1/insured-members/{id:guid}/account InsurerAdministrator
+DELETE /api/v1/outside-records/{id:guid}/files/{fileId:guid} ProviderStaff
 DELETE /api/v1/plan-versions/{id:guid}/benefits/{benefitId:guid} InsurerAdministrator
 DELETE /api/v1/plan-versions/{id:guid}/services/{serviceId:guid} InsurerAdministrator
 GET /api/v1/audit AuditReaders
@@ -43,6 +44,10 @@ GET /api/v1/notices InsurerOrProviderStaff
 GET /api/v1/organizations Staff
 GET /api/v1/organizations/{id:guid} Staff
 GET /api/v1/organizations/{id:guid}/staff OrganizationAdministrator+Staff
+GET /api/v1/outside-insurers ProviderStaff
+GET /api/v1/outside-records ProviderStaff
+GET /api/v1/outside-records/{id:guid} ProviderStaff
+GET /api/v1/outside-records/{id:guid}/files/{fileId:guid}/content ProviderStaff
 GET /api/v1/plan-versions/{id:guid}/restarts InsurerAdministrator
 GET /api/v1/plans InsurerStaff
 GET /api/v1/platform PlatformOperator
@@ -109,6 +114,14 @@ POST /api/v1/notices/{id:guid}/read InsurerOrProviderStaff
 POST /api/v1/organizations PlatformOperator+Staff
 POST /api/v1/organizations/{id:guid}/invitations OrganizationAdministrator+Staff
 POST /api/v1/organizations/{id:guid}/staff/{membershipId:guid}/reset-sign-in OrganizationAdministrator+Staff
+POST /api/v1/outside-insurers OrganizationAdministrator+ProviderStaff
+POST /api/v1/outside-insurers/{id:guid}/close OrganizationAdministrator+ProviderStaff
+POST /api/v1/outside-records ProviderStaff
+POST /api/v1/outside-records/{id:guid}/check ProviderStaff
+POST /api/v1/outside-records/{id:guid}/doubt ProviderStaff
+POST /api/v1/outside-records/{id:guid}/end ProviderStaff
+POST /api/v1/outside-records/{id:guid}/files ProviderStaff
+POST /api/v1/outside-records/{id:guid}/files/{fileId:guid}/scan ProviderStaff
 POST /api/v1/plan-versions/{id:guid}/benefits InsurerAdministrator
 POST /api/v1/plan-versions/{id:guid}/copy InsurerAdministrator
 POST /api/v1/plan-versions/{id:guid}/publish InsurerAdministrator

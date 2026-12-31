@@ -6,6 +6,7 @@ using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Outside;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Domain.Visits;
 using ZubeClaim.Infrastructure.Persistence;
@@ -16,12 +17,12 @@ namespace ZubeClaim.Infrastructure.Portals;
 public sealed class InsightService(ActorTransaction transactions, TimeProvider clock) : IInsightService
 {
     private const int PageSize = 50;
-    private static readonly string[] Areas = ["claim", "authorization", "document", "settlement", "settings", "staff", "invitation", "member", "organization"];
+    private static readonly string[] Areas = ["claim", "authorization", "document", "settlement", "settings", "staff", "invitation", "member", "organization", "outside"];
 
     public Task<IReadOnlyList<DashboardTile>> GetDashboardAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync(actor, (database, active) => active.Role switch
         {
-            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, BusinessCalendar.Today(clock.GetUtcNow()), active.Id, cancellationToken),
+            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, BusinessCalendar.Today(clock.GetUtcNow()), active.Id, actor.UserId, cancellationToken),
             StaffRole.ClaimsReviewer => ReviewerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.SettlementOfficer => OfficerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.InsurerAdmin => InsurerAsync(database, active.Id, cancellationToken),
@@ -62,7 +63,7 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
                 a.Succeeded, a.Detail))];
         }, cancellationToken);
 
-    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, DateOnly today, Guid provider, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, DateOnly today, Guid provider, Guid me, CancellationToken cancellationToken)
     {
         var groups = await database.Claims.Where(c => c.ProviderId == provider)
             .GroupBy(c => new { c.State, Accepted = c.AcceptedAt != null }).Select(g => new { g.Key.State, g.Key.Accepted, Count = g.Count() })
@@ -73,6 +74,9 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
         return
         [
             new(DashboardKey.OpenVisits, true, await database.Visits.CountAsync(v => v.State == VisitState.Open && v.ServiceDate >= today.AddDays(-Visit.DaysAfterCare), cancellationToken)),
+            // Written down by a colleague, and nobody has checked it yet.
+            new(DashboardKey.OutsideToCheck, true, await database.OutsideRecords.CountAsync(r => (r.State == OutsideState.Recorded || r.State == OutsideState.Doubted) && r.RecordedBy != me
+                && !database.OutsideFiles.Any(f => f.RecordId == r.Id && f.UploadedBy == me), cancellationToken)),
             new(DashboardKey.Drafts, true, Count(ClaimState.Draft)),
             new(DashboardKey.QuestionsForUs, true, Count(ClaimState.NeedsInformation)),
             new(DashboardKey.DecisionsToAccept, true, toAccept),

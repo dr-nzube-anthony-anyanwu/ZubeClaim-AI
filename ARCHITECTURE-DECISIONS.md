@@ -403,5 +403,23 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 
 **Consequences:** one administrator is enough (G6), so a wrong link is possible; it is recorded and can be ended at once. Guardians without cover from the same insurer have no access. Privacy of teenagers and separated parents need a lawyer before real data.
 
+## ADR-039: Answers of insurers outside ZubeClaim (EC-02 S3)
+**Status:** approved with the S3 plan, 31 December 2026 (decisions H1 to H7). Built on 31 December 2026; waits for the owner's acceptance.
+
+**Context:** no HMO with a public interface was found. Clinics already get answers by telephone, email, letter and portals, and keep them on paper.
+
+**Decision:** a clinic can write down what an outside insurer said: its own file number and the patient's initials, services, amount, last day, the insurer's number, who answered, when and how. ZubeClaim cannot know whether the insurer said it, so it never says "approved". Every page says "Recorded by your clinic".
+- **Four states:** not checked, checked, doubtful, ended. A colleague checks by comparing a safe document, looking in the portal, or calling back with a name and a time. Whoever wrote it down or added a file cannot check. With one employee it stays "not checked", and care is never blocked.
+- **Facts never change.** A mistake is ended with a reason and written down again. Safe proof cannot be removed. The database writes the history itself.
+- **Separate tables** that point only to the clinic and to each other. There is no column for a decision, a payment, an authorization or a claim.
+- **An insurer on ZubeClaim with a contract cannot be "outside".** Otherwise a clinic could write its own yes beside a real no. A clinic without a contract is not told that a name exists here.
+- **Made-up data:** names of insurers start with "ZC-Fictional". No field for a full name or birth date. Exactly 11 digits, as in a NIN or a phone number, are refused in every text and never kept in a file name.
+- **Files** use the same protection as documents of claims; that code is now shared (`ProtectedFiles`).
+- **One list:** `/work` joins authorizations, claims and outside records, and marks the last.
+
+**Alternatives:** pretend insurers on ZubeClaim, run by the clinic (the clinic would approve itself); a free note (nothing to check); waiting for partners (the product stays useless alone).
+
+**Consequences:** two dishonest colleagues can still invent an answer; the history shows both. The patient does not see these records. How long they may be kept is a question for a lawyer before real data. S6 can compare the amount with what arrived.
+
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

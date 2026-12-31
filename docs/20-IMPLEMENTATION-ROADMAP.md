@@ -132,7 +132,7 @@ Plan accepted by the owner on 30 December 2026. Each part needs its own approval
 - **S1** Honest optical limits. **Dependency:** none. Built on 30 December 2026; see PHASE-STATUS.md.
 - **S2a** One visit, and several authorizations for one claim. **Dependency:** S1 accepted by owner. Built on 30 December 2026; see PHASE-STATUS.md.
 - **S2b** Verified parent or guardian access to eligible dependants. **Dependency:** S2a accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
-- **S3** Insurers outside ZubeClaim. **Dependency:** S2b accepted by owner. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
+- **S3** Insurers outside ZubeClaim. **Dependency:** S2b accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md. Owner's note: a telephone authorization may be recorded without a document, but its verification status and where it came from must always be visible.
 - **S4** desk and clock, **S5** quotation, **S6** money for clinics. The owner decided on 30 December 2026 that all S parts come before Phase 09. Look at S4 and S5 again after S3 is accepted.
 - **Phase 09** stays an Android app with .NET MAUI.
 

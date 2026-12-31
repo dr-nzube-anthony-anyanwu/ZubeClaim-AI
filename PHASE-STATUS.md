@@ -52,7 +52,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S1 Honest optical limits | ACCEPTED | [Verification report](evidence/ec-02-s1/verification-report.md), [learning notes](evidence/ec-02-s1/learning-notes.md) | Accepted by the owner, 30 December 2026 |
 | S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S2b Parents and guardians | ACCEPTED | [Verification report](evidence/ec-02-s2b/verification-report.md), [learning notes](evidence/ec-02-s2b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S3 Insurers outside ZubeClaim | NOT_STARTED | — | — |
+| S3 Insurers outside ZubeClaim | IN_PROGRESS | — | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
 | S4 Desk and clock, S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
@@ -81,7 +81,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: **EC-02 S2b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: one insurer administrator is enough to make a link, and parents see everything until the 18th birthday; teenagers' privacy and separated parents need a lawyer before real data. The owner also authorized pushing it.
 - 31 December 2026: CI passed completely for S2b, commit `1ccdbbe`.
 
-Next: the owner authorizes planning of S3, or something else. S3 to S6 and Phase 09 stay closed.
+- 31 December 2026: owner approved the EC-02 S3 plan and building it, including two database migrations after a tested backup, with decisions H1 to H7: one step; made-up insurer names only; the clinic's file number and initials only; a telephone answer is checked by calling back; with one employee it stays not checked and blocks nothing; all clinic staff for now; mistakes are ended, not edited. Pushing S3 needs a separate yes.
+
+Next: S3 is being built. S4 to S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

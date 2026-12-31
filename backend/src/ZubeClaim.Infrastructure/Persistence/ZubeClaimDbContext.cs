@@ -9,6 +9,7 @@ using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
+using ZubeClaim.Domain.Outside;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Domain.Visits;
 using ZubeClaim.Infrastructure.Assistants;
@@ -47,6 +48,11 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<ClaimAuthorization> ClaimAuthorizations => Set<ClaimAuthorization>();
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<VisitLine> VisitLines => Set<VisitLine>();
+    public DbSet<OutsideInsurer> OutsideInsurers => Set<OutsideInsurer>();
+    public DbSet<OutsideRecord> OutsideRecords => Set<OutsideRecord>();
+    public DbSet<OutsideService> OutsideServices => Set<OutsideService>();
+    public DbSet<OutsideFile> OutsideFiles => Set<OutsideFile>();
+    public DbSet<OutsideEvent> OutsideEvents => Set<OutsideEvent>();
     public DbSet<ClaimRevision> ClaimRevisions => Set<ClaimRevision>();
     public DbSet<ClaimLine> ClaimLines => Set<ClaimLine>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
@@ -359,6 +365,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.HasIndex(l => l.VisitId);
             line.HasOne<Visit>().WithMany().HasForeignKey(l => l.VisitId).OnDelete(DeleteBehavior.Restrict);
         });
+        ConfigureOutside(builder);
         builder.Entity<ClaimRevision>(revision =>
         {
             revision.ToTable("claim_revisions", AppSchema);
@@ -693,4 +700,61 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
 
     [GeneratedRegex("(?<=[a-z0-9])([A-Z])")]
     private static partial Regex WordStart();
+
+    /// <summary>These tables point only at organizations and at each other. Nothing points from them to a claim, a decision or a payment, or back (ADR-039).</summary>
+    private static void ConfigureOutside(ModelBuilder builder)
+    {
+        builder.Entity<OutsideInsurer>(insurer =>
+        {
+            insurer.ToTable("outside_insurers", AppSchema);
+            insurer.Property(i => i.Id).ValueGeneratedNever();
+            insurer.Property(i => i.Name).HasMaxLength(100);
+            insurer.HasIndex(i => i.ProviderId);
+            insurer.HasOne<Organization>().WithMany().HasForeignKey(i => i.ProviderId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsideRecord>(record =>
+        {
+            record.ToTable("outside_records", AppSchema);
+            record.Property(r => r.Id).ValueGeneratedNever();
+            record.Property(r => r.PatientNumber).HasMaxLength(30);
+            record.Property(r => r.Initials).HasMaxLength(4);
+            record.Property(r => r.AnsweredBy).HasMaxLength(100);
+            record.Property(r => r.Reference).HasMaxLength(40);
+            record.Property(r => r.Amount).HasPrecision(19, 2);
+            record.Property(r => r.SpokeTo).HasMaxLength(100);
+            record.Property(r => r.Reason).HasMaxLength(500);
+            record.Ignore(r => r.CanTakeFiles);
+            record.HasIndex(r => new { r.ProviderId, r.CreationKey }).IsUnique();
+            record.HasIndex(r => new { r.ProviderId, r.RecordedAt });
+            record.HasOne<Organization>().WithMany().HasForeignKey(r => r.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            record.HasOne<OutsideInsurer>().WithMany().HasForeignKey(r => r.InsurerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsideService>(service =>
+        {
+            service.ToTable("outside_services", AppSchema);
+            service.Property(s => s.Id).ValueGeneratedNever();
+            service.Property(s => s.Description).HasMaxLength(200);
+            service.HasIndex(s => new { s.RecordId, s.Position }).IsUnique();
+            service.HasOne<OutsideRecord>().WithMany().HasForeignKey(s => s.RecordId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsideFile>(file =>
+        {
+            file.ToTable("outside_files", AppSchema);
+            file.Property(f => f.Id).ValueGeneratedNever();
+            file.Property(f => f.FileName).HasMaxLength(100);
+            file.Property(f => f.ContentType).HasMaxLength(40);
+            file.Property(f => f.Sha256).HasMaxLength(32);
+            file.HasIndex(f => f.RecordId);
+            file.HasOne<OutsideRecord>().WithMany().HasForeignKey(f => f.RecordId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsideEvent>(entry =>
+        {
+            entry.ToTable("outside_events", AppSchema);
+            entry.Property(e => e.Id).ValueGeneratedNever();
+            entry.Property(e => e.SpokeTo).HasMaxLength(100);
+            entry.Property(e => e.Reason).HasMaxLength(500);
+            entry.HasIndex(e => new { e.RecordId, e.RecordVersion }).IsUnique();
+            entry.HasOne<OutsideRecord>().WithMany().HasForeignKey(e => e.RecordId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
 }

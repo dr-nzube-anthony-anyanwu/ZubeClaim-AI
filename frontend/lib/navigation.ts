@@ -1,10 +1,12 @@
 import type { Me, Role } from "./api-client";
 
-export interface Page { href: string; label: string; icon: "home" | "claims" | "approval" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" | "people" }
+export interface Page { href: string; label: string; icon: "home" | "claims" | "approval" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" | "people" | "phone" | "list" }
 
 const home: Page = { href: "/home", label: "Home", icon: "home" };
 const claims: Page = { href: "/claims", label: "Claims", icon: "claims" };
 const authorizations: Page = { href: "/authorizations", label: "Authorizations", icon: "approval" };
+const work: Page = { href: "/work", label: "All work", icon: "list" };
+const outside: Page = { href: "/outside", label: "Outside insurers", icon: "phone" };
 const visits: Page = { href: "/visits", label: "Visits", icon: "people" };
 const plans: Page = { href: "/coverage", label: "Plans and members", icon: "coverage" };
 const payments: Page = { href: "/payments", label: "Payments", icon: "payments" };
@@ -14,8 +16,8 @@ const check: Page = { href: "/coverage", label: "Check coverage", icon: "coverag
 
 const pages: Record<Role, Page[]> = {
   PlatformOperator: [{ href: "/platform", label: "Platform", icon: "platform" }, activity],
-  ProviderAdmin: [home, check, visits, authorizations, claims, questions, activity],
-  ProviderClerk: [home, check, visits, authorizations, claims],
+  ProviderAdmin: [home, work, check, visits, authorizations, claims, outside, questions, activity],
+  ProviderClerk: [home, work, check, visits, authorizations, claims, outside],
   InsurerAdmin: [home, authorizations, claims, plans, payments, questions, activity],
   ClaimsReviewer: [home, authorizations, claims, plans],
   SettlementOfficer: [home, payments, claims],

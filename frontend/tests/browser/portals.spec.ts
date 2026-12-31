@@ -881,6 +881,87 @@ test("a verified parent follows the child's claim, appeals, and loses access whe
   expect(member.problems).toEqual([]);
 });
 
+test("an outside insurer's answer is written down, checked by a colleague, and never called approved", async () => {
+  test.setTimeout(240_000);
+  const { page } = clerk;
+  const name = "ZC-Fictional Paper Health";
+  const localTime = (minutesAgo: number) => { const d = new Date(Date.now() - minutesAgo * 60_000 - new Date().getTimezoneOffset() * 60_000); return d.toISOString().slice(0, 16); };
+  await clinicAdmin.page.goto("/outside");
+  await clinicAdmin.page.getByLabel("Name").fill("A Real Company");
+  await clinicAdmin.press("Add insurer");
+  await clinicAdmin.sees("Real insurers are not allowed yet.");
+  await clinicAdmin.page.getByLabel("Name").fill(insurer); // it is on ZubeClaim, with a contract
+  await clinicAdmin.press("Add insurer");
+  await clinicAdmin.sees("This insurer uses ZubeClaim");
+  await clinicAdmin.page.getByLabel("Name").fill(name);
+  await clinicAdmin.press("Add insurer");
+  await expect(clinicAdmin.page.locator(".file-name", { hasText: name })).toBeVisible();
+
+  await page.goto("/outside");
+  await clerk.sees("Recorded by your clinic.");
+  await expect(page.getByRole("button", { name: "Add insurer" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Write down an answer" }).click();
+  await page.getByRole("combobox", { name: /^Insurer/ }).selectOption(name);
+  await page.getByLabel("Your file number for the patient").fill("F-1024");
+  await page.getByLabel("Initials").fill("A.O.");
+  await page.getByLabel("Day of care").fill(day(0));
+  await page.getByRole("textbox", { name: /^Service/ }).fill("Progressive lens");
+  await page.getByLabel("Quantity").fill("2");
+  await page.getByRole("combobox", { name: /^Answer/ }).selectOption("The insurer said yes");
+  await page.getByLabel("Amount the insurer named, in naira").fill("36000.00");
+  await page.getByLabel("Last day it is good for").fill(day(30));
+  await page.getByLabel("How did the answer come?").selectOption("Telephone");
+  await page.getByLabel("Who answered?").fill("0801 234 5678");
+  await page.getByLabel("When?").fill(localTime(120));
+  await page.getByLabel(/The insurer's number/).fill("PH-4411");
+  await clerk.press("Write it down");
+  await clerk.sees("This looks like a national or phone number");
+  await page.getByLabel("Who answered?").fill("Fictional Agent");
+  expect(await inspect(page, "/outside/new", "clinic writes down an outside answer")).toEqual([]);
+  await clerk.press("Write it down");
+  await expect(page).toHaveURL(/\/outside\/[0-9a-f-]{36}$/);
+  const path = new URL(page.url()).pathname;
+  await clerk.sees("Not checked: by telephone, no document");
+  await clerk.sees("A colleague must check this.");
+  await expect(page.getByRole("heading", { name: "Check it" })).toHaveCount(0);
+  await page.getByLabel("Add a document").setInputFiles({ name: "note.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nfictional\n%%EOF") });
+  await clerk.sees("Locked: waiting for the virus scan"); // no scanner in this run, so it stays locked
+
+  await clinicAdmin.page.goto("/home");
+  await clinicAdmin.page.getByRole("link", { name: /Outside answers to check 1/ }).click();
+  await clinicAdmin.page.getByRole("link", { name: "F-1024, AO" }).click();
+  await expect(clinicAdmin.page.getByRole("option", { name: "I compared the document" })).toHaveCount(0); // it is locked
+  await clinicAdmin.page.getByLabel("How did you check?").selectOption("I called the insurer back");
+  await clinicAdmin.page.getByLabel("Who answered your call?").fill("Second Agent");
+  await clinicAdmin.page.getByLabel("When did you call?").fill(localTime(1));
+  expect(await inspect(clinicAdmin.page, path, "colleague checks an outside answer")).toEqual([]);
+  await clinicAdmin.press("I checked it, everything fits");
+  await clinicAdmin.sees("Checked: called the insurer back");
+  await expect(clinicAdmin.page.locator("main")).not.toContainText(/approved|authorized/i);
+  await page.reload();
+  await clerk.sees(/called the insurer back and spoke to Second Agent, by Fictional Clinic Admin/);
+  await expect(page.getByRole("button", { name: "Scan now" })).toBeVisible(); // the file can still be unlocked
+  await expect(page.getByLabel("Add a document")).toHaveCount(0); // but nothing is added behind the checker's back
+  expect(await inspect(page, path, "checked outside answer")).toEqual([]);
+
+  await page.goto("/work");
+  await expect(page.getByRole("row", { name: /F-1024, AO Recorded by your clinic Checked: called the insurer back/ })).toBeVisible();
+  await page.getByLabel("Kind").selectOption("Claim");
+  await expect(page.getByRole("link", { name: "F-1024, AO" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: number, exact: true }).first()).toBeVisible();
+
+  await page.goto(path);
+  await page.getByText("End this record").first().click();
+  await page.getByLabel("Why?").fill("Written down by mistake.");
+  await clerk.pressAndAgree("End this record", "It stays readable", "Yes, end it");
+  await clerk.sees("This record has ended.");
+  await expect(page.getByLabel("Add a document")).toHaveCount(0);
+  const id = path.split("/").at(-1);
+  for (const who of [admin, firstReviewer, member, operator]) expect(await who.status(`/outside-records/${id}`)).toBe(403);
+  await firstReviewer.page.goto(path);
+  await firstReviewer.sees("This page is not for your role.");
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -903,7 +984,7 @@ test("every signed-in page is readable, labelled and fits phone, tablet and comp
   test.setTimeout(300_000);
   const id = claimPath.split("/").at(-1);
   const visits: [string, Page, string[]][] = [
-    ["clinic", clerk.page, ["/home", "/coverage", "/authorizations", "/claims", claimPath, "/account"]],
+    ["clinic", clerk.page, ["/home", "/coverage", "/authorizations", "/claims", claimPath, "/work", "/outside", "/account"]],
     ["reviewer", secondReviewer.page, ["/home", "/coverage", "/authorizations", claimPath]],
     ["first reviewer", firstReviewer.page, [secondPath]],
     ["insurer", admin.page, ["/coverage", "/payments", "/questions", "/audit", "/account"]],

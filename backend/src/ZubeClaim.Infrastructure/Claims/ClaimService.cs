@@ -18,7 +18,7 @@ namespace ZubeClaim.Infrastructure.Claims;
 /// Runs each step in one transaction: lock the claim, check, change, write the history and the audit entry.
 /// The lock makes people who act at the same moment take turns.
 /// </summary>
-public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit, IDocumentStore store, IVirusScanner scanner,
+public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit, ProtectedFiles files,
     TimeProvider clock) : IClaimService
 {
     private sealed record Label(Guid ClaimId, string Partner, string MemberNumber, string PlanName);
@@ -391,11 +391,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
     public async Task<ClaimDocumentView?> AddDocumentAsync(
         Actor actor, Guid claimId, string fileName, byte[] content, CancellationToken cancellationToken)
     {
-        if (content.Length is 0 or > ClaimDocument.LargestBytes || FileKinds.Recognize(content) is not { } kind)
-        {
-            throw new DomainRuleException("Send a PDF, JPG or PNG file of at most 10 MB.");
-        }
-
+        var kind = ProtectedFiles.Recognize(content);
         ClaimDocument? document = null;
         var stored = false;
         try
@@ -415,7 +411,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 claim.Touch();
                 audit.Add("document.uploaded", actor.UserId, claim.ProviderId, document.Id);
                 await database.SaveChangesAsync(cancellationToken);
-                await store.SaveAsync(document.Id, content, cancellationToken);
+                await files.SaveAsync(document.Id, content, cancellationToken);
                 stored = true;
             }, cancellationToken);
             if (!found)
@@ -425,7 +421,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         }
         catch when (stored)
         {
-            store.Delete(document!.Id); // the record was not saved, so the file must not stay
+            files.Delete(document!.Id); // the record was not saved, so the file must not stay
             throw;
         }
 
@@ -443,16 +439,12 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         }
 
         // The scan can take a while, so it happens outside any database transaction.
-        var content = await store.ReadAsync(documentId, cancellationToken);
-        var answer = content is null || !SHA256.HashData(content).AsSpan().SequenceEqual(waiting.Sha256)
-            ? ScanAnswer.Unavailable
-            : await scanner.ScanAsync(content, cancellationToken);
-        if (answer is ScanAnswer.Unavailable)
+        var result = await files.ScanAsync(documentId, waiting.Sha256, cancellationToken);
+        if (result is ScanStatus.Waiting)
         {
-            return ScanStatus.Waiting;
+            return result;
         }
 
-        var result = answer is ScanAnswer.Clean ? ScanStatus.Clean : ScanStatus.Infected;
         var saved = await AsProviderAsync(actor, async database =>
         {
             var document = await database.ClaimDocuments.SingleOrDefaultAsync(d => d.Id == documentId, cancellationToken);
@@ -468,7 +460,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         }, cancellationToken);
         if (saved is ScanStatus.Infected)
         {
-            store.Delete(documentId);
+            files.Delete(documentId);
         }
 
         return saved;
@@ -491,7 +483,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         }, cancellationToken);
         if (removed)
         {
-            store.Delete(documentId);
+            files.Delete(documentId);
         }
 
         return removed;
@@ -511,13 +503,9 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
 
             return found;
         }, cancellationToken);
-        if (document is null || await store.ReadAsync(documentId, cancellationToken) is not { } content ||
-            !SHA256.HashData(content).AsSpan().SequenceEqual(document.Sha256))
-        {
-            return null;
-        }
-
-        return new DocumentContent(document.FileName, document.ContentType, content);
+        return document is not null && await files.OpenAsync(documentId, document.Sha256, cancellationToken) is { } content
+            ? new DocumentContent(document.FileName, document.ContentType, content)
+            : null;
     }
 
     // ---------------------------------------------------------------- notices

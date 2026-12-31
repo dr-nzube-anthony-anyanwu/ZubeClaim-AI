@@ -1,6 +1,6 @@
 # EC-02: drafts of decision records
 
-**Drafts only.** They decide nothing. ADR-036, ADR-037 and ADR-038 have since been corrected, built and written into ARCHITECTURE-DECISIONS.md; their drafts below are kept as history.
+**Drafts only.** They decide nothing. ADR-036, ADR-037, ADR-038 and ADR-039 have since been corrected, built and written into ARCHITECTURE-DECISIONS.md; their drafts below are kept as history.
 
 ## ADR-036 (first draft, replaced): Nested optical limits
 - **Context:** published Nigerian plans limit glasses inside eye care, per two years, as one pair (research R4 to R7). We have one benefit per service, money per plan version, and pieces.

@@ -27,6 +27,9 @@ Open -> Sent when its claim is submitted, or -> Closed without a claim. One open
 
 ## A parent or guardian (EC-02 S2b, ADR-038)
 A verified parent or guardian can appeal for a child under 18, at the same steps as an insured person. The history says "by a parent or guardian". Staff of the insurer never take, decide, confirm or pay a claim or an authorization of their own child, also after the link has ended.
+
+## Answers of outside insurers (EC-02 S3, ADR-039)
+Not a claim and not an authorization. Recorded -> Checked by a colleague, or -> Doubted; Checked -> Doubted; Doubted -> Checked; any of them -> Ended. Every step has a person, a time and, where it matters, a reason. Files can be added only before the check, or while in doubt.
 ## Settlement
 Immutable decision amount; two distinct roles for preparation and approval; unique idempotency key by settlement obligation. Ledger entries append-only, correction by reversal; simulated payment reference and reconciliation record. Never move real money. Retry after status lookup; never duplicate a settlement on uncertain response.
 ## Example (fictional)

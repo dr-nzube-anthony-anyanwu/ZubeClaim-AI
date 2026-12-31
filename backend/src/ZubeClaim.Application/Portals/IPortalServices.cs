@@ -54,6 +54,7 @@ public interface IMemberPortal
 public enum DashboardKey
 {
     OpenVisits,
+    OutsideToCheck,
     Drafts,
     QuestionsForUs,
     DecisionsToAccept,

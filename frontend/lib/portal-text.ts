@@ -3,6 +3,7 @@ import type { DashboardKey, OrganizationType, Role } from "./api-client";
 
 export const tileText: Record<DashboardKey, { label: string; href: string }> = {
   OpenVisits: { label: "Open visits", href: "/visits" },
+  OutsideToCheck: { label: "Outside answers to check", href: "/outside" },
   Drafts: { label: "Drafts to finish", href: "/claims" },
   QuestionsForUs: { label: "Questions to answer", href: "/claims" },
   DecisionsToAccept: { label: "Partly approved, to accept or appeal", href: "/claims" },
@@ -33,7 +34,7 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
 /** Areas of the activity record, as the API names them. */
 export const areas = {
   claim: "Claims", authorization: "Authorizations", document: "Documents", settlement: "Payments", settings: "Settings", staff: "Staff",
-  invitation: "Invitations", member: "Member accounts", organization: "Organizations",
+  invitation: "Invitations", member: "Member accounts", organization: "Organizations", outside: "Outside insurers",
 } as const;
 
 const special: Record<string, string> = {
@@ -56,6 +57,12 @@ const special: Record<string, string> = {
   "organization.administrator_reset_started": "Administrator's sign-in reset started",
   "settlement.reversal_prepared": "Payment reversal prepared",
   "plan.restart_accepted": "Plan published although earlier use will not count",
+  "outside.insurer_added": "Outside insurer added to the clinic's list",
+  "outside.insurer_closed": "Outside insurer taken off the clinic's list",
+  "outside.recorded": "Answer of an outside insurer written down",
+  "outside.checked": "Answer of an outside insurer checked by a colleague",
+  "outside.doubted": "Answer of an outside insurer marked as doubtful",
+  "outside.ended": "Record about an outside insurer ended",
   "member.account_removed": "Member's account access ended",
 };
 

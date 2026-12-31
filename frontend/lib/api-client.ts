@@ -109,7 +109,22 @@ export interface MyClaim {
   decisions: { number: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
   payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; byMember: boolean; byGuardian: boolean; at: string }[];
 }
-export type DashboardKey = "OpenVisits" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
+export type OutsideAnswer = "Yes" | "Partly" | "No";
+export type OutsideWay = "Telephone" | "Email" | "Letter" | "Portal";
+export type OutsideState = "Recorded" | "Checked" | "Doubted" | "Ended";
+export type OutsideCheck = "ComparedDocument" | "LookedInPortal" | "CalledBack";
+export interface OutsideInsurer { id: string; name: string }
+/** What a clinic wrote down about an insurer that does not use ZubeClaim. Never an approval of ZubeClaim. */
+export interface OutsideSummary {
+  id: string; insurer: string; patientNumber: string; initials: string; serviceDate: string; answer: OutsideAnswer; way: OutsideWay; amount: string; validUntil: string | null;
+  state: OutsideState; checkedHow: OutsideCheck | null; isOver: boolean; hasDocument: boolean; iCanCheck: boolean; recordedAt: string;
+}
+export interface OutsideEvent { state: OutsideState; how: OutsideCheck | null; spokeTo: string | null; spokeAt: string | null; reason: string | null; who: string; at: string }
+export interface OutsideRecord {
+  summary: OutsideSummary; answeredBy: string; answeredAt: string; reference: string | null; recordedBy: string; reason: string | null; version: number; canTakeFiles: boolean;
+  services: { description: string; quantity: number; eye: EyeSide }[]; files: { id: string; fileName: string; size: number; scan: ClaimDocument["scan"]; canRemove: boolean }[]; history: OutsideEvent[];
+}
+export type DashboardKey = "OpenVisits" | "OutsideToCheck" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
 export interface AuditLine { at: string; action: string; who: string; succeeded: boolean; detail: string | null }
 export type HintKind = "SameBillTwice" | "SimilarBill" | "PriceFarAbovePlan" | "ManyVisits" | "JustBelowSecondApproval" | "SplitBill" | "MayOverlap" | "DocumentDiffers" | "DocumentNotReadable" | "UnusualPattern";

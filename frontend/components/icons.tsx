@@ -14,6 +14,7 @@ const shapes = {
   medicine: "M9 3h6v4H9zM7.5 7h9l1 3v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V10zM12 12v5M9.5 14.5h5",
   scan: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8",
   approval: "M6 5h12v16H6zM9 3h6v4H9zM9 14l2 2 4-4",
+  list: "M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12",
   check: "m5 12.5 4.5 4.5L19 7.5",
   cross: "m6 6 12 12M18 6 6 18",
   arrow: "M5 12h14M13 6l6 6-6 6",

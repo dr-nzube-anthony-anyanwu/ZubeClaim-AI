@@ -114,21 +114,12 @@ public sealed class ClaimEndpoints : IEndpointModule
     private static async Task<Results<Created<ClaimDocumentView>, NotFound, ProblemHttpResult>> UploadAsync(Guid id,
         [FromQuery, Required, StringLength(255)] string name, HttpRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel)
     {
-        // Read at most one byte more than allowed, whatever size the sender claims.
-        using var buffer = new MemoryStream();
-        var chunk = new byte[64 * 1024];
-        int read;
-        while ((read = await request.Body.ReadAsync(chunk, cancel)) > 0)
+        if (await Uploads.ReadAsync(request, cancel) is not { } content)
         {
-            if (buffer.Length + read > ClaimDocument.LargestBytes)
-            {
-                return TypedResults.Problem(statusCode: StatusCodes.Status413PayloadTooLarge);
-            }
-
-            buffer.Write(chunk, 0, read);
+            return TypedResults.Problem(statusCode: StatusCodes.Status413PayloadTooLarge);
         }
 
-        return await service.AddDocumentAsync(actors.Current!, id, name, buffer.ToArray(), cancel) is { } document
+        return await service.AddDocumentAsync(actors.Current!, id, name, content, cancel) is { } document
             ? TypedResults.Created((string?)null, document)
             : TypedResults.NotFound();
     }

@@ -15,6 +15,7 @@ using ZubeClaim.Application.Intelligence;
 using ZubeClaim.Application.Organizations;
 using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Settlements;
+using ZubeClaim.Application.Outside;
 using ZubeClaim.Application.Visits;
 using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Authorizations;
@@ -26,6 +27,7 @@ using ZubeClaim.Infrastructure.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
 using ZubeClaim.Infrastructure.Portals;
 using ZubeClaim.Infrastructure.Settlements;
+using ZubeClaim.Infrastructure.Outside;
 using ZubeClaim.Infrastructure.Visits;
 
 namespace ZubeClaim.Infrastructure;
@@ -56,6 +58,8 @@ public static class DependencyInjection
         services.AddSingleton<IValidateOptions<DocumentStoreOptions>, DocumentStoreValidator>();
         services.AddOptions<DocumentStoreOptions>().BindConfiguration("Documents").ValidateOnStart();
         services.AddSingleton<IDocumentStore, EncryptedDocumentStore>();
+        services.AddSingleton<ProtectedFiles>();
+        services.AddScoped<IOutsideService, OutsideRecordService>();
         services.AddScoped<IClaimService, ClaimService>();
         services.AddScoped<IAuthorizationService, AuthorizationService>();
         services.AddScoped<IVisitService, VisitService>();

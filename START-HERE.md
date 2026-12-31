@@ -225,6 +225,31 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### An insurer that does not use ZubeClaim
+Some insurers answer by telephone, letter, email or their own portal. The clinic writes the answer down, and a colleague checks it. Everything is made up.
+
+1. As `admin@eye-clinic.example`, open **Outside insurers**.
+
+   ✅ **You should see** "Recorded by your clinic" and two ready-made answers, `F-2001` and `F-2002`. Both say **Not checked**.
+2. Select `F-2001`. Read what the insurer said by telephone.
+3. Under **Check it**, choose **I called the insurer back**. Type a made-up name and a time a few minutes ago. Select **I checked it, everything fits**.
+
+   ✅ **You should see** "Checked: called the insurer back". It is blue, not green, because it is still not an approval by ZubeClaim.
+4. Go back and select **Write down an answer**. Fill in the form with made-up details, for example file number `F-3001` and initials `B.K.`.
+
+   ✅ **You should see** "A colleague must check this." You wrote it down yourself, so you cannot check it.
+5. Open **All work**.
+
+   ✅ **You should see** authorizations, claims and your outside answers in one list. The outside ones are marked **Recorded by your clinic**.
+
+| Try this too | What happens |
+|---|---|
+| Type a phone number, such as `0801 234 5678`, as the person who answered | Refused. Numbers with 11 digits look like a phone number or a NIN |
+| Type `DEMO-AUTH-1` as the insurer's number | Refused. Such codes come only from insurers on ZubeClaim |
+| Add the insurer `ZC-Fictional Health Plan` | Refused. You have a contract with it here, so ask it here |
+| Select **Mark as doubtful** on a checked answer | It turns red, and a colleague must check it again |
+| Add a letter as proof | It is scanned first, if the scanner runs. Whoever adds it cannot check the answer |
+
 ### A parent sees a child's cover
 Everything is made up. The parent is `SYN-MEM-0001` (`member@people.example`), the child is `SYN-CHILD-0001`, born 12 April 2017, and `SYN-PARTNER-0001` is an adult.
 
@@ -360,6 +385,8 @@ What you see in the menu depends on who you are:
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
 | **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
 | **Visits** | One patient on one day: services, agreements and the claim together | Clinic |
+| **All work** | Authorizations, claims and answers of outside insurers in one list | Clinic |
+| **Outside insurers** | What insurers without ZubeClaim said, as the clinic wrote it down | Clinic |
 | **Authorizations** | Requests before treatment, with their answers and codes | Clinic, reviewers, insurer's administrator, auditor |
 | **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
 | **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |

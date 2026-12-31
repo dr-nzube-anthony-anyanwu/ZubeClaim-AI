@@ -36,6 +36,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Authorizations | authorizations, authorization_lines, authorization_decisions, authorization_decision_lines, authorization_confirmations, authorization_events, authorization_holds (written only by triggers) |
 | `app` | Visits | visits, visit_lines (only the clinic), claim_authorizations (which authorization belongs to which claim; an ended link stays as history) |
 | `app` | Families | guardian_links (which verified person may see which child; only the insurer's administrator reads and ends them; nothing is deleted) |
+| `app` | Outside insurers | outside_insurers, outside_records, outside_services, outside_files, outside_events (only the clinic; no link to claims, decisions, payments or authorizations; the database writes the events) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
 | `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |

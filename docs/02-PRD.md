@@ -31,13 +31,13 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | EC-01c | The insurer can ask to agree before treatment | A person decides; the benefit is set aside; one approval, one claim; urgent care never waits |
 | EC-02 S2a | One visit connects check, authorizations and claim | Nothing is typed twice; several authorizations for one claim; only the clinic sees visits |
 | EC-02 S2b | Verified parents or guardians see a child under 18 | Only the insurer links; it ends by itself on the 18th birthday; a parent can appeal; staff never handle their own child's claims |
+| EC-02 S3 | A clinic writes down answers of insurers outside ZubeClaim | Never called approved; a colleague checks; no link to decisions or payments; one list for all work |
 | EC-02 S1 | Limits inside limits, money per number of months, a pair of glasses counted by one frame and two lenses, right or left eye | Every page gives the same numbers; old plans calculate as before; a renewal never forgets use by accident |
 
 FR-16, the Android app, is the only requirement above that has not been started.
 ## Planned: the rest of EC-02 (plan accepted 30 December 2026, not built)
 | Part | Requirement |
 |---|---|
-| S3 | Clinics record outside insurers' answers, never shown as approved by ZubeClaim. An answer by telephone may have no document; its source and whether anybody verified it are then always visible |
 | S4 to S6 | Desk and clock, quotation, money for clinics |
 
 Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
