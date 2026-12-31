@@ -440,7 +440,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Consequences:** the front desk still sees service names, because it types them, and a name can hint at an illness. Questions about totals need the insurance desk duty, because they are counted from claims. Several branches in one list come later.
 
 ## ADR-042: Waiting for an insurer, files on a request, and taking an approval back (EC-02 S4b)
-**Status:** approved with the S4b plan, 31 December 2026 (decisions K1 to K8). Built; acceptance is open. ADR-041 is kept for S5 and S6.
+**Status:** approved with the S4b plan, 31 December 2026 (decisions K1 to K8). Built and accepted by the owner on 31 December 2026. ADR-041 is kept for S5 and S6.
 
 **Context:** a clinic that had asked saw only "waiting". Nobody knew how long, there was no place to write down that the patient could not wait, medical proof went by other ways, and an approval given by mistake could not be corrected.
 

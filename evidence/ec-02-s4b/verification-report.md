@@ -1,6 +1,6 @@
 # EC-02 S4b: verification report
 
-Date: 31 December 2026. Code tested: commit `22c9ef2`. Result: **READY FOR REVIEW**. Only the owner can accept it. S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `22c9ef2`. Result: **ACCEPTED by the owner on 31 December 2026**, including the two review items below. S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md), numbers 3 to 6.
@@ -68,7 +68,7 @@ Two migrations add three tables, three columns and their rules. They were rehear
 - Nobody judges whether a question that paused the clock was needed. The number of pauses is shown.
 - The real virus scanner was tested with claim documents. Files on requests use the same code, but were tested with a pretend scanner only.
 - Checked with Chromium only, and not with a screen reader.
-- CI on GitHub: NOT RUN for this part until it is pushed.
+- CI on GitHub: NOT RUN when this report was written. The later result is in [PHASE-STATUS.md](../../PHASE-STATUS.md).
 
 ## Going back
 A request can live without a clock: the insurer's setting and the notes disturb nothing older. The database only goes forward; the backup is for emergencies.
