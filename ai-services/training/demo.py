@@ -1,11 +1,18 @@
 """Writes a few pretend bills to try by hand: for the demo member, with today's kind of prices."""
 
 import sys
-from datetime import date
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
 from .documents import Bill, pdf, picture, scanned_pdf
+
+LAGOS = timezone(timedelta(hours=1))  # Nigeria has no summer time
+
+
+def today(now: datetime) -> date:
+    """The day in Lagos, as ZubeClaim counts it. The container's own clock is still at yesterday from 00:00 to 01:00."""
+    return now.astimezone(LAGOS).date()
 
 
 def main(folder: Path, day: date) -> None:
@@ -26,4 +33,4 @@ def main(folder: Path, day: date) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), date.today())  # noqa: DTZ011 (a calendar day for a pretend bill)
+    main(Path(sys.argv[1]), today(datetime.now(UTC)))

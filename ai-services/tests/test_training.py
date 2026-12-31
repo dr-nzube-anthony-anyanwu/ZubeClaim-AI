@@ -1,8 +1,9 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from training.contract_cases import FILE, build
 from training.dataset import LIMIT, fingerprint, make
+from training.demo import today
 from training.evaluate import MODELS, main
 from training.features import history
 from training.rules import Claim, Item, hints
@@ -53,3 +54,8 @@ def test_training_again_gives_exactly_the_stored_model_and_report(tmp_path):
 
 def test_contract_file_is_current():
     assert FILE.read_text() == build()
+
+
+def test_a_pretend_bill_has_the_day_in_lagos_also_just_after_midnight():
+    assert today(datetime(2026, 12, 31, 22, 59, tzinfo=UTC)) == date(2026, 12, 31)
+    assert today(datetime(2026, 12, 31, 23, 0, tzinfo=UTC)) == date(2027, 1, 1)
