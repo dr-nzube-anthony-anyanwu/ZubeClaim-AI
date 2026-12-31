@@ -56,6 +56,10 @@ public sealed class GuardianTests
         using var child = await MemberDesk.JoinAsync(factory, desk.Insurer);
         var (adult, parent) = await AdultAsync(factory, desk.Insurer);
         using var _ = parent;
+        // The parent has cover and a check too. Without them, mixed records would look the same as separate ones.
+        await desk.Insurer.AddAsync("/api/v1/enrollments", new { memberId = adult, planVersionId = desk.Insurer.VersionId, startsOn = desk.Insurer.EnrolledFrom, endsOn = desk.Insurer.EnrolledTo });
+        var parentNumber = Assert.Single((await parent.JsonAsync("/api/v1/my/coverage")).EnumerateArray()).GetProperty("memberNumber").GetString()!;
+        Assert.Equal("Covered", (await desk.Insurer.AnswerAsync(number: parentNumber, born: new DateOnly(1984, 2, 3))).GetProperty("outcome").GetString());
         await AuthorizationDesk.ApprovedAsync(desk);
         var claim = await desk.UnderReviewAsync();
         using (await ClaimDesk.DecideAsync(desk.Reviewer, claim, "ServiceNotCovered", "Not covered by this plan.", "0.00"))
@@ -75,10 +79,9 @@ public sealed class GuardianTests
         }
 
         // The parent's own pages stay the parent's own, and the child sees nothing of the parent.
-        foreach (var page in new[] { "coverage", "claims", "authorizations", "cover-checks" })
-        {
-            Assert.Equal("[]", (await parent.JsonAsync($"/api/v1/my/{page}")).GetRawText());
-        }
+        Assert.Equal(parentNumber, Assert.Single((await parent.JsonAsync("/api/v1/my/coverage")).EnumerateArray()).GetProperty("memberNumber").GetString());
+        Assert.Equal((1, 0, 0), ((await parent.JsonAsync("/api/v1/my/cover-checks")).GetArrayLength(), (await parent.JsonAsync("/api/v1/my/claims")).GetArrayLength(),
+            (await parent.JsonAsync("/api/v1/my/authorizations")).GetArrayLength()));
 
         Assert.Equal(HttpStatusCode.NotFound, await parent.StatusAsync($"/api/v1/my/claims/{claim}"));
         await ExpectNothingAsync(child, adult, claim);
