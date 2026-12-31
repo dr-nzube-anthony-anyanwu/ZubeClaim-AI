@@ -219,6 +219,7 @@ public sealed class OutsideTests
         var id = await desk.RecordedAsync();
         var elsewhere = await other.RecordedAsync();
         await D.UploadAsync(desk.Admin, id);
+        var fresh = await desk.RecordedAsync(); // still its first version, so only the number of services protects it
         var (clinic, clerk, colleague, admin) = (desk.Clinic.Id, await MemberPortalTests.UserIdAsync(desk.Clerk), await MemberPortalTests.UserIdAsync(desk.Colleague), await MemberPortalTests.UserIdAsync(desk.Admin));
         string Step(string set) => $"UPDATE app.outside_records SET version = version + 1, {set} WHERE id = '{id}'";
         string Checked(Guid by, string how = "LookedInPortal") => Step($"state = 'Checked', checked_how = '{how}', checked_by = '{by}'");
@@ -236,6 +237,7 @@ public sealed class OutsideTests
             (colleague, "23514", Checked(colleague, "Guessed")), (colleague, "23514", Checked(colleague, "CalledBack")), (colleague, "23514", Step("state = 'Doubted'")), (colleague, "ZC003", Step("reason = 'Changed quietly.'")),
             (colleague, "23514", Step("state = 'Doubted', reason = 'Call 0801 234 5678'")),
             (clerk, "ZC003", $"INSERT INTO app.outside_services (id, record_id, position, description, quantity, eye) VALUES (gen_random_uuid(), '{id}', 2, 'Another lens', 1, 'Both')"),
+            (clerk, "ZC003", $"INSERT INTO app.outside_services (id, record_id, position, description, quantity, eye) VALUES (gen_random_uuid(), '{fresh}', 2, 'Another lens', 1, 'Both')"),
             (clerk, "42501", "UPDATE app.outside_services SET quantity = 9"), (clerk, "ZC003", $"DELETE FROM app.outside_files WHERE record_id = '{id}'"), (clerk, "ZC003", $"UPDATE app.outside_files SET scan = 'Infected' WHERE record_id = '{id}'"),
             (clerk, "ZC003", $"INSERT INTO app.outside_files (id, record_id, file_name, content_type, size, sha256, scan, uploaded_by, uploaded_at) VALUES (gen_random_uuid(), '{id}', 'x.pdf', 'application/pdf', 1, decode(repeat('00', 32), 'hex'), 'Clean', '{clerk}', now())"),
             (clerk, "42501", AddInsurer("ZC-Fictional Quick", clerk)), (admin, "23514", AddInsurer("A Real Company", admin)), (admin, "ZC003", AddInsurer(contracted, admin)), (admin, "23505", AddInsurer(D.InsurerName, admin)),
