@@ -96,6 +96,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 
 - 31 December 2026: **EC-02 S4a accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: the front desk still sees which services a patient gets, and everybody keeps all duties until an administrator changes them. The owner also authorized pushing it.
 - 31 December 2026: CI for S4a **failed** on commit `b7648db` in the browser step: the claim page was 2 pixels too wide on the narrowest phone for an authorization code with wide letters. Repeated here with the widest code, and corrected.
+- 31 December 2026: CI passed completely for S4a with the correction, commit `89a29d5`.
 
 Next: the owner approves the details of S4b, or something else. S4b, S5, S6 and Phase 09 stay closed.
 
