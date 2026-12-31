@@ -79,6 +79,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: EC-02 S2b complete. 698 tests passed, 0 failed, 0 skipped, in three clean builds; ten security scans passed; fourteen deliberate faults are caught, one of them only after a test was improved. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
 - 31 December 2026: **EC-02 S2b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: one insurer administrator is enough to make a link, and parents see everything until the 18th birthday; teenagers' privacy and separated parents need a lawyer before real data. The owner also authorized pushing it.
+- 31 December 2026: CI passed completely for S2b, commit `1ccdbbe`.
 
 Next: the owner authorizes planning of S3, or something else. S3 to S6 and Phase 09 stay closed.
 
