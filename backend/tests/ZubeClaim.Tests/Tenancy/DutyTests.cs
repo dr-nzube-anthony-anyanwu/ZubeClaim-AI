@@ -359,6 +359,13 @@ public sealed class DutyTests
                 (long)(await MemberPortalTests.AskAsync(billingId, of.Id, $"SELECT count(*) FROM app.{from}"))! > 0, (long)(await MemberPortalTests.AskAsync(admin, of.Id, $"SELECT count(*) FROM app.{from}"))! > 0));
         }
 
+        // The clerk is on both. Our program would refuse the rest earlier, so the database is asked directly.
+        foreach (var path in new[] { $"{Work}/Claim/{clinic.Claim}/take", $"{Work}/Authorization/{clinic.Request}/take" })
+        {
+            using var taken = await desk.Clerk.PostAsync(path);
+            Assert.Equal(HttpStatusCode.NoContent, taken.StatusCode);
+        }
+
         const string next = "version = version + 1";
         string Give(Guid who, int duties) => $"UPDATE app.staff_memberships SET duties = {duties} WHERE user_id = '{who}' RETURNING 1";
         foreach (var (who, state, sql) in new[]
@@ -369,6 +376,9 @@ public sealed class DutyTests
             (frontId, "ZC003", "SELECT app.set_my_duties(7)"), (frontId, "ZC003", $"INSERT INTO app.work_tasks (id, provider_id, kind, subject_id, taken_by, taken_at) VALUES (gen_random_uuid(), '{of.Id}', 'Claim', '{clinic.Claim}', '{frontId}', now())"),
             (clerk, "ZC003", $"INSERT INTO app.work_tasks (id, provider_id, kind, subject_id, taken_by, taken_at) VALUES (gen_random_uuid(), '{of.Id}', 'Claim', '{clinic.Claim}', '{billingId}', now())"),
             (clerk, "ZC003", $"INSERT INTO app.work_tasks (id, provider_id, kind, subject_id, taken_by, taken_at) VALUES (gen_random_uuid(), '{of.Id}', 'Claim', gen_random_uuid(), '{clerk}', now())"),
+            (billingId, "ZC003", $"UPDATE app.work_tasks SET taken_by = '{billingId}' WHERE subject_id = '{clinic.Claim}'"), (billingId, "ZC003", $"DELETE FROM app.work_tasks WHERE subject_id = '{clinic.Claim}'"),
+            (clerk, "ZC003", $"UPDATE app.work_tasks SET taken_by = '{frontId}' WHERE subject_id = '{clinic.Request}'"), (clerk, "ZC003", $"UPDATE app.work_tasks SET taken_by = '{billingId}' WHERE subject_id = '{clinic.Request}'"),
+            (clerk, "42501", $"UPDATE app.work_tasks SET subject_id = gen_random_uuid() WHERE subject_id = '{clinic.Claim}'"),
         })
         {
             try
