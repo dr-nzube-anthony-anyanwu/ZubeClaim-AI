@@ -58,7 +58,9 @@ Two migrations were rehearsed on a copy and on an empty database. Both structure
 - One older test counted "too busy" as "limit reached". It now checks the limit itself.
 
 ## The failed check on GitHub
-S1 failed once on GitHub, in the browser tests, and passed in the next run with the same program and tests. **The cause is still unknown.** It did not happen in any local run. A failed browser test now shows its reason on the page of the run.
+S1 failed once on GitHub, in the browser tests, and passed in the next run with the same program and tests. Its details were not visible then.
+
+**S2a failed on GitHub too, after it was pushed (commit `400227a`),** and this time the page showed the reason. The test reloaded the patient's page before the payment request was finished. The program was right; the test went on too early. With every sent request made 1.5 seconds slower, the same failure happened here, at the same line. The tests now wait for the answer after each confirmed step. The S1 failure probably had the same cause, but that cannot be proven.
 
 ## For your review
 1. **Every clinic employee sees all visits of the clinic,** as with claims today. Separate duties come with S4.

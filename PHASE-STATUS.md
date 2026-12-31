@@ -71,8 +71,10 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 30 December 2026: EC-02 S2a complete. 681 tests passed in each of two clean builds, none failed or skipped; ten security scans passed; 13 deliberate faults were caught. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
 - 31 December 2026: **EC-02 S2a accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: every clinic employee sees all visits of the clinic until S4, and a clinic can ask about cover again without the birth date while a visit is open. The owner also authorized pushing it.
+- 31 December 2026: CI for S2a **failed** on commit `400227a` in the browser step; the reader tests and scans after it did not run. Cause: a browser test reloaded a page before the payment request was finished. The program was right. The failure was repeated locally by slowing requests down, and the test helper was corrected. The owner authorized pushing this correction.
+- 31 December 2026: the owner authorized building EC-02 S2b, parents and guardians, once CI has passed. Pushing S2b needs a separate yes.
 
-Next: the owner authorizes the building of S2b, parents and guardians, or something else. S2b, S3 to S6 and Phase 09 stay closed.
+Next: CI must pass, then S2b is built. S3 to S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

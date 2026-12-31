@@ -40,7 +40,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S2a | 681 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S2a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S1 on commit `4ce7a86`, after one failure that is not explained yet (section 11). NOT RUN for S2a until it is pushed |
+| Checks on GitHub | Failed for S2a on commit `400227a`, because a browser test went on too early (section 10). The result of the correction is in [PHASE-STATUS.md](PHASE-STATUS.md) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -409,6 +409,7 @@ Read the part that matches your task before changing anything there.
 | A summary test failed in one of two clean builds: the job never started | The computer's clock jumped back 20 seconds, so "not before 18:59:22" was still in the future | A new job is ready at once; the time to wait is used only after a failure. A test now recreates the jump. Since S2a the list for reading documents does the same |
 | The test of the 100 open requests failed once in a clean build: 2 accepted instead of 5 | Most likely the computer was overloaded: "full" and "too busy" give the same answer, and the test counted both as full. Not proved | The test now checks what matters: every accepted request was kept, never more than 100, and an honest answer to everybody else |
 | Some tests set a time only one second into the past | This computer's clock jumps back 10 to 20 seconds every few minutes | They use an hour, and test helpers no longer look for "the newest" by time. **Leave a wide margin whenever a test touches time** |
+| The browser tests failed on GitHub for S2a (commit `400227a`), but never here | After "Yes, authorize" the test reloaded the patient's page at once. The payment request was still on its way, and that page does not refresh itself. A slower computer lost the race. Making every sent request 1.5 seconds slower repeated the same failure at the same line, and showed a second such place at "Accept" | Every confirmed step in the browser tests now waits for the server's answer. The program was right. The failure for S1 (commit `196782e`) probably had the same cause, but its details were never visible. **To find a race, slow the requests down on purpose; do not add retries** |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
@@ -447,7 +448,6 @@ Read the part that matches your task before changing anything there.
 | An unused approval can block a benefit for up to 104 days, and an insurer with one reviewer can get stuck | TR-77, TR-78 | Owner accepted; review with a real insurer |
 | Validity, late requests and rules for urgent care are our own choice | ADR-035 | An insurer and a lawyer, before real data |
 | The benefit pages and the clinic's reasons need a legal review | TR-80, ADR-034 | Before real data |
-| The browser tests failed once on GitHub (commit `196782e`) and passed in the next run with the same program and tests. Cause unknown. A failure now shows its reason on the run's page | S1 | Look at it when it returns; do not add retries |
 | The activity page sorts by time. If a computer's clock jumps back, two entries can stand in the wrong order; the entries themselves are right. A running number in the table would solve it | S2a | Phase 10, or earlier if the owner wants |
 | One claim-check test (`Work_is_done_once_survives_a_crash_and_stops_after_five_failures`) failed once in a deliberate-fault run and not in eight repeats. Likely cause, not proven: "try again" starts from the current time, and the clock jumped back. The check would only wait some seconds longer | S2a | With the next database change to the check queue |
 | Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |

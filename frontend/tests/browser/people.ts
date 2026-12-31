@@ -84,8 +84,11 @@ export class Person {
     await this.press(name);
     const box = this.page.getByRole("alertdialog", { name: "Are you sure?" });
     await expect(box).toContainText(question);
+    // The box closes before the server has answered. Going on too early shows other people the old state.
+    const answered = this.page.waitForResponse((response) => response.request().method() !== "GET");
     await box.getByRole("button", { name: yes, exact: true }).click();
     await expect(box).toBeHidden();
+    await answered;
   }
 
   async sees(text: string | RegExp): Promise<void> {
