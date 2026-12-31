@@ -44,7 +44,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S5 | 775 passed, 0 failed, 0 skipped, with three complete clean builds and two small corrections on the way, see the report |
 | Security scans | All 10 passed after EC-02 S5; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | NOT RUN for S5 until it is pushed. Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Checks on GitHub | Passed for S5 on commit `9090519`. Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 

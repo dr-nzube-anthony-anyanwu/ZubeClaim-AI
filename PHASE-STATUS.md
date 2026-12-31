@@ -105,6 +105,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: owner approved the S5 plan and building S5, including two database migrations after a tested backup, with decisions L1 to L8: front desk and insurance desk make quotations; two-step sign-in for it, also at the front desk; a service that still needs the insurer's yes counts as paid by the patient; at most one alternative, the cheaper for the patient first; the clinic records the patient's choice, without a signature; the patient or a verified parent sees it, the insurer does not; the check of a claim is advice, and only the two existing stops remain; no quotations for outside insurers. Pushing S5 needs its own yes.
 - 1 January 2027: EC-02 S5 complete. 775 tests passed, 0 failed, 0 skipped, with three complete clean builds and two small corrections on the way, see the report; ten security scans passed; fourteen deliberate faults are caught. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 1 January 2027: **EC-02 S5 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an estimate can be too friendly while a large decision waits for a second reviewer, and it assumes that the clinic charges its full price. The owner also authorized pushing it.
+- 1 January 2027: CI passed completely for S5, commit `9090519`.
 
 Next: the owner decides about planning S6. S6 and Phase 09 stay closed.
 

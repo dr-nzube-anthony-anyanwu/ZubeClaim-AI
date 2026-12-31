@@ -72,7 +72,7 @@ Two migrations add two tables and their rules. One accepted function changed: `a
 - The estimate is in English only, and printing depends on the browser.
 - A patient without an account sees it only on the clinic's screen or on paper.
 - Checked with Chromium only, and not with a screen reader.
-- CI on GitHub: NOT RUN for this part until it is pushed.
+- CI on GitHub passed completely on commit `9090519`, 1 January 2027.
 
 ## Going back
 The switch `BenefitOverview:Enabled` also stops new estimates; this use of the switch has no test of its own. Claims and approvals do not depend on them. The database only goes forward; the backup is for emergencies.
