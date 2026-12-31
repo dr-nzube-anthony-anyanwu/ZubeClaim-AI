@@ -35,7 +35,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S1, honest optical limits | Accepted by the owner. See [the report](evidence/ec-02-s1/verification-report.md) |
 | EC-02 S2a, one visit | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s2a/verification-report.md) |
 | EC-02 S2b, parents and guardians | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s2b/verification-report.md) |
-| EC-02 S3, insurers outside ZubeClaim | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s3/verification-report.md) |
+| EC-02 S3, insurers outside ZubeClaim | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s3/verification-report.md) |
 | EC-02, the rest | S4 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |

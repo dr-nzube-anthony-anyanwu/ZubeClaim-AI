@@ -404,7 +404,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Consequences:** one administrator is enough (G6), so a wrong link is possible; it is recorded and can be ended at once. Guardians without cover from the same insurer have no access. Privacy of teenagers and separated parents need a lawyer before real data.
 
 ## ADR-039: Answers of insurers outside ZubeClaim (EC-02 S3)
-**Status:** approved with the S3 plan, 31 December 2026 (decisions H1 to H7). Built on 31 December 2026; waits for the owner's acceptance.
+**Status:** approved with the S3 plan, 31 December 2026 (decisions H1 to H7). Built and accepted by the owner on 31 December 2026.
 
 **Context:** no HMO with a public interface was found. Clinics already get answers by telephone, email, letter and portals, and keep them on paper.
 

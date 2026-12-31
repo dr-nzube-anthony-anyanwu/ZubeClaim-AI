@@ -1,6 +1,6 @@
 # EC-02 S3: verification report
 
-Date: 31 December 2026. Code tested: commit `b3c1e6b`. Result: **READY_FOR_REVIEW**. S4 to S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `b3c1e6b`. Result: **ACCEPTED by the owner on 31 December 2026**, including the two review items below. S4 to S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 | Criterion | Result | Evidence |
