@@ -1,4 +1,4 @@
-import type { Eligibility, Quotation, QuotedOption, ReadinessItem, ReadinessKind } from "./api-client";
+import type { Eligibility, Quotation, QuotedOption, ReadinessItem } from "./api-client";
 import { findingText } from "./claim-text.ts";
 import { naira } from "./coverage-text.ts";
 import type { Tone } from "./status-tone.ts";
@@ -23,21 +23,22 @@ export function quotationState(q: Pick<Quotation, "isCurrent" | "chosenOption">)
   return q.isCurrent ? { text: "Good for now", tone: "info" } : { text: "Ended", tone: "neutral" };
 }
 
-const text: Record<ReadinessKind, (codes: string, until: string | null) => string> = {
-  NoServices: () => "There are no services yet.",
-  FileNotScanned: (codes) => `Not scanned, or infected: ${codes}. Scan or remove it.`,
-  EyeMissing: (codes) => `${codes}: say which eye. The plan asks for it.`,
-  ApprovalMissing: (codes) => `${codes}: the plan wants an authorization, and none that fits is linked.`,
-  ApprovalChoice: (codes) => `${codes}: two authorizations fit. Choose one under the service.`,
-  ApprovalEndsSoon: (codes, until) => `Authorization ${codes} must be used by ${until}. Send the claim before that.`,
-  NotPaid: (codes) => `${codes}: the plan does not pay for this, or not yet, or only together with a lens.`,
-  PriceAbovePlan: (codes) => `${codes}: your price is above the plan's limit. The insurer counts only its own limit.`,
-  MoreThanLeft: (codes) => `${codes}: more than what is left of a benefit or of the year.`,
-  DiffersFromVisit: () => "The services differ from the visit. Check that this is on purpose.",
-  CheckTooOld: () => "The coverage check is older than 24 hours, so prices and limits were not looked at. Check cover again in the visit.",
-};
-
-export const readinessText = (item: ReadinessItem): string => text[item.kind](item.codes.join(", "), item.until);
+export function readinessText({ kind, codes: list, until }: ReadinessItem): string {
+  const codes = list.join(", ");
+  switch (kind) {
+    case "NoServices": return "There are no services yet.";
+    case "FileNotScanned": return `Not scanned, or infected: ${codes}. Scan or remove it.`;
+    case "EyeMissing": return `${codes}: say which eye. The plan asks for it.`;
+    case "ApprovalMissing": return `${codes}: the plan wants an authorization, and none that fits is linked.`;
+    case "ApprovalChoice": return `${codes}: two authorizations fit. Choose one under the service.`;
+    case "ApprovalEndsSoon": return `Authorization ${codes} must be used by ${until}. Send the claim before that.`;
+    case "NotPaid": return `${codes}: the plan does not pay for this, or not yet, or only together with a lens.`;
+    case "PriceAbovePlan": return `${codes}: your price is above the plan's limit. The insurer counts only its own limit.`;
+    case "MoreThanLeft": return `${codes}: more than what is left of a benefit or of the year.`;
+    case "DiffersFromVisit": return "The services differ from the visit. Check that this is on purpose.";
+    case "CheckTooOld": return "The coverage check is older than 24 hours, so prices and limits were not looked at. Check cover again in the visit.";
+  }
+}
 
 /** Never "will be paid": the check knows only our fixed rules. */
 export function readinessSummary(items: ReadinessItem[]): { title: string; tone: "yes" | "unsure" | "no" } {
