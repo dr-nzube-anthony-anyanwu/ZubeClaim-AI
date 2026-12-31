@@ -8,29 +8,32 @@ import { Table } from "../../../../components/table";
 import { Area, Form } from "../../../../components/form";
 import { ApiError, get, send, type MyClaim } from "../../../../lib/api-client";
 import { eyeNote, memberStateText, reasonText } from "../../../../lib/claim-text";
+import { recordsOf, stepBy } from "../../../../lib/family-text";
 import { naira } from "../../../../lib/coverage-text";
 import { claimTone } from "../../../../lib/status-tone";
 
-export function MyClaimDetail({ id }: { id: string }) {
-  return <Only member>{() => <Detail id={id} />}</Only>;
+/** The person's own claim, or the claim of a child. The API answers only if the child is linked to this person. */
+export function MyClaimDetail({ id, child = null }: { id: string; child?: string | null }) {
+  return <Only member>{() => <Detail id={id} child={child} />}</Only>;
 }
 
-function Detail({ id }: { id: string }) {
+function Detail({ id, child }: { id: string; child: string | null }) {
   const [mine, setMine] = useState<MyClaim | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const path = `/my/claims/${encodeURIComponent(id)}`;
+  const back = recordsOf(child);
+  const path = `${back}/claims/${encodeURIComponent(id)}`;
   const load = useCallback(() => {
     get<MyClaim>(path).then(setMine, (error: unknown) =>
       setProblem(error instanceof ApiError && error.status === 404 ? "This claim was not found." : "Please try again."));
   }, [path]);
   useEffect(load, [load]);
 
-  if (problem) return <p role="alert">{problem} <Link href="/my">My cover</Link></p>;
+  if (problem) return <p role="alert">{problem} <Link href={back}>Go back</Link></p>;
   if (!mine) return <Loading />;
   const { claim } = mine;
   return (
     <>
-      <nav className="crumbs" aria-label="Back"><Link href="/my">Back to my cover</Link></nav>
+      <nav className="crumbs" aria-label="Back"><Link href={back}>{child ? "Back to your child's cover" : "Back to my cover"}</Link></nav>
       <div className="panel">
         <div className="card-head"><h2>{memberStateText[claim.state]}</h2><Pill tone={claimTone[claim.state]}>Total {naira(claim.total)}</Pill></div>
         <dl className="facts"><div><dt>Clinic</dt><dd>{claim.clinic}</dd></div><div><dt>Date</dt><dd>{claim.serviceDate}</dd></div><div><dt>Plan</dt><dd>{claim.planName}</dd></div><div><dt>Insurer</dt><dd>{claim.insurer}</dd></div></dl>
@@ -55,13 +58,13 @@ function Detail({ id }: { id: string }) {
         <div className="panel">
           <h2>Not satisfied? Ask for a second look</h2>
           <Form button="Appeal" onSend={async ({ message }) => { await send("POST", `${path}/appeal`, { version: claim.version, message }); load(); }}>
-            <p>A different reviewer will decide. You can appeal until the insurer starts the payment.{claim.clinicAccepted && " Your clinic accepted the decision, but you can still appeal."}</p>
+            <p>A different reviewer will decide. You can appeal until the insurer starts the payment.{claim.clinicAccepted && " Your clinic accepted the decision, but you can still appeal."}{child && " The record will say that a parent or guardian appealed for the child."}</p>
             <Area label="Why should it be looked at again?" name="message" hint="The insurer and the clinic will read this." />
           </Form>
         </div>
       )}
       <div className="panel"><h2>What happened so far</h2>
-        <ol className="timeline">{mine.steps.map((s) => <li key={s.at}><strong>{memberStateText[s.state]}{s.byMe && " (by you)"}</strong><time dateTime={s.at}>{new Date(s.at).toLocaleString()}</time></li>)}</ol></div>
+        <ol className="timeline">{mine.steps.map((s) => <li key={s.at}><strong>{memberStateText[s.state]}{stepBy(s)}</strong><time dateTime={s.at}>{new Date(s.at).toLocaleString()}</time></li>)}</ol></div>
     </>
   );
 }

@@ -116,6 +116,7 @@ async Task SeedAsync(string outbox)
     await SeedEyeCareAsync(now);
     await SeedAuthorizationAsync(now);
     await SeedVisitorAsync(now);
+    await SeedFamilyAsync(now);
     await DemoGlasses.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
@@ -270,6 +271,38 @@ async Task SeedVisitorAsync(DateTimeOffset now)
     database.Add(Enrollment.Create(insurer.Id, member.Id, version, from > version.StartsOn ? from : version.StartsOn, version.EndsOn, now));
     await database.SaveChangesAsync();
     Console.WriteLine($"Try a visit with member {number}, born {member.DateOfBirth:yyyy-MM-dd}.");
+}
+
+// A child and a partner of the first member, to try access for a parent. The insurer's administrator makes the link on the website.
+async Task SeedFamilyAsync(DateTimeOffset now)
+{
+    const string number = "SYN-CHILD-0001";
+    var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
+    if (await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == number))
+    {
+        return;
+    }
+
+    var version = await database.PlanVersions.Where(v => v.Status == PlanVersionStatus.Published && database.Plans.Any(p => p.Id == v.PlanId && p.InsurerId == insurer.Id && p.Name == "ZC-Fictional Eye Care Complete"))
+        .OrderByDescending(v => v.Number).FirstOrDefaultAsync();
+    if (version is null)
+    {
+        Console.WriteLine("The family example was left out, because the plan Eye Care Complete is missing.");
+        return;
+    }
+
+    var child = InsuredMember.Create(insurer.Id, number, "Fictional Child", new DateOnly(2017, 4, 12), null, now);
+    database.Add(child);
+    if (!await database.InsuredMembers.AnyAsync(m => m.InsurerId == insurer.Id && m.MemberNumber == "SYN-PARTNER-0001"))
+    {
+        database.Add(InsuredMember.Create(insurer.Id, "SYN-PARTNER-0001", "Fictional Partner", new DateOnly(1989, 11, 23), null, now));
+    }
+
+    await database.SaveChangesAsync();
+    var from = BusinessCalendar.Today(now).AddDays(-90);
+    database.Add(Enrollment.Create(insurer.Id, child.Id, version, from > version.StartsOn ? from : version.StartsOn, version.EndsOn, now));
+    await database.SaveChangesAsync();
+    Console.WriteLine($"Try access for a parent with child {number}, born {child.DateOfBirth:yyyy-MM-dd}.");
 }
 
 // A third fictional plan, where some services need the insurer's agreement before treatment. It has a member of its own.

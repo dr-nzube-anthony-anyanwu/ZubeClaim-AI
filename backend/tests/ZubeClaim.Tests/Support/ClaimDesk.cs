@@ -17,9 +17,9 @@ public sealed class ClaimDesk : IDisposable
     public required SecureClient SecondReviewer { get; init; }
     public SecureClient Clerk => Insurer.Clerk;
 
-    public static async Task<ClaimDesk> OpenAsync(ApiFactory factory, Func<Insurer, Task>? addToPlan = null)
+    public static async Task<ClaimDesk> OpenAsync(ApiFactory factory, Func<Insurer, Task>? addToPlan = null, DateOnly? born = null)
     {
-        var insurer = await Insurer.CreateAsync(factory, addToPlan);
+        var insurer = await Insurer.CreateAsync(factory, addToPlan, born);
         var world = new World(factory);
         return new ClaimDesk
         {

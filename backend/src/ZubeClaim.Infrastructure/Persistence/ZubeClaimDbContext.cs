@@ -33,6 +33,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<Invitation> Invitations => Set<Invitation>();
     public DbSet<InsuredMember> InsuredMembers => Set<InsuredMember>();
     public DbSet<MemberInvitation> MemberInvitations => Set<MemberInvitation>();
+    public DbSet<GuardianLink> GuardianLinks => Set<GuardianLink>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<SignInReset> SignInResets => Set<SignInReset>();
     public DbSet<InsurancePlan> Plans => Set<InsurancePlan>();
@@ -140,6 +141,18 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             member.HasIndex(m => new { m.InsurerId, m.UserId }).IsUnique().HasFilter("user_id IS NOT NULL");
             member.HasOne<Organization>().WithMany().HasForeignKey(m => m.InsurerId).OnDelete(DeleteBehavior.Restrict);
             member.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<GuardianLink>(link =>
+        {
+            link.ToTable("guardian_links", AppSchema);
+            link.Property(l => l.Id).ValueGeneratedNever();
+            link.HasIndex(l => new { l.ChildId, l.GuardianId }).IsUnique().HasFilter("ended_at IS NULL");
+            link.HasIndex(l => l.GuardianUserId);
+            link.HasIndex(l => l.InsurerId);
+            link.HasOne<Organization>().WithMany().HasForeignKey(l => l.InsurerId).OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<InsuredMember>().WithMany().HasForeignKey(l => l.ChildId).OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<InsuredMember>().WithMany().HasForeignKey(l => l.GuardianId).OnDelete(DeleteBehavior.Restrict);
+            link.HasOne<ApplicationUser>().WithMany().HasForeignKey(l => l.GuardianUserId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Entity<MemberInvitation>(invitation =>
         {

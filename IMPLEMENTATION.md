@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 30 December 2026, after EC-02 S2a. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 31 December 2026, after EC-02 S2b. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,9 +18,8 @@ Last updated: 30 December 2026, after EC-02 S2a. It holds no passwords, keys or 
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S2a. |
-| Start the next part | I authorize building EC-02 S2b, as planned. |
-| Ask for a new plan | I authorize EC-02 S3 planning. Prepare the plan. |
+| Finish a part | I accept EC-02 S2b. |
+| Start the next part | I authorize EC-02 S3 planning. Prepare the plan. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -35,12 +34,13 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-01c, authorization before treatment | Accepted by the owner. See [PHASE-STATUS.md](PHASE-STATUS.md) |
 | EC-02 S1, honest optical limits | Accepted by the owner. See [the report](evidence/ec-02-s1/verification-report.md) |
 | EC-02 S2a, one visit | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s2a/verification-report.md) |
-| EC-02, the rest | S2b (parents and guardians) is planned. S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| EC-02 S2b, parents and guardians | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s2b/verification-report.md) |
+| EC-02, the rest | S3 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S2a | 681 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-02 S2a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Failed for S2a on commit `400227a`, because a browser test went on too early (section 10). The result of the correction is in [PHASE-STATUS.md](PHASE-STATUS.md) |
+| Tests after EC-02 S2b | TOTAL_HERE passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-02 S2b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Passed for S2a on commit `78d5b56`, after one failure caused by a browser test that went on too early (section 10). NOT RUN for S2b until it is pushed |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -127,6 +127,7 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Authorization before treatment | `Domain/Authorizations/TreatmentAuthorization.cs`, `Infrastructure/Authorizations/AuthorizationService.cs`, and the database functions `active_holds`, `line_authorization` and `hold_benefit` |
 | Visits | `Domain/Visits/Visit.cs`, `Infrastructure/Visits/VisitService.cs`, pages in `frontend/app/visits` |
 | Which authorization a service uses | the database functions `line_authorizations` and `line_authorization` |
+| Parents and guardians | `Domain/Organizations/GuardianLink.cs`, `Infrastructure/Organizations/GuardianService.cs`, the database functions `my_children`, `viewed_members` and `concerns_me`, and the pages in `frontend/app/my/children` |
 | Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
 | Hint rules | `Domain/Intelligence/HintRules.cs`, and in Python `ai-services/training/rules.py` |
@@ -254,6 +255,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-01c Authorization | Agreement before treatment, benefit set aside | 591 |
 | EC-02 S1 Optical limits | Pairs by frames and lenses, larger limits, the eye, safe renewals | 659 |
 | EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
+| EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | TOTAL_HERE |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -331,6 +333,11 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **Decisions (ADR-037):** a visit connects and decides nothing; only the clinic sees it; a claim can use several authorizations, each belongs to one claim; when two fit, the clinic chooses; no plan prices in the list.
 - **The old link moved:** `claims.authorization_id` became the table `claim_authorizations`. The migration compares both before it removes the column.
 - **Order of locks:** first the claim, then the visit.
+
+### EC-02 S2b: parents and guardians
+- **Decisions (ADR-038):** only the insurer links; only children under 18; the link belongs to the verified person; it stops by itself on the 18th birthday; a parent can appeal, and the record says so.
+- **`my_members` still means only me.** A page about a child sets the child for one transaction, and `viewed_members` checks the link again.
+- **Staff stay out of their own child's claims,** also after the link ended (`concerns_me`). A new kind of decision or payment must ask it too.
 
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
@@ -410,6 +417,7 @@ Read the part that matches your task before changing anything there.
 | The test of the 100 open requests failed once in a clean build: 2 accepted instead of 5 | Most likely the computer was overloaded: "full" and "too busy" give the same answer, and the test counted both as full. Not proved | The test now checks what matters: every accepted request was kept, never more than 100, and an honest answer to everybody else |
 | Some tests set a time only one second into the past | This computer's clock jumps back 10 to 20 seconds every few minutes | They use an hour, and test helpers no longer look for "the newest" by time. **Leave a wide margin whenever a test touches time** |
 | The browser tests failed on GitHub for S2a (commit `400227a`), but never here | After "Yes, authorize" the test reloaded the patient's page at once. The payment request was still on its way, and that page does not refresh itself. A slower computer lost the race. Making every sent request 1.5 seconds slower repeated the same failure at the same line, and showed a second such place at "Accept" | Every confirmed step in the browser tests now waits for the server's answer. The program was right. The failure for S1 (commit `196782e`) probably had the same cause, but its details were never visible. **To find a race, slow the requests down on purpose; do not add retries** |
+| Every request to link a family failed with an error at first | The activity record accepts details only for a fixed list of settings, and I had added "Parent, BirthCertificate" | The rule stayed, and the detail was dropped; the link itself keeps the proof. **When an old protection stands in the way, first ask why it is there** |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
@@ -461,10 +469,9 @@ Read the part that matches your task before changing anything there.
 - Every insurer must use ZubeClaim (S3).
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 103 threats, 13 of them planned with EC-02 S2b to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 105 threats, 12 of them planned with EC-02 S3 to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 **The owner's notes for later parts (nothing built):**
-- S2b: verified access for a parent or guardian to dependants who may be seen.
 - S3: an authorization by telephone may be recorded without a document. Its verification status and its source must always be visible.
 - S4 and S5: look at them again after S3 is accepted. All S parts come before Phase 09.
 

@@ -166,6 +166,9 @@ public sealed class ClaimEvent
 
     /// <summary>True when the insured person took this step, not the clinic or the insurer.</summary>
     public bool ByMember { get; private set; }
+
+    /// <summary>True when a parent or guardian did it for a child. Then ByMember is true as well.</summary>
+    public bool ByGuardian { get; private set; }
     public DateTimeOffset At { get; private set; }
 
     public static ClaimEvent Record(Claim claim, ClaimState? from, Guid actorId, string? note, DateTimeOffset now) => new()

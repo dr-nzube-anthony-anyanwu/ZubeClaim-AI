@@ -58,7 +58,7 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
                                where m.OrganizationId == active.Id && people.Contains(u.Id)
                                select new { u.Id, u.DisplayName }).ToDictionaryAsync(u => u.Id, u => u.DisplayName, cancellationToken);
             return [.. page.Select(a => new AuditLine(a.At, a.Action,
-                a.ActorId is { } who && names.TryGetValue(who, out var name) ? name : a.Action.StartsWith("member.", StringComparison.Ordinal) || a.Action.EndsWith("_by_member", StringComparison.Ordinal) ? "An insured member" : "Someone else",
+                a.ActorId is { } who && names.TryGetValue(who, out var name) ? name : a.Action.EndsWith("_by_guardian", StringComparison.Ordinal) ? "A parent or guardian" : a.Action.StartsWith("member.", StringComparison.Ordinal) || a.Action.EndsWith("_by_member", StringComparison.Ordinal) ? "An insured member" : "Someone else",
                 a.Succeeded, a.Detail))];
         }, cancellationToken);
 

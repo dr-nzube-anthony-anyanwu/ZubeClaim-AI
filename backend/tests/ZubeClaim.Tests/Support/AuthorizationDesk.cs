@@ -11,14 +11,14 @@ public static class AuthorizationDesk
     public const string Root = "/api/v1/authorizations";
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static Task<ClaimDesk> OpenAsync(ApiFactory factory) => ClaimDesk.OpenAsync(factory, async insurer =>
+    public static Task<ClaimDesk> OpenAsync(ApiFactory factory, DateOnly? born = null) => ClaimDesk.OpenAsync(factory, async insurer =>
     {
         var version = $"/api/v1/plan-versions/{insurer.VersionId}";
         var lenses = await insurer.AddAsync($"{version}/benefits", new { code = "LENSES", name = "Lenses", times = 2, everyMonths = 24 });
         await insurer.AddAsync($"{version}/services", Service("LENS", "20000.00", lenses, true));
         await insurer.AddAsync($"{version}/services", Service("BASIC", "5000.00", lenses, false));
         await insurer.AddAsync($"{version}/services", Service("LASER", "300000.00", null, true));
-    });
+    }, born);
 
     private static object Service(string code, string price, Guid? benefit, bool needs) => new
     {

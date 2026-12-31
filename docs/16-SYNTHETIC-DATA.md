@@ -13,6 +13,7 @@ Referential integrity, no overlaps where disallowed, decimal totals reconcile, n
 - **Authorization example (EC-01c):** the plan ZC-Fictional Eye Care Complete, where progressive lenses, OCT scans and laser treatment need the insurer's agreement first, and its member SYN-EYE-0001, born 1979-03-15. Laser treatment is large enough for a second reviewer.
 - **Glasses example (EC-02 S1):** the plan ZC-Fictional Clear Sight in two versions, last year and now, with a larger limit for eye care and one pair of glasses in 24 months. Members SYN-GLASS-0001 (nothing used), 0002 (a pair bought last year) and 0003 (one lens replaced).
 - **Visit example (EC-02 S2a):** SYN-VISIT-0001 in the plan Eye Care Complete, without any earlier care.
+- **Family example (EC-02 S2b):** SYN-CHILD-0001, a child in the plan Eye Care Complete, and SYN-PARTNER-0001, an adult without a plan. No link is made, so that it can be tried.
 - **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
 - **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
 - **Demonstrations (owner's wish, 30 December 2026):** each part of EC-02 adds fictional examples with steps in START-HERE.md. One complete demonstration story with a script belongs to Phase 10.

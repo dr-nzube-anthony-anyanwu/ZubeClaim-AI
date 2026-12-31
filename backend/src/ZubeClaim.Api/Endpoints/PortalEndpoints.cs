@@ -39,30 +39,17 @@ public sealed class PortalEndpoints : IEndpointModule
     public void Map(IEndpointRouteBuilder endpoints)
     {
         var my = endpoints.MapGroup("/api/v1/my").RequireAuthorization(Policies.OwnRecords);
-        my.MapGet("/coverage", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            TypedResults.Ok((await portal.ListCoverageAsync(actors.Current!, cancel)).Select(c => new MyCoverageResponse(c.EnrollmentId, c.Insurer,
-                c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), Money.Write(c.Held), [.. c.Services.Select(s => new MyServiceResponse(s.Description,
-                    s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.Benefit,
-                    s.AmountLimit is { } limit ? Money.Write(limit) : null, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization, s.Counting, s.MoneyMonths))],
-                [.. c.Benefits.Select(b => new MyBenefitResponse(b.Name, b.AmountLimit is { } most ? Money.Write(most) : null,
-                    b.AmountLeft is { } left ? Money.Write(left) : null, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions,
-                    b.Counting, b.MoneyMonths, b.IsLarger, b.FramesLeft, b.LensesLeft, b.Larger))]))));
-        my.MapGet("/cover-checks", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            TypedResults.Ok(await portal.ListChecksAsync(actors.Current!, cancel)));
-        my.MapGet("/authorizations", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            TypedResults.Ok((await portal.ListAuthorizationsAsync(actors.Current!, cancel)).Select(a => new MyAuthorizationResponse(a.Id, a.Clinic, a.Insurer, a.TreatmentDate, a.State,
-                a.Code, a.ValidUntil, a.Note, a.IsUsed, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
-                    l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null, l.Eye))]))));
-        my.MapGet("/claims", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, cancel)).Select(Describe)));
-        my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            await portal.GetClaimAsync(actors.Current!, id, cancel) is not { } c ? TypedResults.NotFound() : TypedResults.Ok(new MyClaimResponse(Describe(c.Claim),
-                [.. c.Lines.Select(l => new MyClaimLineResponse(l.Description, l.Quantity, Money.Write(l.Amount), l.Eye))],
-                [.. c.Decisions.Select(d => new MyDecisionResponse(d.Number, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
-                    Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.At))],
-                [.. c.Payments.Select(p => new MyPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.At))], c.Steps)));
-        my.MapPost("/claims/{id:guid}/appeal", async Task<Results<NoContent, NotFound>> (Guid id, MessageRequest request, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
-            await portal.AppealAsync(actors.Current!, id, request.Version, request.Message, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
+        MapRecords(my);
+        my.MapGet("/children", async (IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok(await portal.ListChildrenAsync(actors.Current!, cancel)));
+        // The same pages about a child. A child that is not, or no longer, this person's looks like one that does not exist.
+        MapRecords(my.MapGroup("/children/{childId:guid}").AddEndpointFilter(async (context, next) =>
+        {
+            var services = context.HttpContext.RequestServices;
+            var children = await services.GetRequiredService<IMemberPortal>().ListChildrenAsync(
+                services.GetRequiredService<IActorAccessor>().Current!, context.HttpContext.RequestAborted);
+            return Child(context.HttpContext) is { } id && children.Any(c => c.Id == id) ? await next(context) : TypedResults.NotFound();
+        }));
 
         endpoints.MapGet("/api/v1/dashboard", async (IActorAccessor actors, IInsightService insight, CancellationToken cancel) =>
             TypedResults.Ok((await insight.GetDashboardAsync(actors.Current!, cancel)).Select(t =>
@@ -84,6 +71,36 @@ public sealed class PortalEndpoints : IEndpointModule
                 : throw new DomainRuleException("This works only for an active organization with exactly one administrator who belongs nowhere else."))
             .RequireRateLimiting(RateLimits.Credentials);
     }
+
+    private static void MapRecords(RouteGroupBuilder my)
+    {
+        my.MapGet("/coverage", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListCoverageAsync(actors.Current!, Child(http), cancel)).Select(c => new MyCoverageResponse(c.EnrollmentId, c.Insurer,
+                c.MemberNumber, c.MemberName, c.PlanName, c.StartsOn, c.EndsOn, Money.Write(c.AnnualLimit), Money.Write(c.Used), Money.Write(c.Held), [.. c.Services.Select(s => new MyServiceResponse(s.Description,
+                    s.IsCovered, s.MemberPercent, s.WaitingDays, s.MemberFixed is { } share ? Money.Write(share) : null, s.Category, s.Benefit,
+                    s.AmountLimit is { } limit ? Money.Write(limit) : null, s.Times, s.EveryMonths, s.Exclusions, s.NeedsAuthorization, s.Counting, s.MoneyMonths))],
+                [.. c.Benefits.Select(b => new MyBenefitResponse(b.Name, b.AmountLimit is { } most ? Money.Write(most) : null,
+                    b.AmountLeft is { } left ? Money.Write(left) : null, b.Times, b.EveryMonths, b.UnitsLeft, b.FreeAgainOn, b.Exclusions,
+                    b.Counting, b.MoneyMonths, b.IsLarger, b.FramesLeft, b.LensesLeft, b.Larger))]))));
+        my.MapGet("/cover-checks", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok(await portal.ListChecksAsync(actors.Current!, Child(http), cancel)));
+        my.MapGet("/authorizations", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListAuthorizationsAsync(actors.Current!, Child(http), cancel)).Select(a => new MyAuthorizationResponse(a.Id, a.Clinic, a.Insurer, a.TreatmentDate, a.State,
+                a.Code, a.ValidUntil, a.Note, a.IsUsed, a.RequestedAt, [.. a.Lines.Select(l => new MyAuthorizationLineResponse(l.Description, l.Quantity, l.Units,
+                    l.Allowed is { } allowed ? Money.Write(allowed) : null, l.MemberPays is { } share ? Money.Write(share) : null, l.Eye))]))));
+        my.MapGet("/claims", async (HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            TypedResults.Ok((await portal.ListClaimsAsync(actors.Current!, Child(http), cancel)).Select(Describe)));
+        my.MapGet("/claims/{id:guid}", async Task<Results<Ok<MyClaimResponse>, NotFound>> (Guid id, HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            await portal.GetClaimAsync(actors.Current!, Child(http), id, cancel) is not { } c ? TypedResults.NotFound() : TypedResults.Ok(new MyClaimResponse(Describe(c.Claim),
+                [.. c.Lines.Select(l => new MyClaimLineResponse(l.Description, l.Quantity, Money.Write(l.Amount), l.Eye))],
+                [.. c.Decisions.Select(d => new MyDecisionResponse(d.Number, d.Outcome, d.Reason, d.Note, Money.Write(d.Submitted),
+                    Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.At))],
+                [.. c.Payments.Select(p => new MyPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.At))], c.Steps)));
+        my.MapPost("/claims/{id:guid}/appeal", async Task<Results<NoContent, NotFound>> (Guid id, MessageRequest request, HttpContext http, IActorAccessor actors, IMemberPortal portal, CancellationToken cancel) =>
+            await portal.AppealAsync(actors.Current!, Child(http), id, request.Version, request.Message, cancel) ? TypedResults.NoContent() : TypedResults.NotFound());
+    }
+
+    private static Guid? Child(HttpContext http) => http.GetRouteValue("childId") is string id ? Guid.Parse(id) : null;
 
     private static MyClaimSummaryResponse Describe(MyClaimSummary c) => new(c.Id, c.Clinic, c.Insurer, c.PlanName, c.ServiceDate, c.State,
         c.Version, Money.Write(c.Total), c.ClinicAccepted, ClaimSteps.MemberMayAppeal(c.State));

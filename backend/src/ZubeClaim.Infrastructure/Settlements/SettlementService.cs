@@ -316,7 +316,7 @@ public sealed partial class SettlementService(ActorTransaction transactions, Aud
     {
         if (!await database.Database.SqlQuery<bool>($"SELECT app.may_pay({claimId}) AS \"Value\"").SingleAsync(cancellationToken))
         {
-            throw new DomainRuleException("You reviewed this claim, or it is about you. Another officer must handle its payment.");
+            throw new DomainRuleException("You reviewed this claim, or it is about you or your child. Another officer must handle its payment.");
         }
     }
 

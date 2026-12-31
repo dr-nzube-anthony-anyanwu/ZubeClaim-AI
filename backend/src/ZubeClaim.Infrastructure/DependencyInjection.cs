@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<OrganizationService>();
         services.AddScoped<IOrganizationService>(provider => provider.GetRequiredService<OrganizationService>());
         services.AddScoped<IAccessRequestService, AccessRequestService>();
+        services.AddScoped<IGuardianService, GuardianService>();
         services.AddSingleton<AccessRequestCleaner>();
         services.AddHostedService(provider => provider.GetRequiredService<AccessRequestCleaner>());
         services.AddScoped<ICoverageService, CoverageService>();

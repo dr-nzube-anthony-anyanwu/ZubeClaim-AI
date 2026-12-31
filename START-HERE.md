@@ -225,6 +225,34 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### A parent sees a child's cover
+Everything is made up. The parent is `SYN-MEM-0001` (`member@people.example`), the child is `SYN-CHILD-0001`, born 12 April 2017, and `SYN-PARTNER-0001` is an adult.
+
+You need the member's account with two-step sign-in. If you have not made it yet, first follow the steps for `member@people.example` above.
+
+1. As `admin@health-plan.example`, open **Account** and find **Parents and guardians**. Select **Link a parent or guardian to a child**.
+2. First try the partner: choose `SYN-PARTNER-0001` as the child, `SYN-MEM-0001` as the parent, **Parent**, and what you looked at, such as **Birth certificate**. Select **Link them** and confirm.
+
+   ✅ **You should see** "This member is 18 or older." Adults are never shown to anybody else.
+3. Now choose `SYN-CHILD-0001` as the child. Select **Link them** and confirm.
+
+   ✅ **You should see** a card that says **Can see this child**, and the last day.
+4. Sign in as `member@people.example` and open **My cover**.
+
+   ✅ **You should see** **My children** with the child's name. Your own cover below is unchanged.
+5. Select the child.
+
+   ✅ **You should see** "You see this as the parent of Fictional Child", with the child's plan and benefits.
+6. As the insurer's administrator, select **End this link** and confirm. Reload the child's page as the parent.
+
+   ✅ **You should see** "You cannot see this."
+
+| Try this too | What happens |
+|---|---|
+| Send a claim for the child as the clinic, refuse it as a reviewer, and appeal as the parent | Everybody sees "(by a parent or guardian)", without a name |
+| Copy the child's address and open it as somebody else | "You cannot see this" |
+| Open **Activity** as the administrator | Linking and ending are listed |
+
 ### One visit: type everything once
 A visit keeps one day of care together: the coverage check, the services, the insurer's agreements and the claim. Its patient is `SYN-VISIT-0001`, born 4 June 1991. Everything is made up.
 

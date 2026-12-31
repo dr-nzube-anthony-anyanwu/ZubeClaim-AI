@@ -23,7 +23,10 @@ public sealed record MyClaimLineView(string Description, int Quantity, decimal A
 public sealed record MyDecisionView(int Number, ClaimState Outcome, DecisionReason Reason, string? Note, decimal Submitted,
     decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
 public sealed record MyPaymentView(bool IsReversal, decimal Amount, DateTimeOffset At);
-public sealed record MyStepView(ClaimState State, bool ByMe, DateTimeOffset At);
+/// <summary>ByMe is the reader. Otherwise the patient or a parent or guardian may have acted, and nobody is named.</summary>
+public sealed record MyStepView(ClaimState State, bool ByMe, bool ByMember, bool ByGuardian, DateTimeOffset At);
+/// <summary>LastDay is the day before the 18th birthday.</summary>
+public sealed record MyChildView(Guid Id, string Name, string MemberNumber, string Insurer, GuardianRelation Relation, DateOnly LastDay);
 public sealed record MyClaimView(MyClaimSummary Claim, IReadOnlyList<MyClaimLineView> Lines, IReadOnlyList<MyDecisionView> Decisions,
     IReadOnlyList<MyPaymentView> Payments, IReadOnlyList<MyStepView> Steps);
 
@@ -34,14 +37,18 @@ public sealed record MyClaimView(MyClaimSummary Claim, IReadOnlyList<MyClaimLine
 public interface IMemberPortal
 {
     Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, CancellationToken cancellationToken);
+    /// <summary>Children this person may see today, as a verified parent or guardian.</summary>
+    Task<IReadOnlyList<MyChildView>> ListChildrenAsync(Actor actor, CancellationToken cancellationToken);
+
+    /// <summary>With a child's ID, this and the next questions are about that child. Without a valid link they find nothing.</summary>
+    Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
     /// <summary>Clinics that asked about this person in the last 12 months.</summary>
-    Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
     /// <summary>What clinics asked the insurer to agree to before treatment, and the answers.</summary>
-    Task<IReadOnlyList<MyAuthorizationView>> ListAuthorizationsAsync(Actor actor, CancellationToken cancellationToken);
-    Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken);
-    Task<MyClaimView?> GetClaimAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
-    Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MyAuthorizationView>> ListAuthorizationsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken);
+    Task<MyClaimView?> GetClaimAsync(Actor actor, Guid? childId, Guid claimId, CancellationToken cancellationToken);
+    Task<bool> AppealAsync(Actor actor, Guid? childId, Guid claimId, int version, string reason, CancellationToken cancellationToken);
 }
 
 public enum DashboardKey

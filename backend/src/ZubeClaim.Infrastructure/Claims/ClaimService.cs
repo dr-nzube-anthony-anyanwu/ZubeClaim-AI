@@ -86,7 +86,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                     !ours && d.NeedsSecondApproval, confirmations.GetValueOrDefault(d.Id)?.Agreed, confirmations.GetValueOrDefault(d.Id)?.Note, d.DecidedBy == actor.UserId))],
                 [.. history.Where(e => !ours || (e.To is not ClaimState.AwaitingSecondApproval && e.From is not ClaimState.AwaitingSecondApproval)
                         || e.To is ClaimState.Approved or ClaimState.PartiallyApproved)
-                    .Select(e => new ClaimEventView(e.To, e.Revision, e.Note, !e.ByMember && IsOurs(e, ours), e.ByMember, e.At))],
+                    .Select(e => new ClaimEventView(e.To, e.Revision, e.Note, !e.ByMember && IsOurs(e, ours), e.ByMember, e.ByGuardian, e.At))],
                 claim.AcceptedAt is not null,
                 [.. payments.Select(s => new ClaimPaymentView(s.Kind is SettlementKind.Reversal, s.Amount, s.Reference!, s.CompletedAt!.Value))],
                 new ClaimAuthorizationView([.. linked.Select(a => new LinkedAuthorization(a.Id, a.Code!, a.ValidUntil!.Value))],
@@ -262,7 +262,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             var may = await database.Database.SqlQuery<bool>($"SELECT app.may_decide({claimId}) AS \"Value\"").SingleAsync(cancellationToken);
             if (!may)
             {
-                throw new DomainRuleException("You already decided this claim, or it is about you. Another reviewer must take it.");
+                throw new DomainRuleException("You already decided this claim, or it is about you or your child. Another reviewer must take it.");
             }
 
             claim.AssignTo(actor.UserId);

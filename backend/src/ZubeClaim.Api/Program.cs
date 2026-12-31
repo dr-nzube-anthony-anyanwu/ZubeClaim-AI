@@ -58,6 +58,7 @@ builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, FoundationEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, AccountEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, OrganizationEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, GuardianEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, AccessRequestEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CoverageEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ClaimEndpoints>();

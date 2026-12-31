@@ -71,7 +71,7 @@ export function MemberAccounts() {
   return (
     <div className="panel">
       <h2>Members who can sign in</h2>
-      <p>A member with an account sees only their own cover and claims.</p>
+      <p>A member with an account sees only their own cover and claims, and those of a child linked below.</p>
       <State items={items} problem={problem} empty="No members yet. Add them under Plans and members." />
       {items?.map((m) => (
         <section className="card" key={`${m.id}-${m.hasAccount}`}>

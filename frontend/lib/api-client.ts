@@ -10,6 +10,14 @@ export interface Me {
 export interface Staff { id: string; displayName: string; email: string; role: Role; status: "Active" | "Suspended" }
 export interface Organization { id: string; type: OrganizationType; status: string; displayName: string }
 export interface InsuredMember { id: string; memberNumber: string; displayName: string; hasAccount: boolean }
+export type GuardianRelation = "Parent" | "LegalGuardian";
+/** What the insurer looked at. A fixed list, so nobody types private details. */
+export type GuardianProof = "BirthCertificate" | "CourtPaper" | "FamilyPlanRecords";
+export interface GuardianLink {
+  id: string; childNumber: string; childName: string; guardianNumber: string; guardianName: string; relation: GuardianRelation; proof: GuardianProof;
+  createdAt: string; lastDay: string; endedAt: string | null; isActive: boolean;
+}
+export interface MyChild { id: string; name: string; memberNumber: string; insurer: string; relation: GuardianRelation; lastDay: string }
 export interface Partner { id: string; name: string }
 export interface Contract { id: string; partnerId: string; partnerName: string; startsOn: string; endsOn: string | null }
 export type ServiceCategory = "Consultation" | "Refraction" | "Lenses" | "Frames" | "ContactLenses" | "Medication" | "Investigation" | "Procedure" | "Other";
@@ -46,7 +54,7 @@ export interface ClaimPayment { isReversal: boolean; amount: string; reference: 
 export interface Claim {
   id: string; partner: string; memberNumber: string; planName: string; serviceDate: string; state: ClaimState; version: number; isMine: boolean;
   limitLeft: string | null; revisions: ClaimRevision[]; documents: ClaimDocument[]; decisions: ClaimDecision[];
-  history: { state: ClaimState; revision: number; note: string | null; byUs: boolean; byMember: boolean; at: string }[];
+  history: { state: ClaimState; revision: number; note: string | null; byUs: boolean; byMember: boolean; byGuardian: boolean; at: string }[];
   isAccepted: boolean; payments: ClaimPayment[];
   /** "choose": two linked authorizations fit this service, so the clinic says which one. */
   authorization: { linked: { id: string; code: string; validUntil: string }[]; missing: string[]; choose: string[] };
@@ -99,7 +107,7 @@ export interface MyClaimSummary { id: string; clinic: string; insurer: string; p
 export interface MyClaim {
   claim: MyClaimSummary; lines: { description: string; quantity: number; amount: string; eye: EyeSide }[];
   decisions: { number: number; outcome: ClaimState; reason: DecisionReason; note: string | null; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
-  payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; at: string }[];
+  payments: { isReversal: boolean; amount: string; at: string }[]; steps: { state: ClaimState; byMe: boolean; byMember: boolean; byGuardian: boolean; at: string }[];
 }
 export type DashboardKey = "OpenVisits" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }

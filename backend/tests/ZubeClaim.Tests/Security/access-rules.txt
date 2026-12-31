@@ -21,6 +21,7 @@ GET /api/v1/dashboard InsurerOrProviderStaff
 GET /api/v1/eligibility/insurers ProviderStaff
 GET /api/v1/enrollments InsurerStaff
 GET /api/v1/foundation/protected signed-in
+GET /api/v1/guardian-links InsurerAdministrator
 GET /api/v1/insured-members signed-in
 GET /api/v1/insured-members/{id:guid} signed-in
 GET /api/v1/insurer-settings/authorization-days InsurerStaff
@@ -28,6 +29,12 @@ GET /api/v1/insurer-settings/second-approval InsurerStaff
 GET /api/v1/ledger FinanceReaders
 GET /api/v1/me signed-in
 GET /api/v1/my/authorizations OwnRecords
+GET /api/v1/my/children OwnRecords
+GET /api/v1/my/children/{childId:guid}/authorizations OwnRecords
+GET /api/v1/my/children/{childId:guid}/claims OwnRecords
+GET /api/v1/my/children/{childId:guid}/claims/{id:guid} OwnRecords
+GET /api/v1/my/children/{childId:guid}/cover-checks OwnRecords
+GET /api/v1/my/children/{childId:guid}/coverage OwnRecords
 GET /api/v1/my/claims OwnRecords
 GET /api/v1/my/claims/{id:guid} OwnRecords
 GET /api/v1/my/cover-checks OwnRecords
@@ -89,11 +96,14 @@ POST /api/v1/contracts InsurerAdministrator
 POST /api/v1/eligibility/benefits BenefitOverview+ProviderStaff
 POST /api/v1/eligibility/checks ProviderStaff
 POST /api/v1/enrollments InsurerAdministrator
+POST /api/v1/guardian-links InsurerAdministrator
+POST /api/v1/guardian-links/{id:guid}/end InsurerAdministrator
 POST /api/v1/insured-members InsurerAdministrator
 POST /api/v1/insured-members/{id:guid}/account InsurerAdministrator
 POST /api/v1/insurer-settings/authorization-days InsurerAdministrator
 POST /api/v1/insurer-settings/second-approval InsurerAdministrator
 POST /api/v1/me/active-organization signed-in
+POST /api/v1/my/children/{childId:guid}/claims/{id:guid}/appeal OwnRecords
 POST /api/v1/my/claims/{id:guid}/appeal OwnRecords
 POST /api/v1/notices/{id:guid}/read InsurerOrProviderStaff
 POST /api/v1/organizations PlatformOperator+Staff

@@ -10,6 +10,7 @@ import { Table } from "../../../components/table";
 import { ApiError, get, send, type Claim, type Hints as Found, type Me } from "../../../lib/api-client";
 import { actionsFor, eyeNote, findingText, reasonText, stateText } from "../../../lib/claim-text";
 import { roomsLeft } from "../../../lib/benefit-text";
+import { eventBy } from "../../../lib/family-text";
 import { naira } from "../../../lib/coverage-text";
 import { needsAnswer } from "../../../lib/hint-text";
 import { newestOnly } from "../../../lib/newest-only";
@@ -98,7 +99,7 @@ export function ClaimDetail({ id }: { id: string }) {
           <p>{naira(p.amount)}, reference {p.reference}, {new Date(p.completedAt).toLocaleString()}. No real money moved.</p>
         </div>))}
       <div className="panel"><h2>History</h2>
-        <ol className="timeline">{claim.history.map((e, i) => <li key={i}><strong>{stateText[e.state]}{e.byUs ? " (by us)" : e.byMember ? " (by the member)" : ""}</strong><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>{e.note && <p>&quot;{e.note}&quot;</p>}</li>)}</ol></div>
+        <ol className="timeline">{claim.history.map((e, i) => <li key={i}><strong>{stateText[e.state]}{eventBy(e)}</strong><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>{e.note && <p>&quot;{e.note}&quot;</p>}</li>)}</ol></div>
       </div>
       <div className="side">
       {actions.includes("submit") && (

@@ -158,7 +158,7 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
         {
             if (!await ScalarAsync<bool>(database, $"SELECT app.may_decide_authorization({authorizationId}) AS \"Value\"", cancellationToken))
             {
-                throw new DomainRuleException("Another reviewer must take this: it is about you, you already decided it, or you refused the same service for this person before.");
+                throw new DomainRuleException("Another reviewer must take this: it is about you or your child, you already decided it, or you refused the same service for this person before.");
             }
 
             var from = request.Take(actor.UserId);

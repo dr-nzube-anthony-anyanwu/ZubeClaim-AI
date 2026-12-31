@@ -796,6 +796,91 @@ test("one visit: services typed once, a second authorization during care, one cl
   await firstReviewer.sees("This page is not for your role.");
 });
 
+test("a verified parent follows the child's claim, appeals, and loses access when the link ends", async () => {
+  test.setTimeout(240_000);
+  const person = `${number}-CHILD`;
+  const born = day(-3300); // nine years old
+  const plan = await admin.send("/plans", { name: "ZC-Fictional Family" });
+  const version = await admin.send(`/plans/${plan.id}/versions`, { startsOn: day(-100), endsOn: day(200), annualLimit: "300000.00" });
+  await admin.send(`/plan-versions/${version.id}/services`, { code: "CONSULT", description: "Eye consultation", isCovered: true, price: "15000.00", memberPercent: 10, waitingDays: 0 });
+  await admin.send(`/plan-versions/${version.id}/publish`, {});
+  const { id: childId } = await admin.send("/insured-members", { memberNumber: person, displayName: "Fictional Child", dateOfBirth: born });
+  await admin.send("/insured-members", { memberNumber: `${number}-WIFE`, displayName: "Fictional Partner", dateOfBirth: "1986-07-08" });
+  await admin.send("/enrollments", { memberId: childId, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
+  await clerk.page.goto("/coverage");
+  await clerk.page.getByLabel("Member number").fill(person);
+  await clerk.page.getByLabel("Date of birth").fill(born);
+  await clerk.page.getByLabel("Date of service").fill(day(0));
+  await clerk.page.getByLabel("Service code").fill("CONSULT");
+  await clerk.press("Check");
+  await clerk.press("Start a claim");
+  await expect(clerk.page).toHaveURL(/\/claims\/[0-9a-f-]{36}$/);
+  const claim = new URL(clerk.page.url()).pathname;
+  await clerk.page.getByLabel("Code").fill("CONSULT");
+  await clerk.page.getByLabel("Description").fill("Eye consultation");
+  await clerk.page.getByLabel(/Price/).fill("15000.00");
+  await clerk.press("Save");
+  await clerk.sees("Total NGN 15,000.00");
+  await clerk.press("Submit to the insurer");
+  await clerk.sees("Submitted, waiting for a reviewer");
+  await firstReviewer.page.goto(claim);
+  await firstReviewer.press("Take this claim");
+  await firstReviewer.page.getByLabel(/Allow for CONSULT/).fill("0");
+  await firstReviewer.page.getByLabel("Main reason").selectOption("MissingEvidence");
+  await firstReviewer.page.getByLabel("Explanation for the clinic and the member").fill("Please send the report.");
+  await firstReviewer.pressAndAgree("Record decision", "It cannot be edited afterwards", "Yes, record it");
+  await firstReviewer.sees("Decision 1: Not approved");
+
+  const childPage = `/my/children/${childId}`;
+  await member.page.goto("/my");
+  await member.sees("Who asked about this cover");
+  await expect(member.page.getByRole("heading", { name: "My children" })).toHaveCount(0);
+  await member.page.goto(childPage);
+  await member.sees("You cannot see this.");
+
+  // The insurer links them. A partner is an adult, so that is refused.
+  const { page } = admin;
+  await page.goto("/account");
+  await page.getByText("Link a parent or guardian to a child").click();
+  for (const name of ["Child, under 18", "Parent or guardian, a member with an account"]) await expect(page.getByLabel(name)).toHaveValue(""); // nobody is chosen for the administrator
+  await page.getByLabel("Parent or guardian, a member with an account").selectOption({ label: `${number}, Fictional Patient` });
+  await page.getByLabel("Who is this to the child?").selectOption("Parent");
+  await page.getByLabel("What did you look at?").selectOption("Birth certificate");
+  await page.getByLabel("Child, under 18").selectOption({ label: `${number}-WIFE, Fictional Partner` });
+  await admin.pressAndAgree("Link them", "Fictional Partner", "Yes, I checked the proof");
+  await admin.sees("This member is 18 or older.");
+  await page.getByLabel("Child, under 18").selectOption({ label: `${person}, Fictional Child` });
+  await admin.pressAndAgree("Link them", "Fictional Child", "Yes, I checked the proof");
+  await admin.sees("Can see this child");
+  expect(await inspect(page, "/account", "insurer with a family link")).toEqual([]);
+
+  await member.page.goto("/my");
+  await expect(member.page.getByText(person)).toBeVisible();
+  expect(await inspect(member.page, "/my", "parent with a child")).toEqual([]);
+  await member.page.getByRole("link", { name: "Fictional Child" }).click();
+  await member.sees("You see this as the parent of Fictional Child");
+  await expect(member.page.getByText(number, { exact: true })).toHaveCount(0); // nothing of the parent's own cover
+  expect(await inspect(member.page, childPage, "child cover for a parent")).toEqual([]);
+  await member.page.getByRole("link", { name: clinic }).first().click();
+  await member.sees("Decision 1: Not approved");
+  await member.sees("The record will say that a parent or guardian appealed for the child.");
+  await member.page.getByLabel("Why should it be looked at again?").fill("The report is on its way.");
+  await member.press("Appeal");
+  await member.sees("(by you)");
+  expect(await inspect(member.page, childPage, "child claim for a parent")).toEqual([]);
+  await clerk.page.reload();
+  await clerk.sees("(by a parent or guardian)");
+  expect(await stranger.status(`${childPage}/coverage`)).toBe(404);
+
+  await admin.pressAndAgree("End this link", "It works at once", "Yes, end it");
+  await admin.sees("No access");
+  await member.page.reload();
+  await expect(member.page.getByText("This claim was not found.")).toBeVisible();
+  await member.page.goto(childPage);
+  await member.sees("You cannot see this.");
+  expect(member.problems).toEqual([]);
+});
+
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
@@ -993,9 +1078,9 @@ test("a final step can be left without anything happening", async () => {
 test("claims can be found, and signing out ends the session", async () => {
   const { page } = clerk;
   await page.goto("/claims");
-  await expect(page.getByText("6 of 6 claims")).toBeVisible();
+  await expect(page.getByText("7 of 7 claims")).toBeVisible();
   await page.getByLabel("Status").selectOption({ label: "Paid (simulated)" });
-  await expect(page.getByText("2 of 6 claims")).toBeVisible();
+  await expect(page.getByText("2 of 7 claims")).toBeVisible();
   await page.getByLabel("Find a member number or partner").fill("nobody");
   await clerk.sees("No claim fits.");
   await clerk.press("Sign out");

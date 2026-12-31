@@ -388,5 +388,20 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Limits:** care on another day needs a new visit; a service outside the plan is added on the claim; a service forgotten after sending needs another claim, as before.
 - **Rollback:** the button "Start a claim" still works without visits. The database goes forward only.
 
+## ADR-038: Verified parents and guardians (EC-02 S2b)
+**Status:** approved with the S2 plan, 30 December 2026 (decisions G5 to G7). Built on 31 December 2026; waits for the owner's acceptance.
+
+**Decision:** an insurer's administrator can link one adult member to one child under 18 of the same insurer, after looking at a birth certificate, a court paper or the family plan records. The adult then sees the child's cover, requests, claims and which clinics asked, and can appeal for the child.
+- **A separate context.** `my_members()` still means only the person. A page about a child sets the child in the transaction, and `viewed_members()` gives that child only if a valid link exists. So the person's own pages can never mix with a child's, and the setting alone opens nothing.
+- **The link belongs to a person,** not to an insurance record. It works only while the same account holds the parent's record. When the insurer ends that account, the links end too.
+- **It stops by itself** on the 18th birthday, calculated from the date on every request. No job has to run. Somebody born on 29 February turns 18 on 28 February.
+- **No self-service.** An administrator cannot make a link for their own account. Two-step sign-in is required.
+- **Staff who are parents:** nobody decides, confirms or pays a claim or an authorization of their own child (`concerns_me`). This stays true after the link has ended.
+- **Appeals** say "by a parent or guardian" to everybody, without a name.
+
+**Why not the easy way:** adding children to `my_members()` would have been one line. It would also have mixed two people's money and claims on one page, and would have let every later function that asks "is this me?" answer wrongly.
+
+**Consequences:** one administrator is enough (G6), so a wrong link is possible; it is recorded and can be ended at once. Guardians without cover from the same insurer have no access. Privacy of teenagers and separated parents need a lawyer before real data.
+
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

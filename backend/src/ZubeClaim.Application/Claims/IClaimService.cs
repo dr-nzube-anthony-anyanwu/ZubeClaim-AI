@@ -15,7 +15,7 @@ public sealed record ClaimDecisionView(int Round, ClaimState Outcome, DecisionRe
     decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset DecidedAt,
     bool NeedsSecondApproval, bool? SecondReviewerAgreed, string? SecondReviewerNote, bool ByMe);
 public sealed record ClaimPaymentView(bool IsReversal, decimal Amount, string Reference, DateTimeOffset CompletedAt);
-public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, bool ByMember, DateTimeOffset At);
+public sealed record ClaimEventView(ClaimState State, int Revision, string? Note, bool ByUs, bool ByMember, bool ByGuardian, DateTimeOffset At);
 public sealed record LinkedAuthorization(Guid Id, string Code, DateOnly ValidUntil);
 
 /// <summary>The linked authorizations, the services that need one but have none that fits, and the services for which the clinic must choose between two.</summary>

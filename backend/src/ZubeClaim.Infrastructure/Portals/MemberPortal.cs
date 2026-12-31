@@ -5,11 +5,13 @@ using ZubeClaim.Domain;
 using ZubeClaim.Domain.Authorizations;
 using ZubeClaim.Domain.Claims;
 using ZubeClaim.Domain.Coverage;
+using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Infrastructure.Persistence;
 
 namespace ZubeClaim.Infrastructure.Portals;
 
-/// <summary>Reads only the "my_" functions. No organization is set, so staff rights never mix with a member's own view.</summary>
+/// <summary>Reads only the "my_" functions. No organization is set, so staff rights never mix with a member's own view.
+/// Those functions answer about the person, or about one child if the database finds a valid link (ADR-038).</summary>
 public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
 {
     private sealed record CoverageRow(Guid EnrollmentId, string Insurer, string MemberNumber, string MemberName, string PlanName,
@@ -25,14 +27,21 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
     private sealed record ClaimRow(Guid Id, string Clinic, string Insurer, string PlanName, DateOnly ServiceDate, string State, int Version, decimal Total, bool ClinicAccepted);
     private sealed record DecisionRow(int Number, string Outcome, string Reason, string? Note, decimal Submitted, decimal Allowed,
         decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
-    private sealed record StepRow(int Position, string State, bool ByMe, DateTimeOffset At);
+    private sealed record StepRow(int Position, string State, bool ByMe, bool ByMember, bool ByGuardian, DateTimeOffset At);
+    private sealed record ChildRow(Guid Id, string Name, string MemberNumber, string Insurer, string Relation, DateOnly LastDay);
 
     public Task<bool> IsMemberAsync(Guid userId, CancellationToken cancellationToken) =>
         transactions.RunAsync(userId, null, database => database.Database
             .SqlQuery<bool>($"SELECT EXISTS (SELECT FROM app.my_members()) AS \"Value\"").SingleAsync(cancellationToken), cancellationToken);
 
-    public Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, CancellationToken cancellationToken) =>
-        RunAsync<IReadOnlyList<MyCoverageView>>(actor, async database =>
+    public Task<IReadOnlyList<MyChildView>> ListChildrenAsync(Actor actor, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyChildView>>(actor, null, async database => [.. (await database.Database.SqlQuery<ChildRow>($"""
+            SELECT id AS "Id", name AS "Name", member_number AS "MemberNumber", insurer AS "Insurer", relation AS "Relation", last_day AS "LastDay" FROM app.my_children()
+            """).ToListAsync(cancellationToken)).OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.MemberNumber, StringComparer.Ordinal)
+            .Select(c => new MyChildView(c.Id, c.Name, c.MemberNumber, c.Insurer, Enum.Parse<GuardianRelation>(c.Relation), c.LastDay))], cancellationToken);
+
+    public Task<IReadOnlyList<MyCoverageView>> ListCoverageAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyCoverageView>>(actor, childId, async database =>
         {
             var rows = await database.Database.SqlQuery<CoverageRow>($"""
                 SELECT enrollment_id AS "EnrollmentId", insurer AS "Insurer", member_number AS "MemberNumber", member_name AS "MemberName", plan_name AS "PlanName",
@@ -60,13 +69,13 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                         Enum.Parse<BenefitCounting>(b.Counting), b.MoneyMonths, b.IsLarger, b.FramesLeft, b.LensesLeft, b.Larger))]))];
         }, cancellationToken);
 
-    public Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, CancellationToken cancellationToken) =>
-        RunAsync<IReadOnlyList<MyCoverCheckView>>(actor, async database => await database.Database.SqlQuery<MyCoverCheckView>($"""
+    public Task<IReadOnlyList<MyCoverCheckView>> ListChecksAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyCoverCheckView>>(actor, childId, async database => await database.Database.SqlQuery<MyCoverCheckView>($"""
             SELECT clinic AS "Clinic", insurer AS "Insurer", at AS "At", all_benefits AS "AllBenefits" FROM app.my_cover_checks()
             """).ToListAsync(cancellationToken), cancellationToken);
 
-    public Task<IReadOnlyList<MyAuthorizationView>> ListAuthorizationsAsync(Actor actor, CancellationToken cancellationToken) =>
-        RunAsync<IReadOnlyList<MyAuthorizationView>>(actor, async database =>
+    public Task<IReadOnlyList<MyAuthorizationView>> ListAuthorizationsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyAuthorizationView>>(actor, childId, async database =>
         {
             var rows = await database.Database.SqlQuery<AuthorizationRow>($"""
                 SELECT id AS "Id", clinic AS "Clinic", insurer AS "Insurer", treatment_date AS "TreatmentDate", state AS "State", code AS "Code", valid_until AS "ValidUntil",
@@ -81,12 +90,12 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
                 [.. lines[r.Id].Select(l => new MyAuthorizationLineView(l.Description, l.Quantity, l.Units, l.Allowed, l.MemberPays, Enum.Parse<EyeSide>(l.Eye)))]))];
         }, cancellationToken);
 
-    public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, CancellationToken cancellationToken) =>
-        RunAsync<IReadOnlyList<MyClaimSummary>>(actor, async database =>
+    public Task<IReadOnlyList<MyClaimSummary>> ListClaimsAsync(Actor actor, Guid? childId, CancellationToken cancellationToken) =>
+        RunAsync<IReadOnlyList<MyClaimSummary>>(actor, childId, async database =>
             [.. (await ClaimsAsync(database, cancellationToken)).OrderByDescending(c => c.ServiceDate)], cancellationToken);
 
-    public Task<MyClaimView?> GetClaimAsync(Actor actor, Guid claimId, CancellationToken cancellationToken) =>
-        RunAsync(actor, async database =>
+    public Task<MyClaimView?> GetClaimAsync(Actor actor, Guid? childId, Guid claimId, CancellationToken cancellationToken) =>
+        RunAsync(actor, childId, async database =>
         {
             if ((await ClaimsAsync(database, cancellationToken)).SingleOrDefault(c => c.Id == claimId) is not { } claim)
             {
@@ -102,16 +111,16 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
             var payments = await database.Database.SqlQuery<MyPaymentView>(
                 $"SELECT is_reversal AS \"IsReversal\", amount AS \"Amount\", at AS \"At\" FROM app.my_claim_payments({claimId})").ToListAsync(cancellationToken);
             var steps = await database.Database.SqlQuery<StepRow>(
-                $"SELECT step AS \"Position\", state AS \"State\", by_me AS \"ByMe\", at AS \"At\" FROM app.my_claim_steps({claimId})").ToListAsync(cancellationToken);
+                $"SELECT step AS \"Position\", state AS \"State\", by_me AS \"ByMe\", by_member AS \"ByMember\", by_guardian AS \"ByGuardian\", at AS \"At\" FROM app.my_claim_steps({claimId})").ToListAsync(cancellationToken);
             return new MyClaimView(claim, [.. lines.Select(l => new MyClaimLineView(l.Description, l.Quantity, l.Amount, Enum.Parse<EyeSide>(l.Eye)))],
                 [.. decisions.OrderBy(d => d.Number).Select(d => new MyDecisionView(d.Number, Enum.Parse<ClaimState>(d.Outcome), Enum.Parse<DecisionReason>(d.Reason),
                     d.Note, d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.At))],
                 [.. payments.OrderBy(p => p.At)],
-                [.. steps.OrderBy(s => s.Position).Select(s => new MyStepView(Enum.Parse<ClaimState>(s.State), s.ByMe, s.At))]);
+                [.. steps.OrderBy(s => s.Position).Select(s => new MyStepView(Enum.Parse<ClaimState>(s.State), s.ByMe, s.ByMember, s.ByGuardian, s.At))]);
         }, cancellationToken);
 
-    public Task<bool> AppealAsync(Actor actor, Guid claimId, int version, string reason, CancellationToken cancellationToken) =>
-        RunAsync(actor, async database =>
+    public Task<bool> AppealAsync(Actor actor, Guid? childId, Guid claimId, int version, string reason, CancellationToken cancellationToken) =>
+        RunAsync(actor, childId, async database =>
         {
             if ((await ClaimsAsync(database, cancellationToken)).SingleOrDefault(c => c.Id == claimId) is not { } claim)
             {
@@ -140,8 +149,8 @@ public sealed class MemberPortal(ActorTransaction transactions) : IMemberPortal
             """).ToListAsync(cancellationToken)).Select(c => new MyClaimSummary(
                 c.Id, c.Clinic, c.Insurer, c.PlanName, c.ServiceDate, Enum.Parse<ClaimState>(c.State), c.Version, c.Total, c.ClinicAccepted))];
 
-    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
+    private Task<T> RunAsync<T>(Actor actor, Guid? childId, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
         actor.UsedTwoSteps
-            ? transactions.RunAsync(actor.UserId, null, work, cancellationToken)
+            ? transactions.RunAsync(actor.UserId, null, work, cancellationToken, childId: childId)
             : throw new DomainRuleException("First set up two-step sign-in.");
 }

@@ -22,11 +22,11 @@ public sealed class Insurer : IDisposable
     public Guid MemberId { get; private set; }
     public Guid EnrollmentId { get; private set; }
     public string MemberNumber { get; } = $"SYN-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}";
-    public DateOnly BirthDate { get; } = new(1985, 5, 17);
+    public DateOnly BirthDate { get; private init; } = new(1985, 5, 17);
     public DateOnly EnrolledFrom { get; } = Today.AddDays(-100);
     public DateOnly EnrolledTo { get; } = Today.AddDays(60);
 
-    public static async Task<Insurer> CreateAsync(ApiFactory factory, Func<Insurer, Task>? addToPlan = null)
+    public static async Task<Insurer> CreateAsync(ApiFactory factory, Func<Insurer, Task>? addToPlan = null, DateOnly? born = null)
     {
         var world = new World(factory);
         var organization = await World.OrganizationAsync(OrganizationType.Insurer);
@@ -36,6 +36,7 @@ public sealed class Insurer : IDisposable
             Organization = organization,
             Admin = (await world.StaffAsync(organization, StaffRole.InsurerAdmin)).Client,
             Clinic = clinic,
+            BirthDate = born ?? new DateOnly(1985, 5, 17),
             Clerk = (await world.StaffAsync(clinic, StaffRole.ProviderClerk)).Client,
         };
         insurer.PlanId = await insurer.AddAsync("/api/v1/plans", new { name = "ZC-Fictional Gold" });

@@ -24,6 +24,9 @@ Dates: one pair in 24 months, last on 29 February 2024: again from 28 February 2
 Requested -> UnderReview -> Approved | PartiallyApproved | Refused, or -> NeedsInformation -> Requested. Large amounts: UnderReview -> AwaitingSecondApproval -> Approved | PartiallyApproved, or back to UnderReview. The clinic may cancel until a claim uses it. Order for a claim: price limit and agreed price, agreed pieces and amount, member's share, benefit limit, yearly limit. Example, fictional: two progressive lenses for NGN 40,000 each are requested and one is approved. The patient's share is 20%, so NGN 32,000 of the insurer's part is set aside. A claim for two gets at most one; after its decision NGN 32,000 counts as used, once.
 ## The visit (EC-02 S2a, ADR-037)
 Open -> Sent when its claim is submitted, or -> Closed without a claim. One open visit for a patient, clinic and day. A visit can be used until 14 days after care. The claim takes services and approved authorizations from it while it is a draft; afterwards nothing in the visit can reach the claim. A claim can use several authorizations; each authorization belongs to one claim that is not cancelled.
+
+## A parent or guardian (EC-02 S2b, ADR-038)
+A verified parent or guardian can appeal for a child under 18, at the same steps as an insured person. The history says "by a parent or guardian". Staff of the insurer never take, decide, confirm or pay a claim or an authorization of their own child, also after the link has ended.
 ## Settlement
 Immutable decision amount; two distinct roles for preparation and approval; unique idempotency key by settlement obligation. Ledger entries append-only, correction by reversal; simulated payment reference and reconciliation record. Never move real money. Retry after status lookup; never duplicate a settlement on uncertain response.
 ## Example (fictional)
