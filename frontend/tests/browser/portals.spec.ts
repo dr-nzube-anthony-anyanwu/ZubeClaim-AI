@@ -1046,10 +1046,19 @@ test("front desk, insurance desk and billing each see their own part, and hand w
 async function inspect(page: Page, path: string, name = path): Promise<string[]> {
   const findings: string[] = [];
   await expect(page.getByText("Loading", { exact: true })).toHaveCount(0);
+  // Codes are random. With the widest letters the page must fit too, not only on lucky days.
+  await page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replace(/DEMO-AUTH-[A-Z0-9]{10}/g, "DEMO-AUTH-WWWWWWWWWW");
+  });
   for (const width of [390, 768, 1280, 360, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (extra > 0) findings.push(`${name} at ${width}: ${extra} pixels too wide`);
+    if (extra > 0) {
+      const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth && !e.closest(".table-scroll"))
+        .map((e) => `${e.tagName.toLowerCase()} "${(e.textContent ?? "").slice(0, 40)}"`).slice(-2).join(", "));
+      findings.push(`${name} at ${width}: ${extra} pixels too wide, ${wide}`);
+    }
     if (width !== 360 && width !== 1440) continue; // the same content; checking the smallest and largest is enough
     // Only when asked: pictures for a design review. All people and claims in them are made up.
     if (process.env.ZUBECLAIM_PICTURES) await page.screenshot({ fullPage: true, timeout: 60_000, path: `${process.env.ZUBECLAIM_PICTURES}/${name.replace(/[0-9a-f-]{36}/, "one").replace(/[^a-z0-9]+/gi, "_")}-${width}.png` });

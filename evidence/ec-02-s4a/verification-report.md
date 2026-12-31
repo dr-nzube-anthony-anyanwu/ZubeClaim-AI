@@ -69,7 +69,7 @@ Two migrations add two columns, one table and extra conditions. No accepted rule
 - A person who is suspended as the last one at the insurance desk leaves the clinic without anybody who can send claims, until the administrator gives the duty to somebody.
 - The list of work loads the newest 200 of each kind.
 - Checked with Chromium only, and not with a screen reader.
-- CI on GitHub for this work: **NOT RUN** until pushed.
+- CI on GitHub **failed** on commit `b7648db` in the browser step; the reader tests and scans after it did not run. The claim page was 2 pixels too wide on the narrowest phone when an authorization code had many wide letters. The page had been so since S2a. Long buttons now wrap, and the check uses the widest code. The later result is in [PHASE-STATUS.md](../../PHASE-STATUS.md).
 
 ## Going back
 Giving everybody all three duties is the same as before. The database only goes forward; the backup is for emergencies.

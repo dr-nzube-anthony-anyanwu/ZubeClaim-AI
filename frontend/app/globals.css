@@ -31,7 +31,7 @@ button.plain { background:none; color:var(--midnight); padding:8px; } button.pla
 button:disabled { opacity:.65; cursor:wait; }
 :is(a, button, input, select, textarea, summary, [tabindex="0"]):focus-visible { outline:3px solid var(--violet); outline-offset:3px; border-radius:8px; }
 
-.form { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; max-width:460px; } .form > button { justify-self:start; }
+.form { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; max-width:460px; } .form > button { justify-self:start; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
 .field { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; font-weight:600; font-size:15px; } .field small { font-weight:400; color:var(--slate); font-size:14px; line-height:1.5; }
 .field :is(input, select, textarea) { font:inherit; font-size:16px; font-weight:400; width:100%; min-height:46px; padding:10px 14px; border:1px solid var(--input-line); border-radius:10px; background:white; color:var(--midnight); }
 .field input[type="file"] { padding:8px; } .field input[type="file"]::file-selector-button { font:inherit; font-size:14px; font-weight:600; border:0; border-radius:8px; padding:7px 14px; margin-right:12px; background:var(--teal-tint); color:var(--teal-deep); cursor:pointer; }

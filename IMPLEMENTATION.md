@@ -42,7 +42,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S4a | 742 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S4a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S3 on commit `8225f7c`. NOT RUN for S4a until it is pushed. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Checks on GitHub | Failed for S4a on commit `b7648db`: a page was 2 pixels too wide (section 10). The result of the correction is in [PHASE-STATUS.md](PHASE-STATUS.md). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -443,6 +443,7 @@ Read the part that matches your task before changing anything there.
 | The form for inviting staff started with the most powerful role | A list without a choice shows its first entry | It starts empty. **Never let a form choose a person, a role or a right by itself.** The same mistake was in the family form (S2b) |
 | Tests failed now and then with "service unavailable" | I first blamed the busy computer. The database log showed the real reason: the list of access requests cleaned up all 22,000 names again for each request and took over 10 seconds | The work is done once for the whole list: 0.6 instead of 30.6 seconds. **"The computer was busy" is a guess until the log says so** |
 | After that, a different test still failed in each clean build | The Windows clock was 14 seconds slow and its time service was stopped. Ubuntu corrected the time from the internet, Windows set it back, four times a minute. The database driver very probably measures its 3-second limit with this clock | The owner synchronized the Windows clock. Two clean builds then passed without a single jump. **If random tests fail, first watch the clock for a minute.** This also explains the clock jumps noted since S1 |
+| The browser tests failed on GitHub for S4a (commit `b7648db`): a page was 2 pixels too wide on the narrowest phone | A button names an authorization code. Codes are random, and this one had many wide letters. The page had been so since S2a and passed by luck | Long buttons wrap onto a second line. The check now replaces every code with the widest one. **If data is random, test with the worst case, not with today's** |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
