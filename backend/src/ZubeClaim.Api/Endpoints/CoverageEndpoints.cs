@@ -135,7 +135,7 @@ public sealed class CoverageEndpoints(IOptions<OverviewOptions> overview) : IEnd
         endpoints.MapGet("/api/v1/contracts", async (IActorAccessor actors, ICoverageService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListContractsAsync(actors.Current!, cancel))).RequireAuthorization(Policies.InsurerOrProviderStaff);
 
-        var provider = endpoints.MapGroup("/api/v1/eligibility").RequireAuthorization(Policies.ProviderStaff);
+        var provider = endpoints.MapGroup("/api/v1/eligibility").RequireAuthorization(Policies.FrontDesk);
         provider.MapGet("/insurers", async (IActorAccessor actors, IEligibilityService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListInsurersAsync(actors.Current!, cancel)));
         provider.MapPost("/checks", CheckAsync);

@@ -123,6 +123,10 @@ async Task SeedAsync(string outbox)
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");
     await InviteAsync(insurer, StaffRole.ClaimsReviewer, outbox, now, "reviewer-one@health-plan.example", "reviewer-two@health-plan.example");
+    // Two more people at the clinic, to see what the front desk and billing see.
+    var eyeClinic = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Eye Clinic");
+    await InviteAsync(eyeClinic, StaffRole.ProviderClerk, outbox, now, "reception@eye-clinic.example");
+    await InviteWithAsync(eyeClinic, StaffRole.ProviderClerk, ClinicDuties.Billing, outbox, now, "billing@eye-clinic.example");
     await InviteAsync(insurer, StaffRole.SettlementOfficer, outbox, now, "officer-one@health-plan.example", "officer-two@health-plan.example");
 
     // A separate insurer with claims that show hints.
@@ -145,7 +149,9 @@ async Task SeedAsync(string outbox)
     }
 }
 
-async Task InviteAsync(Organization insurer, StaffRole role, string outbox, DateTimeOffset now, params string[] emails)
+Task InviteAsync(Organization insurer, StaffRole role, string outbox, DateTimeOffset now, params string[] emails) => InviteWithAsync(insurer, role, null, outbox, now, emails);
+
+async Task InviteWithAsync(Organization insurer, StaffRole role, ClinicDuties? duties, string outbox, DateTimeOffset now, params string[] emails)
 {
     var delivery = new FileInvitationDelivery(Options.Create(new InvitationOptions { OutboxDirectory = outbox }));
     foreach (var email in emails)
@@ -157,7 +163,7 @@ async Task InviteAsync(Organization insurer, StaffRole role, string outbox, Date
         }
 
         var (token, hash) = InvitationTokens.Create();
-        var invitation = Invitation.Create(insurer, address, role, hash, null, now);
+        var invitation = Invitation.Create(insurer, address, role, hash, null, now, duties);
         database.Invitations.Add(invitation);
         await database.SaveChangesAsync();
         await delivery.DeliverAsync(invitation.Id, email, insurer.DisplayName, token, CancellationToken.None);

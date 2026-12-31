@@ -12,7 +12,7 @@ import { authorizationText, authorizationTone, goodFor } from "../../lib/authori
 
 export function AuthorizationList() {
   return (
-    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "Auditor"]}>
+    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "Auditor"]} duties={["InsuranceDesk"]}>
       {({ organization }) => <List isClinic={organization?.type === "Provider"} />}
     </Only>
   );

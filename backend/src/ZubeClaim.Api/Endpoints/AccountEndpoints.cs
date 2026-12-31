@@ -34,10 +34,11 @@ public sealed record CsrfResponse(string Token);
 public sealed record StepResponse(string Next);
 public sealed record TwoStepSecretResponse(string Secret, string AuthenticatorUri);
 public sealed record RecoveryCodesResponse(IReadOnlyList<string> RecoveryCodes);
-public sealed record ActiveOrganizationResponse(Guid Id, OrganizationType Type, StaffRole Role);
+public sealed record ActiveOrganizationResponse(Guid Id, OrganizationType Type, StaffRole Role, IReadOnlyList<ClinicDuties> Duties);
+public sealed record MembershipResponse(Guid OrganizationId, string OrganizationName, OrganizationType Type, StaffRole Role);
 public sealed record MeResponse(
     string DisplayName, string Email, bool TwoStepsEnabled, bool MustSetUpTwoSteps,
-    ActiveOrganizationResponse? Organization, IReadOnlyList<MembershipView> Memberships, bool IsMember, bool UsedTwoSteps);
+    ActiveOrganizationResponse? Organization, IReadOnlyList<MembershipResponse> Memberships, bool IsMember, bool UsedTwoSteps);
 
 public sealed class AccountEndpoints : IEndpointModule
 {
@@ -183,8 +184,8 @@ public sealed class AccountEndpoints : IEndpointModule
         var account = await accounts.DescribeAsync(actor);
         return TypedResults.Ok(new MeResponse(account.DisplayName, account.Email, account.TwoStepsEnabled,
             actor.MustSetUpTwoSteps,
-            actor.Organization is { } active ? new ActiveOrganizationResponse(active.Id, active.Type, active.Role) : null,
-            await organizations.ListOwnMembershipsAsync(actor.UserId, cancellationToken),
+            actor.Organization is { } active ? new ActiveOrganizationResponse(active.Id, active.Type, active.Role, Duties.List(active.Duties)) : null,
+            [.. (await organizations.ListOwnMembershipsAsync(actor.UserId, cancellationToken)).Select(m => new MembershipResponse(m.OrganizationId, m.OrganizationName, m.Type, m.Role))],
             await portal.IsMemberAsync(actor.UserId, cancellationToken), actor.UsedTwoSteps));
     }
 

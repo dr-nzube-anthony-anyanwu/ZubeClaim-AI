@@ -151,9 +151,7 @@ public sealed class EligibilityService(ActorTransaction transactions, AuditTrail
         """;
 
     private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Guid, Task<T>> work, CancellationToken cancellationToken) =>
-        actor is { Organization: { Type: OrganizationType.Provider } active, MustSetUpTwoSteps: false }
-            ? transactions.RunAsync(actor.UserId, active.Id, database => work(database, active.Id), cancellationToken)
-            : throw new DomainRuleException("This is for provider staff.");
+        transactions.RunAsync(actor.UserId, actor.RequireDuty(ClinicDuties.FrontDesk | ClinicDuties.InsuranceDesk).Id, database => work(database, actor.Organization!.Id), cancellationToken);
 
     private sealed record CoverageRow(
         DateOnly? ContractStartsOn, DateOnly? ContractEndsOn, Guid? EnrollmentId, DateOnly? EnrolledFrom, DateOnly? EnrolledTo,

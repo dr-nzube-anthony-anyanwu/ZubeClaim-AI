@@ -11,7 +11,7 @@ import { send, type AuthorizableService } from "../../../../lib/api-client";
 import { naira } from "../../../../lib/coverage-text";
 
 export function RequestForm({ check }: { check: string }) {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{() => <Ask check={check} />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{() => <Ask check={check} />}</Only>;
 }
 
 function Ask({ check }: { check: string }) {

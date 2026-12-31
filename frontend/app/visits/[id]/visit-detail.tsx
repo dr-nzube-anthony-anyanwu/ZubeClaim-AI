@@ -14,14 +14,14 @@ import { eyeNote, stateText } from "../../../lib/claim-text";
 import { explain, naira } from "../../../lib/coverage-text";
 import { newestOnly } from "../../../lib/newest-only";
 import { claimTone } from "../../../lib/status-tone";
-import { nextStep, stillToAsk, visitSays } from "../../../lib/visit-text";
+import { frontDeskNext, nextStep, stillToAsk, visitSays } from "../../../lib/visit-text";
 import { VisitEditor } from "./visit-editor";
 
 export function VisitDetail({ id }: { id: string }) {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{() => <Detail id={id} />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["FrontDesk", "InsuranceDesk"]}>{({ organization }) => <Detail id={id} isInsuranceDesk={organization!.duties.includes("InsuranceDesk")} />}</Only>;
 }
 
-function Detail({ id }: { id: string }) {
+function Detail({ id, isInsuranceDesk }: { id: string; isInsuranceDesk: boolean }) {
   const [found, setFound] = useState<{ visit: Visit; services: VisitService[] } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [asks] = useState(newestOnly);
@@ -35,7 +35,7 @@ function Detail({ id }: { id: string }) {
   if (!found) return <Loading />;
 
   const { visit, services } = found;
-  const toAsk = stillToAsk(visit, services);
+  const toAsk = isInsuranceDesk ? stillToAsk(visit, services) : [];
   const says = visitSays(visit);
   return (
     <>
@@ -44,7 +44,7 @@ function Detail({ id }: { id: string }) {
         <div>
           <div className="panel">
             <div className="card-head"><h2>{visit.memberNumber}, {visit.serviceDate}</h2><Pill tone={says.tone}>{says.text}</Pill></div>
-            <p><strong>Next:</strong> {nextStep(visit, toAsk.length)}</p>
+            <p><strong>Next:</strong> {isInsuranceDesk ? nextStep(visit, toAsk.length) : frontDeskNext(visit)}</p>
             <dl className="facts">
               <div><dt>Insurer</dt><dd>{visit.insurer}</dd></div><div><dt>Plan</dt><dd>{visit.planName}</dd></div>
               <div><dt>Total</dt><dd>{naira(visit.total)}</dd></div>{visit.isUsable && <div><dt>Can be used until</dt><dd>{visit.lastDay}</dd></div>}
@@ -54,8 +54,8 @@ function Detail({ id }: { id: string }) {
         </div>
         <div className="side">
           {visit.isUsable && <Cover visit={visit} path={path} onChange={load} />}
-          {(visit.requests.length > 0 || (visit.isUsable && toAsk.length > 0)) && <Requests visit={visit} toAsk={visit.isUsable ? toAsk : []} path={path} onChange={load} />}
-          <ClaimPanel visit={visit} path={path} />
+          {(visit.requests.length > 0 || (visit.isUsable && toAsk.length > 0)) && <Requests visit={visit} canOpen={isInsuranceDesk} toAsk={visit.isUsable ? toAsk : []} path={path} onChange={load} />}
+          {isInsuranceDesk ? <ClaimPanel visit={visit} path={path} /> : visit.claim && <div className="panel"><h2>Claim</h2><p><Pill tone={claimTone[visit.claim.state]}>{stateText[visit.claim.state]}</Pill></p></div>}
           {visit.isUsable && !visit.claim && (
             <div className="panel"><h2>No claim needed?</h2>
               <Form button="Close this visit" onSend={async () => {
@@ -102,7 +102,7 @@ function Cover({ visit, path, onChange }: { visit: Visit; path: string; onChange
   );
 }
 
-function Requests({ visit, toAsk, path, onChange }: { visit: Visit; toAsk: VisitLine[]; path: string; onChange: () => void }) {
+function Requests({ visit, canOpen, toAsk, path, onChange }: { visit: Visit; canOpen: boolean; toAsk: VisitLine[]; path: string; onChange: () => void }) {
   // One key for each set of services, so a double click sends one request.
   const [key, setKey] = useState(() => crypto.randomUUID());
   return (
@@ -111,7 +111,7 @@ function Requests({ visit, toAsk, path, onChange }: { visit: Visit; toAsk: Visit
         <section className="card" key={r.id}>
           <p>{r.services.join(", ")}</p>
           <p><Pill tone={authorizationTone[r.state]}>{authorizationText[r.state]}</Pill></p>
-          <p className="small-note"><Link href={`/authorizations/${r.id}`}>{r.code ?? "Open the request"}</Link>{r.validUntil && `, until ${r.validUntil}`}</p>
+          <p className="small-note">{canOpen && <Link href={`/authorizations/${r.id}`}>{r.code ?? "Open the request"}</Link>}{r.validUntil && `${canOpen ? ", until" : "Until"} ${r.validUntil}`}</p>
         </section>))}
       {toAsk.length > 0 && (
         <Form button="Ask the insurer" onSend={async (values) => {

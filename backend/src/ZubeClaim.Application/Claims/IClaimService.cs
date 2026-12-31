@@ -30,12 +30,18 @@ public sealed record NewClaimLine(string ServiceCode, string Description, int Qu
 public sealed record NoticeView(Guid Id, Guid? ClaimId, ClaimState? State, Guid? AuthorizationId, AuthorizationState? AuthorizationState, DateTimeOffset CreatedAt, bool IsRead);
 public sealed record DocumentContent(string FileName, string ContentType, byte[] Bytes);
 
+/// <summary>What billing sees of a claim: amounts and decisions. No services, notes, reasons or documents.</summary>
+public sealed record ClaimMoneyView(Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, int Version, decimal Total, bool IsAccepted,
+    IReadOnlyList<ClaimMoneyDecision> Decisions, IReadOnlyList<ClaimPaymentView> Payments);
+public sealed record ClaimMoneyDecision(int Number, ClaimState Outcome, decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
+
 /// <summary>
 /// The whole life of a claim. Null or false means "not found", which is also the answer for a claim that belongs
 /// to someone else. A step that is not possible right now throws ClaimConflictException.
 /// </summary>
 public interface IClaimService
 {
+    Task<ClaimMoneyView?> GetMoneyAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ClaimSummary>> ListAsync(Actor actor, CancellationToken cancellationToken);
     Task<ClaimView?> GetAsync(Actor actor, Guid claimId, CancellationToken cancellationToken);
 

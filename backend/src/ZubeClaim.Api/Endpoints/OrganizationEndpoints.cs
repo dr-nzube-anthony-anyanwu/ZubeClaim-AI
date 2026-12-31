@@ -14,9 +14,22 @@ public sealed record CreateOrganizationRequest(
     [property: Required, StringLength(200, MinimumLength = 2)] string DisplayName,
     [property: Required, EmailAddress, StringLength(256)] string AdministratorEmail,
     [property: Required, EnumDataType(typeof(VerificationMethod))] VerificationMethod? Verification);
-public sealed record InviteRequest([property: Required, EmailAddress, StringLength(256)] string Email, StaffRole Role);
+public sealed record InviteRequest([property: Required, EmailAddress, StringLength(256)] string Email, StaffRole Role,
+    [property: MaxLength(3)] IReadOnlyList<ClinicDuties>? Duties = null);
 public sealed record InviteMemberRequest([property: Required, EmailAddress, StringLength(256)] string Email);
-public sealed record ChangeStaffRequest(StaffRole Role, MembershipStatus Status);
+public sealed record ChangeStaffRequest(StaffRole Role, MembershipStatus Status, [property: MaxLength(3)] IReadOnlyList<ClinicDuties>? Duties = null);
+public sealed record OwnDutiesRequest([property: Required, MaxLength(3)] IReadOnlyList<ClinicDuties> Duties);
+public sealed record StaffResponse(Guid Id, string DisplayName, string Email, StaffRole Role, MembershipStatus Status, IReadOnlyList<ClinicDuties> Duties);
+
+/// <summary>Duties travel as a list of single words, such as ["FrontDesk","Billing"].</summary>
+public static class Duties
+{
+    public static IReadOnlyList<ClinicDuties> List(ClinicDuties duties) => [.. DutyRules.Each.Where(d => duties.HasAny(d))];
+
+    /// <summary>Null keeps what is there, or gives the usual start.</summary>
+    public static ClinicDuties? Read(IReadOnlyList<ClinicDuties>? list) => list?.Aggregate(ClinicDuties.None, (all, one) =>
+        DutyRules.Each.Contains(one) ? all | one : throw new DomainRuleException("Choose duties from the list."));
+}
 
 public sealed class OrganizationEndpoints : IEndpointModule
 {
@@ -38,7 +51,7 @@ public sealed class OrganizationEndpoints : IEndpointModule
         own.MapPatch("/", async (Guid id, RenameRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
             Found(await service.RenameAsync(actors.Current!, id, request.DisplayName, cancel)));
         own.MapGet("/staff", async (Guid id, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
-            Found(await service.ListStaffAsync(actors.Current!, id, cancel)));
+            Found((await service.ListStaffAsync(actors.Current!, id, cancel))?.Select(s => new StaffResponse(s.Id, s.DisplayName, s.Email, s.Role, s.Status, Duties.List(s.Duties)))));
         own.MapPatch("/staff/{membershipId:guid}", ChangeStaffAsync);
         own.MapPost("/staff/{membershipId:guid}/reset-sign-in", async Task<Results<NoContent, NotFound>> (Guid id, Guid membershipId,
             IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
@@ -50,7 +63,13 @@ public sealed class OrganizationEndpoints : IEndpointModule
                 _ => TypedResults.NotFound(),
             }).RequireRateLimiting(RateLimits.Credentials);
         own.MapPost("/invitations", async (Guid id, InviteRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
-            Found(await service.InviteAsync(actors.Current!, id, request.Email, request.Role, cancel)));
+            Found(await service.InviteAsync(actors.Current!, id, request.Email, request.Role, Duties.Read(request.Duties), cancel)));
+
+        endpoints.MapPost("/api/v1/me/duties", async (OwnDutiesRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
+        {
+            await service.SetOwnDutiesAsync(actors.Current!, Duties.Read(request.Duties)!.Value, cancel);
+            return TypedResults.NoContent();
+        }).RequireAuthorization(Policies.OrganizationAdministrator, Policies.ProviderStaff);
 
         // Any signed-in person may ask; only the insurer's own staff find anyone. Members use /api/v1/my instead.
         var members = endpoints.MapGroup("/api/v1/insured-members");
@@ -67,7 +86,7 @@ public sealed class OrganizationEndpoints : IEndpointModule
 
     private static async Task<Results<NoContent, NotFound>> ChangeStaffAsync(Guid id, Guid membershipId,
         ChangeStaffRequest request, IActorAccessor actors, IOrganizationService service, CancellationToken cancel) =>
-        await service.ChangeStaffAsync(actors.Current!, id, membershipId, request.Role, request.Status, cancel)
+        await service.ChangeStaffAsync(actors.Current!, id, membershipId, request.Role, request.Status, Duties.Read(request.Duties), cancel)
             ? TypedResults.NoContent()
             : TypedResults.NotFound();
 

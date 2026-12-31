@@ -16,7 +16,7 @@ import { newestOnly } from "../../../lib/newest-only";
 
 export function AuthorizationDetail({ id }: { id: string }) {
   return (
-    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "Auditor"]}>
+    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "Auditor"]} duties={["InsuranceDesk"]}>
       {({ organization }) => <Detail id={id} role={organization!.role} />}
     </Only>
   );

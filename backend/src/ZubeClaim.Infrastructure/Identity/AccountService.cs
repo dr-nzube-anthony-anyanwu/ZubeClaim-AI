@@ -107,7 +107,7 @@ public sealed class AccountService(
             : null;
         return new Actor(userId, sessionId, session.UsedTwoSteps, membership is null
             ? null
-            : new ActiveOrganization(membership.OrganizationId, membership.Type, membership.Role));
+            : new ActiveOrganization(membership.OrganizationId, membership.Type, membership.Role, membership.Duties));
     }
 
     public async Task<bool> SwitchOrganizationAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken)
@@ -245,7 +245,7 @@ public sealed class AccountService(
             }
 
             context.StaffMemberships.Add(
-                StaffMembership.Create(user.Id, organization.Id, organization.Type, invitation.Role, now));
+                StaffMembership.Create(user.Id, organization.Id, organization.Type, invitation.Role, now, invitation.Duties));
             await context.SaveChangesAsync(cancellationToken);
             invitation.Accept(now);
             await context.SaveChangesAsync(cancellationToken);

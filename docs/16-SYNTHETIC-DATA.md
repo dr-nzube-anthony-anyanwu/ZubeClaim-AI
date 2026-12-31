@@ -15,6 +15,7 @@ Referential integrity, no overlaps where disallowed, decimal totals reconcile, n
 - **Visit example (EC-02 S2a):** SYN-VISIT-0001 in the plan Eye Care Complete, without any earlier care.
 - **Family example (EC-02 S2b):** SYN-CHILD-0001, a child in the plan Eye Care Complete, and SYN-PARTNER-0001, an adult without a plan. No link is made, so that it can be tried.
 - **Outside example (EC-02 S3):** ZC-Fictional Paper Health in the list of ZC-Fictional Eye Clinic, with the answers F-2001 (telephone) and F-2002 (portal), written down by nobody in particular so that the administrator can check them.
+- **Duty example (EC-02 S4a):** invitations for `reception@eye-clinic.example` (front desk) and `billing@eye-clinic.example` (billing).
 - **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
 - **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
 - **Demonstrations (owner's wish, 30 December 2026):** each part of EC-02 adds fictional examples with steps in START-HERE.md. One complete demonstration story with a script belongs to Phase 10.

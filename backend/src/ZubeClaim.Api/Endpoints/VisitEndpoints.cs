@@ -31,7 +31,8 @@ public sealed class VisitEndpoints : IEndpointModule
     public void Map(IEndpointRouteBuilder endpoints)
     {
         const string root = "/api/v1/visits";
-        var visits = endpoints.MapGroup(root).RequireAuthorization(Policies.ProviderStaff);
+        var visits = endpoints.MapGroup(root).RequireAuthorization(Policies.FrontDesk);
+        var desk = endpoints.MapGroup(root).RequireAuthorization(Policies.InsuranceDesk);
         visits.MapGet("/", async (IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
             TypedResults.Ok((await service.ListAsync(actors.Current!, cancel)).Select(v => new VisitSummaryResponse(v.Id, v.Insurer, v.MemberNumber, v.ServiceDate, v.State, v.IsUsable, Money.Write(v.Total), v.CreatedAt))));
         visits.MapGet("/{id:guid}", async Task<Results<Ok<VisitResponse>, NotFound>> (Guid id, IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
@@ -52,10 +53,10 @@ public sealed class VisitEndpoints : IEndpointModule
                 { Status: EligibilityStatus.NoContract } => TypedResults.Forbid(),
                 _ => TypedResults.StatusCode(StatusCodes.Status429TooManyRequests),
             });
-        visits.MapPost("/{id:guid}/authorizations", async Task<Results<Created<CreatedResponse>, NotFound>> (Guid id, VisitAuthorizationRequest request,
+        desk.MapPost("/{id:guid}/authorizations", async Task<Results<Created<CreatedResponse>, NotFound>> (Guid id, VisitAuthorizationRequest request,
             [FromHeader(Name = "Idempotency-Key")] Guid key, IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
             Created("/api/v1/authorizations", await service.RequestAsync(actors.Current!, id, request.LineIds, request.Reason, request.LateReason, key, cancel)));
-        visits.MapPost("/{id:guid}/claim", async Task<Results<Created<CreatedResponse>, NotFound>> (Guid id, VisitClaimRequest request, IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
+        desk.MapPost("/{id:guid}/claim", async Task<Results<Created<CreatedResponse>, NotFound>> (Guid id, VisitClaimRequest request, IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
             Created("/api/v1/claims", await service.PrepareClaimAsync(actors.Current!, id, request.Again, cancel)));
         visits.MapPost("/{id:guid}/close", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IVisitService service, CancellationToken cancel) =>
             Done(await service.CloseAsync(actors.Current!, id, request.Version, cancel)));

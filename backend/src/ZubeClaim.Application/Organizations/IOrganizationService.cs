@@ -4,10 +4,10 @@ using ZubeClaim.Domain.Organizations;
 namespace ZubeClaim.Application.Organizations;
 
 public sealed record OrganizationView(Guid Id, OrganizationType Type, OrganizationStatus Status, string DisplayName);
-public sealed record StaffView(Guid Id, string DisplayName, string Email, StaffRole Role, MembershipStatus Status);
+public sealed record StaffView(Guid Id, string DisplayName, string Email, StaffRole Role, MembershipStatus Status, ClinicDuties Duties);
 public sealed record InvitationView(Guid Id, string Email, StaffRole Role, DateTimeOffset ExpiresAt);
 public sealed record InsuredMemberView(Guid Id, string MemberNumber, string DisplayName, bool HasAccount);
-public sealed record MembershipView(Guid OrganizationId, string OrganizationName, OrganizationType Type, StaffRole Role);
+public sealed record MembershipView(Guid OrganizationId, string OrganizationName, OrganizationType Type, StaffRole Role, ClinicDuties Duties);
 
 public enum ResetOutcome
 {
@@ -32,8 +32,11 @@ public interface IOrganizationService
     /// <summary>For an organization that nobody has joined yet. It ends the earlier links. False means "not found".</summary>
     Task<bool> InviteFirstAdministratorAsync(Actor actor, Guid organizationId, string email, CancellationToken cancellationToken);
     Task<IReadOnlyList<StaffView>?> ListStaffAsync(Actor actor, Guid organizationId, CancellationToken cancellationToken);
-    Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role, MembershipStatus status, CancellationToken cancellationToken);
-    Task<InvitationView?> InviteAsync(Actor actor, Guid organizationId, string email, StaffRole role, CancellationToken cancellationToken);
+    Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role, MembershipStatus status, ClinicDuties? duties, CancellationToken cancellationToken);
+    Task<InvitationView?> InviteAsync(Actor actor, Guid organizationId, string email, StaffRole role, ClinicDuties? duties, CancellationToken cancellationToken);
+
+    /// <summary>A clinic's administrator may give duties to themselves, because small clinics need it. It is recorded.</summary>
+    Task SetOwnDutiesAsync(Actor actor, ClinicDuties duties, CancellationToken cancellationToken);
     Task<ResetOutcome> StartSignInResetAsync(Actor actor, Guid organizationId, Guid membershipId, CancellationToken cancellationToken);
     Task<IReadOnlyList<InsuredMemberView>> ListInsuredMembersAsync(Actor actor, CancellationToken cancellationToken);
     Task<InsuredMemberView?> GetInsuredMemberAsync(Actor actor, Guid memberId, CancellationToken cancellationToken);

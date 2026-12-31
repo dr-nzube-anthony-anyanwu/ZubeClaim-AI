@@ -82,6 +82,7 @@ Nobody can simply register, on purpose. Every person needs an **invitation**, li
 | `admin@eye-clinic.example` | The clinic. Checks cover, asks before treatment and makes claims |
 | `reviewer-one@health-plan.example`, `reviewer-two@health-plan.example` | The insurer's reviewers. Say yes or no, before treatment and to claims |
 | `officer-one@health-plan.example`, `officer-two@health-plan.example` | The insurer's payment officers |
+| `reception@eye-clinic.example`, `billing@eye-clinic.example` | The clinic's receptionist and bookkeeper. Each sees only a part |
 | `admin@health-plan.example` | The insurer's boss. Plans, members, staff |
 | `member@people.example` | The patient |
 | `reviewer@demo-mutual.example` | Reviewer at another insurer, with 30 ready-made claims |
@@ -225,6 +226,30 @@ The insurer **ZC-Fictional Health Plan** also has the plan **Eye Care Plus**. It
 
 Other codes to try: `CONSULT`, `REFRACT`, `LENS-SV`, `LENS-BIF`, `LENS-PROG`, `DROPS`, `OCT`, `FIELDS`, `FUNDUS`, `CONTACTS`.
 
+### Who sees what at a clinic
+Clinic staff have duties: **front desk**, **insurance desk** and **billing**. You will see the same clinic as three people. Everything is made up.
+
+1. As `admin@eye-clinic.example`, open **Account**. Under **Your own duties** all three are ticked. Nothing was taken away from you.
+2. Create the receptionist: follow **Create one person** with `reception@eye-clinic.example`. The front desk needs no phone code.
+
+   ✅ **You should see** a short menu: Home, All work, Check coverage, Visits, Account. There are no claims and no authorizations.
+3. As the receptionist, open **All work** and choose **Everything**.
+
+   ✅ **You should see** where claims and requests stand, but no links to them, and no reasons.
+4. Create the bookkeeper: `billing@eye-clinic.example`. This person needs the phone code.
+
+   ✅ **You should see** Claims in the menu. Open one: amounts and decisions, no services, reasons or documents.
+5. As the administrator, open **All work**. Select **Take** at a visit, then **Hand over**, and pass it to the receptionist.
+
+   ✅ **You should see** the receptionist's name in the list. For the receptionist it says **You**.
+
+| Try this too | What happens |
+|---|---|
+| As the receptionist, open the address of a claim | "This page is not for your role." |
+| As the administrator, tick **Insurance desk** for the receptionist | At the next page, the receptionist must set up two-step sign-in |
+| Untick your own **Insurance desk** while nobody else has it | Refused. Nobody could send claims |
+| Suspend the receptionist | The visit is free again in **All work** |
+
 ### An insurer that does not use ZubeClaim
 Some insurers answer by telephone, letter, email or their own portal. The clinic writes the answer down, and a colleague checks it. Everything is made up.
 
@@ -238,9 +263,9 @@ Some insurers answer by telephone, letter, email or their own portal. The clinic
 4. Go back and select **Write down an answer**. Fill in the form with made-up details, for example file number `F-3001` and initials `B.K.`.
 
    ✅ **You should see** "A colleague must check this." You wrote it down yourself, so you cannot check it.
-5. Open **All work**.
+5. Open **All work** and choose **Everything**.
 
-   ✅ **You should see** authorizations, claims and your outside answers in one list. The outside ones are marked **Recorded by your clinic**.
+   ✅ **You should see** visits, authorizations, claims and your outside answers in one list. The outside ones are marked **Recorded by your clinic**.
 
 | Try this too | What happens |
 |---|---|
@@ -385,7 +410,7 @@ What you see in the menu depends on who you are:
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
 | **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
 | **Visits** | One patient on one day: services, agreements and the claim together | Clinic |
-| **All work** | Authorizations, claims and answers of outside insurers in one list | Clinic |
+| **All work** | What to do next: visits, authorizations, claims and outside answers in one list | Clinic, every duty |
 | **Outside insurers** | What insurers without ZubeClaim said, as the clinic wrote it down | Clinic |
 | **Authorizations** | Requests before treatment, with their answers and codes | Clinic, reviewers, insurer's administrator, auditor |
 | **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |

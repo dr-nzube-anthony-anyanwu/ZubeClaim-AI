@@ -51,9 +51,9 @@ public sealed class World(ApiFactory factory)
         return new Person(user.Id, email, password, secret);
     }
 
-    public static async Task<StaffMembership> JoinAsync(Person person, Organization organization, StaffRole role)
+    public static async Task<StaffMembership> JoinAsync(Person person, Organization organization, StaffRole role, ClinicDuties? duties = null)
     {
-        var membership = StaffMembership.Create(person.UserId, organization.Id, organization.Type, role, Now);
+        var membership = StaffMembership.Create(person.UserId, organization.Id, organization.Type, role, Now, duties ?? (role.BelongsTo(OrganizationType.Provider) ? ClinicDuties.All : ClinicDuties.None));
         await SaveAsync(membership);
         return membership;
     }
@@ -61,10 +61,11 @@ public sealed class World(ApiFactory factory)
     /// <summary>A signed-in member of staff, through the real sign-in address.</summary>
     [SuppressMessage("Reliability", "CA2000", Justification = "The caller owns and disposes the client.")]
     public async Task<(SecureClient Client, Person Person, StaffMembership Membership)> StaffAsync(
-        Organization organization, StaffRole role)
+        Organization organization, StaffRole role, ClinicDuties? duties = null)
     {
-        var person = await PersonAsync(role.RequiresTwoStepSignIn());
-        var membership = await JoinAsync(person, organization, role);
+        // Most tests are about something else, so clinic staff have every duty unless a test says otherwise.
+        var person = await PersonAsync(role.RequiresTwoStepSignIn(duties ?? (role.BelongsTo(OrganizationType.Provider) ? ClinicDuties.All : ClinicDuties.None)));
+        var membership = await JoinAsync(person, organization, role, duties);
         return (await SignedInAsync(person), person, membership);
     }
 

@@ -1,4 +1,5 @@
-import type { Me, Role } from "./api-client";
+import type { Duty, Me, Role } from "./api-client";
+import { mayByDuty } from "./duty-text.ts";
 
 export interface Page { href: string; label: string; icon: "home" | "claims" | "approval" | "coverage" | "payments" | "activity" | "questions" | "platform" | "eye" | "account" | "people" | "phone" | "list" }
 
@@ -24,6 +25,12 @@ const pages: Record<Role, Page[]> = {
   Auditor: [home, authorizations, claims, plans, payments, questions, activity],
 };
 
+/** Pages of a clinic that need a duty. Home, All work and Activity are for everybody who has the role. */
+const needs: Record<string, Duty[]> = {
+  "/work": ["FrontDesk", "InsuranceDesk", "Billing"], "/coverage": ["FrontDesk", "InsuranceDesk"], "/visits": ["FrontDesk", "InsuranceDesk"], "/authorizations": ["InsuranceDesk"],
+  "/claims": ["InsuranceDesk", "Billing"], "/outside": ["InsuranceDesk"], "/questions": ["InsuranceDesk"],
+};
+
 /** True when this person must finish two-step sign-in before anything else opens. */
 export function mustFinishSetup(me: Me): boolean {
   return me.mustSetUpTwoSteps || (!me.organization && me.isMember && !me.usedTwoSteps);
@@ -32,7 +39,7 @@ export function mustFinishSetup(me: Me): boolean {
 /** The menu. It is only a convenience: the API and the database decide what each person can open. */
 export function pagesFor(me: Me): Page[] {
   return [
-    ...(me.organization && !me.mustSetUpTwoSteps ? pages[me.organization.role] : []),
+    ...(me.organization && !me.mustSetUpTwoSteps ? pages[me.organization.role].filter((p) => mayByDuty(me, needs[p.href] ?? []) || !needs[p.href]) : []),
     ...(me.isMember && me.usedTwoSteps ? [{ href: "/my", label: "My cover", icon: "eye" as const }] : []),
     { href: "/account", label: "Account", icon: "account" },
   ];

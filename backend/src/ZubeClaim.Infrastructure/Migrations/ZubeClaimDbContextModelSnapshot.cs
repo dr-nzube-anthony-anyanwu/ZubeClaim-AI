@@ -2178,6 +2178,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<int>("Duties")
+                        .HasMaxLength(40)
+                        .HasColumnType("integer")
+                        .HasColumnName("duties");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -2362,6 +2367,11 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<int>("Duties")
+                        .HasMaxLength(40)
+                        .HasColumnType("integer")
+                        .HasColumnName("duties");
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid")
@@ -3025,6 +3035,44 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.HasIndex("VisitId");
 
                     b.ToTable("visit_lines", "app");
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Work.WorkTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("ProviderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("provider_id");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<Guid>("TakenBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taken_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TakenBy");
+
+                    b.HasIndex("ProviderId", "Kind", "SubjectId")
+                        .IsUnique();
+
+                    b.ToTable("work_tasks", "app");
                 });
 
             modelBuilder.Entity("ZubeClaim.Infrastructure.Assistants.ClaimSummary", b =>
@@ -4088,6 +4136,21 @@ namespace ZubeClaim.Infrastructure.Migrations
                     b.HasOne("ZubeClaim.Domain.Visits.Visit", null)
                         .WithMany()
                         .HasForeignKey("VisitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ZubeClaim.Domain.Work.WorkTask", b =>
+                {
+                    b.HasOne("ZubeClaim.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ZubeClaim.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TakenBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

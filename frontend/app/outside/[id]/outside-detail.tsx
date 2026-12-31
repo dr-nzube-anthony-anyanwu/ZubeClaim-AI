@@ -13,7 +13,7 @@ import { naira } from "../../../lib/coverage-text";
 import { answerText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, wayText } from "../../../lib/outside-text";
 
 export function OutsideDetail({ id }: { id: string }) {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{() => <Detail id={id} />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{() => <Detail id={id} />}</Only>;
 }
 
 function Detail({ id }: { id: string }) {

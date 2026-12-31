@@ -17,6 +17,7 @@ using ZubeClaim.Application.Portals;
 using ZubeClaim.Application.Settlements;
 using ZubeClaim.Application.Outside;
 using ZubeClaim.Application.Visits;
+using ZubeClaim.Application.Work;
 using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Authorizations;
 using ZubeClaim.Infrastructure.Claims;
@@ -29,6 +30,7 @@ using ZubeClaim.Infrastructure.Portals;
 using ZubeClaim.Infrastructure.Settlements;
 using ZubeClaim.Infrastructure.Outside;
 using ZubeClaim.Infrastructure.Visits;
+using ZubeClaim.Infrastructure.Work;
 
 namespace ZubeClaim.Infrastructure;
 
@@ -63,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IClaimService, ClaimService>();
         services.AddScoped<IAuthorizationService, AuthorizationService>();
         services.AddScoped<IVisitService, VisitService>();
+        services.AddScoped<IWorkService, WorkService>();
         services.AddSingleton<HoldCleaner>();
         services.AddHostedService(provider => provider.GetRequiredService<HoldCleaner>());
         services.AddScoped<ISettlementService, SettlementService>();

@@ -16,10 +16,13 @@ public sealed class StaffMembership
     public Guid OrganizationId { get; private set; }
     public StaffRole Role { get; private set; }
     public MembershipStatus Status { get; private set; }
+
+    /// <summary>Only for clinic staff. Everybody else has none.</summary>
+    public ClinicDuties Duties { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     public static StaffMembership Create(
-        Guid userId, Guid organizationId, OrganizationType type, StaffRole role, DateTimeOffset now)
+        Guid userId, Guid organizationId, OrganizationType type, StaffRole role, DateTimeOffset now, ClinicDuties? duties = null)
     {
         RequireFit(role, type);
         return new StaffMembership
@@ -29,11 +32,12 @@ public sealed class StaffMembership
             OrganizationId = organizationId,
             Role = role,
             Status = MembershipStatus.Active,
+            Duties = DutyRules.Require(role, duties ?? DutyRules.ToStartWith(role)),
             CreatedAt = now,
         };
     }
 
-    public void Change(Guid changedBy, OrganizationType type, StaffRole role, MembershipStatus status)
+    public void Change(Guid changedBy, OrganizationType type, StaffRole role, MembershipStatus status, ClinicDuties? duties = null)
     {
         if (changedBy == UserId)
         {
@@ -41,6 +45,7 @@ public sealed class StaffMembership
         }
 
         RequireFit(role, type);
+        Duties = DutyRules.Require(role, duties ?? Duties);
         Role = role;
         Status = status;
     }

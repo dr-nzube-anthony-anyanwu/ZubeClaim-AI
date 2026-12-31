@@ -25,6 +25,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
 {
     private sealed record Label(Guid VisitId, string Insurer, string MemberNumber, string PlanName);
     private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
+    private sealed record RequestRow(Guid Id, string State, DateOnly? ValidUntil, string[] Services, bool IsOpen);
     private sealed record ServiceRow(string Code, string Description, string Category, bool IsCovered, bool NeedsAuthorization, bool AsksEye);
 
     // ---------------------------------------------------------------- reading
@@ -52,20 +53,34 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             }
 
             var lines = await LinesAsync(database, visitId, cancellationToken);
-            var requests = await database.Authorizations.AsNoTracking().Where(a => a.VisitId == visitId).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);
-            var ids = requests.Select(a => a.Id).ToList();
-            var asked = (await database.AuthorizationLines.AsNoTracking().Where(l => ids.Contains(l.AuthorizationId)).OrderBy(l => l.Position).ToListAsync(cancellationToken)).ToLookup(l => l.AuthorizationId);
+            var requests = actor.Organization!.Duties.HasAny(ClinicDuties.InsuranceDesk)
+                ? await FullRequestsAsync(database, visitId, lines, cancellationToken)
+                // The front desk learns where a request stands. Its reason, code and notes stay at the insurance desk.
+                : [.. (await RequestsAsync(database, visitId, cancellationToken)).Select(r => new VisitRequestView(r.Id, Enum.Parse<AuthorizationState>(r.State), null, r.ValidUntil, r.Services, []))];
             var claim = await ActiveClaim(database, visitId).AsNoTracking().SingleOrDefaultAsync(cancellationToken);
             var checkedUntil = await database.EligibilityChecks.Where(c => c.Id == visit.EligibilityCheckId).Select(c => c.ExpiresAt).SingleAsync(cancellationToken);
             return new VisitView(visit.Id, label.Insurer, label.MemberNumber, label.PlanName, visit.ServiceDate, visit.LastDay, visit.State, visit.IsUsable(clock.GetUtcNow()), visit.Version,
                 checkedUntil, visit.ReferredBy, visit.ReferredOn,
                 [.. lines.Select(l => new VisitLineView(l.Id, l.ServiceCode, l.Description, l.Quantity, l.UnitPrice, l.Amount, l.Eye))],
-                // The clinic does not learn that a second reviewer is being asked.
-                [.. requests.Select(a => new VisitRequestView(a.Id, a.State is AuthorizationState.AwaitingSecondApproval ? AuthorizationState.UnderReview : a.State, a.Code, a.ValidUntil,
-                    [.. asked[a.Id].Select(l => l.Description)],
-                    a.State is AuthorizationState.Refused or AuthorizationState.Cancelled ? [] : [.. lines.Where(l => asked[a.Id].Any(r => Asks(r, l))).Select(l => l.Id)]))],
+                requests,
                 claim is null ? null : new VisitClaimView(claim.Id, ClaimService.Shown(claim.State, true)));
         }, cancellationToken);
+
+    private static async Task<IReadOnlyList<VisitRequestView>> FullRequestsAsync(ZubeClaimDbContext database, Guid visitId, List<VisitLine> lines, CancellationToken cancellationToken)
+    {
+        var requests = await database.Authorizations.AsNoTracking().Where(a => a.VisitId == visitId).OrderBy(a => a.CreatedAt).ToListAsync(cancellationToken);
+        var ids = requests.Select(a => a.Id).ToList();
+        var asked = (await database.AuthorizationLines.AsNoTracking().Where(l => ids.Contains(l.AuthorizationId)).OrderBy(l => l.Position).ToListAsync(cancellationToken)).ToLookup(l => l.AuthorizationId);
+        // The clinic does not learn that a second reviewer is being asked.
+        return [.. requests.Select(a => new VisitRequestView(a.Id, a.State is AuthorizationState.AwaitingSecondApproval ? AuthorizationState.UnderReview : a.State, a.Code, a.ValidUntil,
+            [.. asked[a.Id].Select(l => l.Description)],
+            a.State is AuthorizationState.Refused or AuthorizationState.Cancelled ? [] : [.. lines.Where(l => asked[a.Id].Any(r => Asks(r, l))).Select(l => l.Id)]))];
+    }
+
+    private static Task<List<RequestRow>> RequestsAsync(ZubeClaimDbContext database, Guid visitId, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<RequestRow>($"""
+            SELECT id AS "Id", state AS "State", valid_until AS "ValidUntil", services AS "Services", is_open AS "IsOpen" FROM app.visit_requests({visitId})
+            """).ToListAsync(cancellationToken);
 
     public Task<IReadOnlyList<VisitServiceView>?> ListServicesAsync(Actor actor, Guid visitId, CancellationToken cancellationToken) =>
         RunAsync(actor, async database => !await database.Visits.AnyAsync(v => v.Id == visitId, cancellationToken) ? null
@@ -171,7 +186,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             return chosen.Count == lineIds.Distinct().Count()
                 ? new NewAuthorization(visit.EligibilityCheckId, reason, lateReason, [.. chosen.Select(l => new RequestedService(l.ServiceCode, l.Quantity, l.UnitPrice, l.Eye))], visitId)
                 : throw new ClaimConflictException("The services of this visit changed. Reload it and try again.");
-        }, cancellationToken);
+        }, cancellationToken, ClinicDuties.InsuranceDesk);
         return request is null ? null : await authorizations.RequestAsync(actor, request, creationKey, cancellationToken);
     }
 
@@ -237,7 +252,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             version.CurrentValue = version.OriginalValue + 1;
             await database.SaveChangesAsync(cancellationToken);
             return claim.Id;
-        }, cancellationToken);
+        }, cancellationToken, ClinicDuties.InsuranceDesk);
 
     public Task<bool> CloseAsync(Actor actor, Guid visitId, int version, CancellationToken cancellationToken) =>
         ChangeAsync(actor, visitId, version, async (database, visit, _) =>
@@ -247,8 +262,7 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
                 throw new ClaimConflictException("Cancel the claim draft first, or send it.");
             }
 
-            if (await database.Authorizations.AnyAsync(a => a.VisitId == visitId && a.State != AuthorizationState.Refused && a.State != AuthorizationState.Cancelled
-                && !database.ClaimAuthorizations.Any(k => k.AuthorizationId == a.Id && k.EndedAt == null), cancellationToken))
+            if ((await RequestsAsync(database, visitId, cancellationToken)).Any(r => r.IsOpen))
             {
                 throw new ClaimConflictException("Cancel the requests of this visit first. Otherwise the patient's benefit stays set aside for nothing.");
             }
@@ -310,8 +324,6 @@ public sealed class VisitService(ActorTransaction transactions, AuditTrail audit
             return true;
         }, cancellationToken);
 
-    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken) =>
-        actor is { Organization: { Type: OrganizationType.Provider } active, MustSetUpTwoSteps: false }
-            ? transactions.RunAsync(actor.UserId, active.Id, work, cancellationToken)
-            : throw new DomainRuleException("This is for provider staff.");
+    private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Task<T>> work, CancellationToken cancellationToken, ClinicDuties duties = ClinicDuties.FrontDesk | ClinicDuties.InsuranceDesk) =>
+        transactions.RunAsync(actor.UserId, actor.RequireDuty(duties).Id, work, cancellationToken);
 }

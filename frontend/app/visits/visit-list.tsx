@@ -11,7 +11,7 @@ import { naira } from "../../lib/coverage-text";
 import { visitSays } from "../../lib/visit-text";
 
 export function VisitList() {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{() => <List />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["FrontDesk", "InsuranceDesk"]}>{() => <List />}</Only>;
 }
 
 function List() {

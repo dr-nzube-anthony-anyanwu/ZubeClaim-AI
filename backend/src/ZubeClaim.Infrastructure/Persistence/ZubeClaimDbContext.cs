@@ -12,6 +12,7 @@ using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Outside;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Domain.Visits;
+using ZubeClaim.Domain.Work;
 using ZubeClaim.Infrastructure.Assistants;
 using ZubeClaim.Infrastructure.Identity;
 
@@ -47,6 +48,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<Claim> Claims => Set<Claim>();
     public DbSet<ClaimAuthorization> ClaimAuthorizations => Set<ClaimAuthorization>();
     public DbSet<Visit> Visits => Set<Visit>();
+    public DbSet<WorkTask> WorkTasks => Set<WorkTask>();
     public DbSet<VisitLine> VisitLines => Set<VisitLine>();
     public DbSet<OutsideInsurer> OutsideInsurers => Set<OutsideInsurer>();
     public DbSet<OutsideRecord> OutsideRecords => Set<OutsideRecord>();
@@ -121,6 +123,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         {
             membership.ToTable("staff_memberships", AppSchema);
             membership.Property(m => m.Id).ValueGeneratedNever();
+            membership.Property(m => m.Duties).HasConversion<int>().HasColumnType("integer");
             membership.HasIndex(m => new { m.UserId, m.OrganizationId }).IsUnique();
             membership.HasIndex(m => m.OrganizationId);
             membership.HasOne<ApplicationUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Restrict);
@@ -130,6 +133,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         {
             invitation.ToTable("invitations", AppSchema);
             invitation.Property(i => i.Id).ValueGeneratedNever();
+            invitation.Property(i => i.Duties).HasConversion<int>().HasColumnType("integer");
             invitation.Property(i => i.Email).HasMaxLength(256);
             invitation.Property(i => i.TokenHash).HasMaxLength(32);
             invitation.HasIndex(i => i.TokenHash).IsUnique();
@@ -366,6 +370,16 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             line.HasOne<Visit>().WithMany().HasForeignKey(l => l.VisitId).OnDelete(DeleteBehavior.Restrict);
         });
         ConfigureOutside(builder);
+        builder.Entity<WorkTask>(task =>
+        {
+            task.ToTable("work_tasks", AppSchema);
+            task.Property(t => t.Id).ValueGeneratedNever();
+            // Two people never hold the same work, also when they press at the same moment.
+            task.HasIndex(t => new { t.ProviderId, t.Kind, t.SubjectId }).IsUnique();
+            task.HasIndex(t => t.TakenBy);
+            task.HasOne<Organization>().WithMany().HasForeignKey(t => t.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            task.HasOne<ApplicationUser>().WithMany().HasForeignKey(t => t.TakenBy).OnDelete(DeleteBehavior.Restrict);
+        });
         builder.Entity<ClaimRevision>(revision =>
         {
             revision.ToTable("claim_revisions", AppSchema);

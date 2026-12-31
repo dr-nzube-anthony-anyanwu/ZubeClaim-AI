@@ -7,6 +7,7 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | Platform owner/operator | Platform metadata | Organizations, operational metrics, account suspension, configuration | Routine patient browsing, arbitrary adjudication |
 | Provider admin | Own provider | Staff invitations, provider profile, own aggregate reports | Other provider records |
 | Provider clinician/claims clerk | Own provider + active relationship | Eligibility, drafts, documents, submit, respond | Insurer decisions, settlement |
+| Clinic duties (EC-02 S4a) | Own clinic | Front desk: cover checks, visits. Insurance desk: also reasons, documents, requests, claims, outside answers. Billing: amounts, decisions, accepting an amount | Front desk and billing: medical reasons and documents (ADR-040) |
 | Insurer admin | Own insurer | Plan versions, network, assignments, enrollments | Other insurer records |
 | Claims reviewer | Assigned insurer and claim permission | Review evidence, request info, recommend or approve under policy | Pay own claim; edit submitted evidence |
 | Settlement officer | Own insurer, approved claims | Prepare/authorize simulated settlement, reconcile | Alter decision or amount without correction flow |

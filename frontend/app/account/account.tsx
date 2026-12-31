@@ -5,10 +5,11 @@ import { Only } from "../../components/app-frame";
 import { Field, Form } from "../../components/form";
 import { Pill } from "../../components/pill";
 import { send, type Me } from "../../lib/api-client";
+import { dutiesOf } from "../../lib/duty-text";
 import { mustFinishSetup } from "../../lib/navigation";
 import { roleText } from "../../lib/portal-text";
 import { Guardians } from "./guardians";
-import { AuthorizationDays, MemberAccounts, SecondApproval, StaffPanel } from "./panels";
+import { AuthorizationDays, MemberAccounts, OwnDuties, SecondApproval, StaffPanel } from "./panels";
 import { TwoSteps } from "./two-steps";
 
 export function Account() {
@@ -29,7 +30,7 @@ function Details({ me, load }: { me: Me; load: () => void }) {
       <div className="panel">
         <h2>{me.displayName}</h2>
         <p>{me.email}</p>
-        <p>{current ? `${current.organizationName}, ${roleText[current.role]}` : me.isMember ? "Insured member" : "You do not belong to an organization."}</p>
+        <p>{current ? `${current.organizationName}, ${roleText[current.role]}${me.organization?.type === "Provider" ? `. Duties: ${dutiesOf(me.organization.duties)}` : ""}` : me.isMember ? "Insured member" : "You do not belong to an organization."}</p>
         {me.memberships.length > 1 && (
           <label className="field"><span>Working in</span>
             <select value={me.organization?.id ?? ""} onChange={async (event) => {
@@ -47,7 +48,8 @@ function Details({ me, load }: { me: Me; load: () => void }) {
       {!me.twoStepsEnabled && <TwoSteps required={required} onDone={load} />}
       {me.organization && !me.mustSetUpTwoSteps && (
         <div key={me.organization.id}>
-          {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} />}
+          {["PlatformOperator", "ProviderAdmin", "InsurerAdmin"].includes(me.organization.role) && <StaffPanel organization={me.organization} myEmail={me.email} />}
+          {me.organization.role === "ProviderAdmin" && <OwnDuties duties={me.organization.duties} onChange={load} />}
           {me.organization.role === "InsurerAdmin" && <><MemberAccounts /><Guardians /><SecondApproval /><AuthorizationDays /></>}
         </div>
       )}

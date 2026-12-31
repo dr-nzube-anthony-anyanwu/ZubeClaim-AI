@@ -49,7 +49,7 @@ test.beforeAll(async ({ browser }) => {
   const people = await Promise.all([[number, "Fictional Patient"], [`${number}-B`, "Fictional Neighbour"]].map(([memberNumber, displayName]) =>
     admin.send("/insured-members", { memberNumber, displayName, dateOfBirth: "1985-05-17" })));
   for (const { id } of people) await admin.send("/enrollments", { memberId: id, planVersionId: version.id, startsOn: day(-60), endsOn: day(100) });
-  await clinicAdmin.send(`/organizations/${clinicId}/invitations`, { email: clerkEmail, role: "ProviderClerk" });
+  await clinicAdmin.send(`/organizations/${clinicId}/invitations`, { email: clerkEmail, role: "ProviderClerk", duties: ["FrontDesk", "InsuranceDesk", "Billing"] });
   for (const [email, role] of [[one, "ClaimsReviewer"], [two, "ClaimsReviewer"], [prepares, "SettlementOfficer"], [authorizes, "SettlementOfficer"]]) {
     await admin.send(`/organizations/${insurerId}/invitations`, { email, role });
   }
@@ -62,7 +62,7 @@ test.beforeAll(async ({ browser }) => {
   await admin.press("Send link");
   await admin.sees("Link created.");
 
-  clerk = await Person.join(browser, clerkEmail, "Fictional Clerk", false);
+  clerk = await Person.join(browser, clerkEmail, "Fictional Clerk");
   firstReviewer = await Person.join(browser, one, "Fictional Reviewer One");
   secondReviewer = await Person.join(browser, two, "Fictional Reviewer Two");
   preparer = await Person.join(browser, prepares, "Fictional Officer One");
@@ -360,8 +360,6 @@ test("frames are covered once: used up, refused, appealed and free again", async
     await who.page.getByLabel("Date of service").fill(day(0));
     await who.press("Check");
   };
-  await overview(clerk);
-  await clerk.sees("To see all benefits, first turn on two-step sign-in");
   await overview(clinicAdmin);
   await clinicAdmin.sees("Eye care benefits, ZC-Fictional Eye Care");
   await clinicAdmin.sees("Left of the yearly limit: NGN 400,000.00 of NGN 400,000.00");
@@ -945,7 +943,8 @@ test("an outside insurer's answer is written down, checked by a colleague, and n
   expect(await inspect(page, path, "checked outside answer")).toEqual([]);
 
   await page.goto("/work");
-  await expect(page.getByRole("row", { name: /F-1024, AO Recorded by your clinic Checked: called the insurer back/ })).toBeVisible();
+  await page.getByLabel("Show").selectOption("Everything");
+  await expect(page.getByRole("row", { name: /F-1024, AO Recorded by your clinic.*Checked/ })).toBeVisible();
   await page.getByLabel("Kind").selectOption("Claim");
   await expect(page.getByRole("link", { name: "F-1024, AO" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: number, exact: true }).first()).toBeVisible();
@@ -960,6 +959,87 @@ test("an outside insurer's answer is written down, checked by a colleague, and n
   for (const who of [admin, firstReviewer, member, operator]) expect(await who.status(`/outside-records/${id}`)).toBe(403);
   await firstReviewer.page.goto(path);
   await firstReviewer.sees("This page is not for your role.");
+});
+
+test("front desk, insurance desk and billing each see their own part, and hand work over", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { page } = clinicAdmin;
+  const [frontEmail, billEmail] = [newEmail("reception"), newEmail("billing")];
+  await page.goto("/account");
+  await expect(page.getByRole("checkbox", { name: /^Front desk/ }).last()).toBeVisible();
+  const invite = page.locator("form", { has: page.getByRole("button", { name: "Send invitation" }) });
+  await expect(invite.getByRole("checkbox", { name: /^Front desk/ })).toBeChecked(); // a new employee starts here
+  await expect(invite.getByRole("checkbox", { name: /^Insurance desk/ })).not.toBeChecked();
+  await expect(invite.getByLabel("Role")).toHaveValue(""); // nobody becomes an administrator by accident
+  await invite.getByLabel("Email").fill(frontEmail);
+  await invite.getByLabel("Role").selectOption("Clinic staff");
+  await clinicAdmin.press("Send invitation");
+  await clinicAdmin.sees("Invitation created.");
+  const front = await Person.join(browser, frontEmail, "Fictional Receptionist", false); // no two-step sign-in needed
+  await invite.getByLabel("Email").fill(billEmail);
+  await invite.getByLabel("Role").selectOption("Clinic staff");
+  await invite.getByRole("checkbox", { name: /^Front desk/ }).uncheck();
+  await invite.getByRole("checkbox", { name: /^Billing/ }).check();
+  const second = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/invitations"));
+  await clinicAdmin.press("Send invitation");
+  await second;
+  const bill = await Person.join(browser, billEmail, "Fictional Bookkeeper");
+
+  // The receptionist opens a visit. Asking the insurer and sending the claim are not offered.
+  await expect(front.page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Claims" })).toHaveCount(0);
+  await front.page.goto("/coverage");
+  await front.page.getByLabel("Member number").fill(`${number}-VISIT`);
+  await front.page.getByLabel("Date of birth").fill("1985-05-17");
+  await front.page.getByLabel("Date of service").fill(day(-1));
+  await front.press("Check");
+  await front.sees("To see all benefits, first turn on two-step sign-in"); // one service can be checked without it
+  await front.page.getByLabel("Service code").fill("CONSULT");
+  await front.press("Check");
+  await expect(front.page.getByRole("button", { name: "Start a visit" })).toBeVisible();
+  await expect(front.page.getByRole("button", { name: "Start a claim" })).toHaveCount(0);
+  await front.press("Start a visit");
+  await expect(front.page).toHaveURL(/\/visits\/[0-9a-f-]{36}$/);
+  const visit = new URL(front.page.url()).pathname;
+  const service = front.page.getByRole("group", { name: "Service 1" });
+  await service.getByRole("combobox", { name: /^Service/ }).selectOption({ label: "Eye pressure test" });
+  await service.getByLabel("Your price for one, in naira").fill("9000.00");
+  await front.press("Save");
+  await front.sees("Your part is done.");
+  await expect(front.page.getByRole("button", { name: /Ask the insurer|Prepare the claim/ })).toHaveCount(0);
+  expect(await inspect(front.page, visit, "front desk visit")).toEqual([]);
+  await front.page.goto("/claims");
+  await front.sees("Your clinic's administrator gives duties.");
+  for (const path of ["/claims", "/authorizations", "/outside-records", `/claims/${claimPath.split("/").at(-1)}`]) expect(await front.status(path)).toBe(403);
+
+  // The insurance desk takes the visit and passes it to the receptionist.
+  await clerk.page.goto("/work");
+  const row = (who: Person) => who.page.getByRole("row", { name: new RegExp(`${number}-VISIT Visit.*Continue the visit`) }).first();
+  await row(clerk).getByRole("button", { name: /^Take/ }).click();
+  await expect(row(clerk)).toContainText("You");
+  await row(clerk).getByText("Hand over").click();
+  await row(clerk).getByLabel("Pass to").selectOption("Fictional Receptionist");
+  await clerk.page.getByLabel("Show").selectOption("Everything");
+  await expect(row(clerk)).toContainText("Fictional Receptionist");
+  expect(await inspect(clerk.page, "/work", "clinic work")).toEqual([]);
+  await front.page.goto("/work");
+  await expect(row(front)).toContainText("You");
+  await front.page.getByLabel("Show").selectOption("Everything");
+  await expect(front.page.getByRole("row", { name: /Claim/ }).first()).toBeVisible(); // it sees where claims stand
+  await expect(front.page.getByRole("row", { name: /Claim/ }).getByRole("link")).toHaveCount(0); // but cannot open them
+  expect(await inspect(front.page, "/work", "front desk work")).toEqual([]);
+
+  // Billing sees amounts, and no services, reasons or documents.
+  await bill.page.goto("/claims");
+  await bill.page.getByRole("link", { name: `${number}-EYE` }).first().click();
+  await bill.sees("You see the amounts.");
+  await bill.sees("Decision 2");
+  await expect(bill.page.locator("main")).not.toContainText(/prescription|Spectacle frame|The plan pays/);
+  expect(await inspect(bill.page, new URL(bill.page.url()).pathname, "billing claim")).toEqual([]);
+  expect(await bill.status("/visits")).toBe(403);
+
+  await page.getByText("Change duties").click();
+  expect(await inspect(page, "/account", "clinic duties")).toEqual([]);
+  expect([...front.problems, ...bill.problems]).toEqual([]);
 });
 
 /** Layout at five widths, and an accessibility check at the smallest and the largest. */

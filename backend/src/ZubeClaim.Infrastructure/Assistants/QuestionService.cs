@@ -161,6 +161,11 @@ public sealed class QuestionService(ActorTransaction transactions, AuditTrail au
         {
             throw new DomainRuleException("This is for administrators and auditors.");
         }
+
+        if (actor.Organization!.Role is StaffRole.ProviderAdmin)
+        {
+            _ = actor.RequireDuty(ClinicDuties.InsuranceDesk); // the totals come from claims
+        }
     }
 
     private sealed class QuestionBudget(ActorTransaction transactions, NpgsqlDataSource source, Actor actor) : IModelBudget

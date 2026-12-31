@@ -17,12 +17,12 @@ namespace ZubeClaim.Infrastructure.Portals;
 public sealed class InsightService(ActorTransaction transactions, TimeProvider clock) : IInsightService
 {
     private const int PageSize = 50;
-    private static readonly string[] Areas = ["claim", "authorization", "document", "settlement", "settings", "staff", "invitation", "member", "organization", "outside"];
+    private static readonly string[] Areas = ["claim", "authorization", "document", "settlement", "settings", "staff", "invitation", "member", "organization", "outside", "work"];
 
     public Task<IReadOnlyList<DashboardTile>> GetDashboardAsync(Actor actor, CancellationToken cancellationToken) =>
         RunAsync(actor, (database, active) => active.Role switch
         {
-            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, BusinessCalendar.Today(clock.GetUtcNow()), active.Id, actor.UserId, cancellationToken),
+            StaffRole.ProviderAdmin or StaffRole.ProviderClerk => ProviderAsync(database, BusinessCalendar.Today(clock.GetUtcNow()), active.Id, actor.UserId, active.Duties, cancellationToken),
             StaffRole.ClaimsReviewer => ReviewerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.SettlementOfficer => OfficerAsync(database, actor.UserId, active.Id, cancellationToken),
             StaffRole.InsurerAdmin => InsurerAsync(database, active.Id, cancellationToken),
@@ -63,7 +63,7 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
                 a.Succeeded, a.Detail))];
         }, cancellationToken);
 
-    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, DateOnly today, Guid provider, Guid me, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<DashboardTile>> ProviderAsync(ZubeClaimDbContext database, DateOnly today, Guid provider, Guid me, ClinicDuties duties, CancellationToken cancellationToken)
     {
         var groups = await database.Claims.Where(c => c.ProviderId == provider)
             .GroupBy(c => new { c.State, Accepted = c.AcceptedAt != null }).Select(g => new { g.Key.State, g.Key.Accepted, Count = g.Count() })
@@ -71,7 +71,7 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
         int Count(params ClaimState[] states) => groups.Where(g => states.Contains(g.State)).Sum(g => g.Count);
         var requests = database.Authorizations.Where(a => a.ProviderId == provider);
         var toAccept = groups.Where(g => g.State is ClaimState.PartiallyApproved && !g.Accepted).Sum(g => g.Count);
-        return
+        List<DashboardTile> all =
         [
             new(DashboardKey.OpenVisits, true, await database.Visits.CountAsync(v => v.State == VisitState.Open && v.ServiceDate >= today.AddDays(-Visit.DaysAfterCare), cancellationToken)),
             // Written down by a colleague, and nobody has checked it yet.
@@ -90,7 +90,16 @@ public sealed class InsightService(ActorTransaction transactions, TimeProvider c
             new(DashboardKey.AwaitingPayment, false, Count(ClaimState.Approved, ClaimState.PartiallyApproved, ClaimState.SettlementPending, ClaimState.SettlementFailed) - toAccept),
             await PaidAsync(database.Settlements.Where(s => s.ProviderId == provider), cancellationToken),
         ];
+        return [.. all.Where(t => duties.HasAny(DutiesFor(t.Key)))];
     }
+
+    /// <summary>A number is shown to the people whose work it is.</summary>
+    private static ClinicDuties DutiesFor(DashboardKey key) => key switch
+    {
+        DashboardKey.OpenVisits => ClinicDuties.FrontDesk | ClinicDuties.InsuranceDesk,
+        DashboardKey.DecisionsToAccept or DashboardKey.WithInsurer or DashboardKey.Refused or DashboardKey.AwaitingPayment or DashboardKey.Paid => ClinicDuties.InsuranceDesk | ClinicDuties.Billing,
+        _ => ClinicDuties.InsuranceDesk,
+    };
 
     private static async Task<IReadOnlyList<DashboardTile>> ReviewerAsync(ZubeClaimDbContext database, Guid me, Guid insurer, CancellationToken cancellationToken)
     {

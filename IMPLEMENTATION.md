@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 31 December 2026, after EC-02 S3. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 31 December 2026, after EC-02 S4a. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,8 +18,8 @@ Last updated: 31 December 2026, after EC-02 S3. It holds no passwords, keys or p
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S3. |
-| Start the next part | I authorize EC-02 S4 planning. Prepare the plan. |
+| Finish a part | I accept EC-02 S4a. |
+| Start the next part | I authorize building EC-02 S4b. First show me the details. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -36,12 +36,13 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S2a, one visit | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s2a/verification-report.md) |
 | EC-02 S2b, parents and guardians | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s2b/verification-report.md) |
 | EC-02 S3, insurers outside ZubeClaim | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s3/verification-report.md) |
-| EC-02, the rest | S4 to S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| EC-02 S4a, duties and one list of work | Built, READY_FOR_REVIEW. The owner has not accepted it yet. See [the report](evidence/ec-02-s4a/verification-report.md) |
+| EC-02, the rest | S4b, S5 and S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S3 | 729 passed, 0 failed, 0 skipped, in two clean builds |
-| Security scans | All 10 passed after EC-02 S3; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S3 on commit `8225f7c`. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Tests after EC-02 S4a | TOTAL_HERE passed, 0 failed, 0 skipped, in two clean builds |
+| Security scans | All 10 passed after EC-02 S4a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Passed for S3 on commit `8225f7c`. NOT RUN for S4a until it is pushed. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -130,6 +131,8 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Which authorization a service uses | the database functions `line_authorizations` and `line_authorization` |
 | Parents and guardians | `Domain/Organizations/GuardianLink.cs`, `Infrastructure/Organizations/GuardianService.cs`, the database functions `my_children`, `viewed_members` and `concerns_me`, and the pages in `frontend/app/my/children` |
 | Outside insurers | `Domain/Outside/OutsideRecord.cs`, `Infrastructure/Outside/OutsideRecordService.cs`, pages in `frontend/app/outside` and `frontend/app/work`, texts in `frontend/lib/outside-text.ts` |
+| Duties of clinic staff | `Domain/Organizations/ClinicDuties.cs`, `Actor.RequireDuty`, the policies in `Api/Security/AuthorizationSetup.cs`, the database function `clinic_may`, and `frontend/lib/duty-text.ts` |
+| List of work | `Domain/Work/WorkTask.cs`, `Infrastructure/Work/WorkService.cs`, the database function `work_list`, and `frontend/app/work` |
 | Protection of uploaded files | `Infrastructure/Claims/ProtectedFiles.cs`, used by claims and outside answers; `frontend/components/files.tsx` |
 | Coverage checks before care | `Infrastructure/Coverage/EligibilityService.cs`, database functions `coverage_facts` and `overview_services` |
 | Payments and ledger | `Infrastructure/Settlements/SettlementService.cs` |
@@ -260,6 +263,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
 | EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | 698 |
 | EC-02 S3 Insurers outside ZubeClaim | Answers written down by the clinic, checked by a colleague, one list for all work | 729 |
+| EC-02 S4a Duties and one list of work | Front desk, insurance desk, billing; take and hand over work | TOTAL_HERE |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -349,6 +353,12 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **The database writes the history** (`write_outside_event`), so a step without history is not possible.
 - **An insurer on ZubeClaim with a contract cannot be outside** (`is_contracted_name`).
 
+### EC-02 S4a: duties and one list of work
+- **Decisions (ADR-040):** three fixed duties; medical reasons and documents only for the insurance desk; today's staff keep everything; new employees start at the front desk.
+- **A new page for a clinic needs a duty in three places:** the address (`Policies`), the service (`RequireDuty`) and, for a new table with reasons or documents, a restrictive policy with `clinic_may(2)`. Add the address to `access-rules.txt`; the test then tries it by itself.
+- **The numbers 1, 2 and 4 never change.** The program and the database both use them.
+- **Taking work never blocks.** Do not turn it into a lock.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -430,6 +440,7 @@ Read the part that matches your task before changing anything there.
 | Every request to link a family failed with an error at first | The activity record accepts details only for a fixed list of settings, and I had added "Parent, BirthCertificate" | The rule stayed, and the detail was dropped; the link itself keeps the proof. **When an old protection stands in the way, first ask why it is there** |
 | One of fourteen deliberate faults was not caught: the parent's and the child's records mixed on one page | The rule was right, but the parent in the test had no cover, so there was nothing to mix | The parent in the test now has cover and a check. **To test that two things stay apart, both must exist** |
 | A rehearsal of a database update showed "no differences", although the update had failed | It failed on the copy and on the empty database in the same way, so both were equal | The rehearsal now checks that the last step exists. **Equal is not the same as finished** |
+| The form for inviting staff started with the most powerful role | A list without a choice shows its first entry | It starts empty. **Never let a form choose a person, a role or a right by itself.** The same mistake was in the family form (S2b) |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |
@@ -481,10 +492,10 @@ Read the part that matches your task before changing anything there.
 - Solved by S3: L14 (every insurer had to use ZubeClaim). A clinic can write down answers of others; nothing is sent to them.
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 106 threats, 9 of them planned with EC-02 S4 to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 108 threats, 7 of them planned with EC-02 S4b to S6, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 **The owner's notes for later parts (nothing built):**
-- S4 and S5: look at them again after S3 is accepted. All S parts come before Phase 09.
+- The order is S4b, S5, S6 (owner, 31 December 2026). All S parts come before Phase 09.
 
 ## 12. Before Phase 09
 All parts of EC-02 come first (owner, 30 December 2026), so that the app can show the visit from the start. Phase 09 stays .NET MAUI.

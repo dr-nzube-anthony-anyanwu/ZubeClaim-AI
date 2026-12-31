@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Me, Role } from "../lib/api-client.ts";
+import type { Duty, Me, Role } from "../lib/api-client.ts";
 import { homeFor, mustFinishSetup, pagesFor } from "../lib/navigation.ts";
 import { actionText } from "../lib/portal-text.ts";
 
-function person(role: Role | null, more: Partial<Me> = {}): Me {
+function person(role: Role | null, more: Partial<Me> = {}, duties: Duty[] = ["FrontDesk", "InsuranceDesk", "Billing"]): Me {
   return {
     displayName: "Fictional", email: "x@people.example", twoStepsEnabled: true, mustSetUpTwoSteps: false, memberships: [], isMember: false, usedTwoSteps: true,
-    organization: role && { id: "1", type: "Insurer", role }, ...more,
+    organization: role && { id: "1", type: role.startsWith("Provider") ? "Provider" : "Insurer", role, duties: role.startsWith("Provider") ? duties : [] }, ...more,
   };
 }
 const links = (me: Me) => pagesFor(me).map((p) => p.href);
@@ -17,6 +17,14 @@ test("each role gets its own menu", () => {
   assert.deepEqual(links(person("ProviderClerk")), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/account"]);
   assert.deepEqual(links(person("SettlementOfficer")), ["/home", "/payments", "/claims", "/account"]);
   for (const role of ["ProviderClerk", "ClaimsReviewer", "SettlementOfficer"] as const) assert.ok(!links(person(role)).includes("/audit") && !links(person(role)).includes("/questions"));
+});
+
+test("the menu of a clinic follows the duties", () => {
+  assert.deepEqual(links(person("ProviderClerk", {}, ["FrontDesk"])), ["/home", "/work", "/coverage", "/visits", "/account"]);
+  assert.deepEqual(links(person("ProviderClerk", {}, ["InsuranceDesk"])), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/account"]);
+  assert.deepEqual(links(person("ProviderClerk", {}, ["Billing"])), ["/home", "/work", "/claims", "/account"]);
+  assert.deepEqual(links(person("ProviderAdmin", {}, [])), ["/home", "/audit", "/account"]);
+  assert.ok(links(person("ClaimsReviewer")).includes("/claims")); // duties limit only clinics
 });
 
 test("a member sees only their own cover, and only after two-step sign-in", () => {

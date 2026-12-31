@@ -30,17 +30,17 @@ public sealed class OutsideEndpoints : IEndpointModule
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var insurers = endpoints.MapGroup("/api/v1/outside-insurers").RequireAuthorization(Policies.ProviderStaff);
+        var insurers = endpoints.MapGroup("/api/v1/outside-insurers").RequireAuthorization(Policies.InsuranceDesk);
         insurers.MapGet("/", async (IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListInsurersAsync(actors.Current!, cancel)));
-        var manage = endpoints.MapGroup("/api/v1/outside-insurers").RequireAuthorization(Policies.OrganizationAdministrator, Policies.ProviderStaff);
+        var manage = endpoints.MapGroup("/api/v1/outside-insurers").RequireAuthorization(Policies.OrganizationAdministrator, Policies.InsuranceDesk);
         manage.MapPost("/", async (OutsideInsurerRequest request, IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             TypedResults.Created((string?)null, new CreatedResponse(await service.AddInsurerAsync(actors.Current!, request.Name, cancel))));
         manage.MapPost("/{id:guid}/close", async (Guid id, IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             Done(await service.CloseInsurerAsync(actors.Current!, id, cancel)));
 
         const string root = "/api/v1/outside-records";
-        var records = endpoints.MapGroup(root).RequireAuthorization(Policies.ProviderStaff);
+        var records = endpoints.MapGroup(root).RequireAuthorization(Policies.InsuranceDesk);
         records.MapGet("/", async (IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             TypedResults.Ok((await service.ListAsync(actors.Current!, cancel)).Select(Describe)));
         records.MapGet("/{id:guid}", async Task<Results<Ok<OutsideResponse>, NotFound>> (Guid id, IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>

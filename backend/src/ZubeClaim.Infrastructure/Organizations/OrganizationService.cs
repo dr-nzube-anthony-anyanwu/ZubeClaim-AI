@@ -110,12 +110,12 @@ public sealed class OrganizationService(
             join user in database.Users on membership.UserId equals user.Id
             where membership.OrganizationId == organizationId
             orderby user.DisplayName
-            select new StaffView(membership.Id, user.DisplayName, user.Email!, membership.Role, membership.Status))
+            select new StaffView(membership.Id, user.DisplayName, user.Email!, membership.Role, membership.Status, membership.Duties))
             .Take(500).ToListAsync(cancellationToken), cancellationToken);
     }
 
     public async Task<bool> ChangeStaffAsync(Actor actor, Guid organizationId, Guid membershipId, StaffRole role,
-        MembershipStatus status, CancellationToken cancellationToken)
+        MembershipStatus status, ClinicDuties? duties, CancellationToken cancellationToken)
     {
         if (!Administers(actor, organizationId))
         {
@@ -131,15 +131,17 @@ public sealed class OrganizationService(
                 return false;
             }
 
-            membership.Change(actor.UserId, actor.Organization!.Type, role, status);
-            audit.Add("staff.changed", actor.UserId, organizationId, membershipId);
+            var before = membership.Duties;
+            membership.Change(actor.UserId, actor.Organization!.Type, role, status, duties);
+            await RequireSomebodyAtInsuranceDeskAsync(database, organizationId, membership.UserId, before, membership.Duties, cancellationToken);
+            audit.Add(membership.Duties == before ? "staff.changed" : "staff.duties_changed", actor.UserId, organizationId, membershipId);
             await database.SaveChangesAsync(cancellationToken);
             return true;
         }, cancellationToken);
     }
 
     public async Task<InvitationView?> InviteAsync(
-        Actor actor, Guid organizationId, string email, StaffRole role, CancellationToken cancellationToken)
+        Actor actor, Guid organizationId, string email, StaffRole role, ClinicDuties? duties, CancellationToken cancellationToken)
     {
         if (!Administers(actor, organizationId))
         {
@@ -152,8 +154,36 @@ public sealed class OrganizationService(
                 .SingleOrDefaultAsync(o => o.Id == organizationId, cancellationToken);
             return organization is null
                 ? null
-                : await AddInvitationAsync(database, actor, organization, email, role, cancellationToken);
+                : await AddInvitationAsync(database, actor, organization, email, role, cancellationToken, duties);
         }, cancellationToken);
+    }
+
+    public Task SetOwnDutiesAsync(Actor actor, ClinicDuties duties, CancellationToken cancellationToken)
+    {
+        if (actor is not { Organization: { Role: StaffRole.ProviderAdmin } clinic, MustSetUpTwoSteps: false })
+        {
+            throw new DomainRuleException("Only the clinic's administrator can do this.");
+        }
+
+        _ = DutyRules.Require(clinic.Role, duties);
+        return RunAsync(actor, async database =>
+        {
+            await RequireSomebodyAtInsuranceDeskAsync(database, clinic.Id, actor.UserId, clinic.Duties, duties, cancellationToken);
+            await database.Database.ExecuteSqlAsync($"SELECT app.set_my_duties({(int)duties})", cancellationToken);
+            audit.Add("staff.own_duties_changed", actor.UserId, clinic.Id, actor.UserId);
+            return await database.SaveChangesAsync(cancellationToken);
+        }, cancellationToken);
+    }
+
+    /// <summary>The database refuses this too; here the person gets a clear reason.</summary>
+    private static async Task RequireSomebodyAtInsuranceDeskAsync(ZubeClaimDbContext database, Guid clinic, Guid person, ClinicDuties before, ClinicDuties after, CancellationToken cancellationToken)
+    {
+        if (before.HasAny(ClinicDuties.InsuranceDesk) && !after.HasAny(ClinicDuties.InsuranceDesk)
+            && !(await database.StaffMemberships.AsNoTracking().Where(m => m.OrganizationId == clinic && m.UserId != person && m.Status == MembershipStatus.Active)
+                .Select(m => m.Duties).ToListAsync(cancellationToken)).Any(d => d.HasAny(ClinicDuties.InsuranceDesk)))
+        {
+            throw new DomainRuleException("Nobody else has the insurance desk. First give this duty to somebody, or nobody could send claims.");
+        }
     }
 
     public async Task<ResetOutcome> StartSignInResetAsync(
@@ -252,15 +282,15 @@ public sealed class OrganizationService(
             where membership.UserId == userId && membership.Status == MembershipStatus.Active
                 && organization.Status == OrganizationStatus.Active
             orderby membership.CreatedAt
-            select new MembershipView(organization.Id, organization.DisplayName, organization.Type, membership.Role))
+            select new MembershipView(organization.Id, organization.DisplayName, organization.Type, membership.Role, membership.Duties))
             .ToListAsync(cancellationToken), cancellationToken);
 
     private async Task<InvitationView> AddInvitationAsync(ZubeClaimDbContext database, Actor actor,
-        Organization organization, string email, StaffRole role, CancellationToken cancellationToken)
+        Organization organization, string email, StaffRole role, CancellationToken cancellationToken, ClinicDuties? duties = null)
     {
         var (token, hash) = InvitationTokens.Create();
         var invitation = Invitation.Create(
-            organization, normalizer.NormalizeEmail(email.Trim()), role, hash, actor.UserId, clock.GetUtcNow());
+            organization, normalizer.NormalizeEmail(email.Trim()), role, hash, actor.UserId, clock.GetUtcNow(), duties);
         database.Invitations.Add(invitation);
         audit.Add("invitation.created", actor.UserId, actor.Organization!.Id, invitation.Id);
         await database.SaveChangesAsync(cancellationToken);

@@ -49,19 +49,26 @@ public sealed record ClaimResponse(Guid Id, string Partner, string MemberNumber,
     bool IsAccepted, IReadOnlyList<ClaimPaymentResponse> Payments, ClaimAuthorizationView Authorization, Guid? VisitId);
 public sealed record ScanResponse(ScanStatus Scan);
 
+/// <summary>For billing: amounts and decisions only.</summary>
+public sealed record ClaimMoneyResponse(Guid Id, string Partner, string MemberNumber, DateOnly ServiceDate, ClaimState State, int Version, string Total, bool IsAccepted,
+    IReadOnlyList<ClaimMoneyDecisionResponse> Decisions, IReadOnlyList<ClaimPaymentResponse> Payments);
+public sealed record ClaimMoneyDecisionResponse(int Number, ClaimState Outcome, string Submitted, string Allowed, string MemberPays, string InsurerPays, DateTimeOffset At);
+
 public sealed class ClaimEndpoints : IEndpointModule
 {
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var claims = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.InsurerOrProviderStaff);
-        claims.MapGet("/", async (IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+        var claims = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.InsurerOrInsuranceDesk);
+        var money = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.ClaimMoney);
+        var list = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.InsurerOrClaimMoney);
+        list.MapGet("/", async (IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             TypedResults.Ok((await service.ListAsync(actors.Current!, cancel)).Select(c => new ClaimSummaryResponse(
                 c.Id, c.Partner, c.MemberNumber, c.ServiceDate, c.State, Money.Write(c.Total), c.IsMine, c.CreatedAt))));
         claims.MapGet("/{id:guid}", async Task<Results<Ok<ClaimResponse>, NotFound>> (Guid id, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             await service.GetAsync(actors.Current!, id, cancel) is { } claim ? TypedResults.Ok(Describe(claim)) : TypedResults.NotFound());
         claims.MapGet("/{id:guid}/documents/{documentId:guid}/content", OpenAsync);
 
-        var clinic = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.ProviderStaff);
+        var clinic = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.InsuranceDesk);
         clinic.MapPost("/", async Task<Results<Created<CreatedResponse>, NotFound>> (NewClaimRequest request,
             [FromHeader(Name = "Idempotency-Key")] Guid key, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             await service.CreateAsync(actors.Current!, request.EligibilityCheckId, key, cancel) is { } id
@@ -90,7 +97,11 @@ public sealed class ClaimEndpoints : IEndpointModule
         clinic.MapDelete("/{id:guid}/documents/{documentId:guid}", async (Guid id, Guid documentId, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.RemoveDocumentAsync(actors.Current!, id, documentId, cancel)));
 
-        clinic.MapPost("/{id:guid}/accept", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+        money.MapGet("/{id:guid}/money", async Task<Results<Ok<ClaimMoneyResponse>, NotFound>> (Guid id, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
+            await service.GetMoneyAsync(actors.Current!, id, cancel) is not { } m ? TypedResults.NotFound() : TypedResults.Ok(new ClaimMoneyResponse(m.Id, m.Partner, m.MemberNumber, m.ServiceDate, m.State, m.Version,
+                Money.Write(m.Total), m.IsAccepted, [.. m.Decisions.Select(d => new ClaimMoneyDecisionResponse(d.Number, d.Outcome, Money.Write(d.Submitted), Money.Write(d.Allowed), Money.Write(d.MemberPays), Money.Write(d.InsurerPays), d.At))],
+                [.. m.Payments.Select(p => new ClaimPaymentResponse(p.IsReversal, Money.Write(p.Amount), p.Reference, p.CompletedAt))])));
+        money.MapPost("/{id:guid}/accept", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.AcceptAsync(actors.Current!, id, request.Version, cancel)));
 
         var review = endpoints.MapGroup("/api/v1/claims").RequireAuthorization(Policies.ClaimsReviewer);
@@ -104,7 +115,7 @@ public sealed class ClaimEndpoints : IEndpointModule
         endpoints.MapPost("/api/v1/claims/{id:guid}/release", async (Guid id, VersionOnlyRequest request, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             Done(await service.ReleaseAsync(actors.Current!, id, request.Version, cancel))).RequireAuthorization(Policies.InsurerStaff);
 
-        var notices = endpoints.MapGroup("/api/v1/notices").RequireAuthorization(Policies.InsurerOrProviderStaff);
+        var notices = endpoints.MapGroup("/api/v1/notices").RequireAuthorization(Policies.InsurerOrClaimMoney);
         notices.MapGet("/", async (IActorAccessor actors, IClaimService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListNoticesAsync(actors.Current!, cancel)));
         notices.MapPost("/{id:guid}/read", async (Guid id, IActorAccessor actors, IClaimService service, CancellationToken cancel) =>

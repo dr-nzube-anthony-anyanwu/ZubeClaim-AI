@@ -16,7 +16,7 @@ import { claimTone } from "../../lib/status-tone";
 
 export function ClaimList() {
   return (
-    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "SettlementOfficer", "Auditor"]}>
+    <Only roles={["ProviderAdmin", "ProviderClerk", "InsurerAdmin", "ClaimsReviewer", "SettlementOfficer", "Auditor"]} duties={["InsuranceDesk", "Billing"]}>
       {() => <List />}
     </Only>
   );

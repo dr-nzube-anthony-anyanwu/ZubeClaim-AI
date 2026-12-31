@@ -9,7 +9,7 @@ import { ApiError, send, type Eligibility, type Overview, type Partner } from ".
 import { BenefitOverview } from "./benefit-overview";
 import { explain } from "../../lib/coverage-text";
 
-export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
+export function CheckCoverage({ usedTwoSteps, isInsuranceDesk }: { usedTwoSteps: boolean; isInsuranceDesk: boolean }) {
   const { items: insurers, problem } = useList<Partner>("/eligibility/insurers");
   const [answer, setAnswer] = useState<Eligibility | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -50,16 +50,16 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
             <h3>{text.title}</h3>
             <p>{text.detail}</p>
             {answer.planName && <p>Plan: {answer.planName}</p>}
-            {answer.needsAuthorization && <AskFirst checkId={answer.checkId} />}
-            {answer.reason !== "NotConfirmed" && <Start checkId={answer.checkId} />}
+            {answer.needsAuthorization && <AskFirst isInsuranceDesk={isInsuranceDesk} checkId={answer.checkId} />}
+            {answer.reason !== "NotConfirmed" && <Start isInsuranceDesk={isInsuranceDesk} checkId={answer.checkId} />}
             <p>Valid until {new Date(answer.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}
         {overview && (
           <div className={overview.outcome === "Covered" ? "overview" : `answer ${overview.outcome === "NotCovered" ? "no" : "unsure"}`}>
             <BenefitOverview overview={overview} />
-            {overview.services.some((s) => s.needsAuthorization && s.outcome === "Covered") && <AskFirst checkId={overview.checkId} />}
-            {overview.reason !== "NotConfirmed" && <Start checkId={overview.checkId} />}
+            {overview.services.some((s) => s.needsAuthorization && s.outcome === "Covered") && <AskFirst isInsuranceDesk={isInsuranceDesk} checkId={overview.checkId} />}
+            {overview.reason !== "NotConfirmed" && <Start isInsuranceDesk={isInsuranceDesk} checkId={overview.checkId} />}
             <p>Valid until {new Date(overview.validUntil).toLocaleString()}. This is not a payment guarantee.</p>
           </div>
         )}
@@ -68,15 +68,15 @@ export function CheckCoverage({ usedTwoSteps }: { usedTwoSteps: boolean }) {
   );
 }
 
-function AskFirst({ checkId }: { checkId: string }) {
+function AskFirst({ checkId, isInsuranceDesk }: { checkId: string; isInsuranceDesk: boolean }) {
   return (
     <div className="ask-first"><p><strong>Needs authorization.</strong> The insurer wants to agree before this treatment. Without that, a claim for it pays nothing. Urgent care never waits: you can also ask afterwards.</p>
-      <Link href={`/authorizations/new/${checkId}`} className="button">Ask for authorization</Link></div>
+      {isInsuranceDesk ? <Link href={`/authorizations/new/${checkId}`} className="button">Ask for authorization</Link> : <p>Start a visit. The insurance desk asks the insurer from there.</p>}</div>
   );
 }
 
 /** A visit saves typing later. A claim alone still works. */
-function Start({ checkId }: { checkId: string }) {
+function Start({ checkId, isInsuranceDesk }: { checkId: string; isInsuranceDesk: boolean }) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const start = async (path: string, key?: string) => {
@@ -92,7 +92,7 @@ function Start({ checkId }: { checkId: string }) {
       <div className="start-buttons">
         <button type="button" onClick={() => start("/visits")}>Start a visit</button>
         {/* One key per answer, so a double click creates one claim. */}
-        <button type="button" className="quiet" onClick={() => start("/claims", checkId)}>Start a claim</button>
+        {isInsuranceDesk && <button type="button" className="quiet" onClick={() => start("/claims", checkId)}>Start a claim</button>}
       </div>
       <p className="small-note">A visit keeps services, authorizations and the claim of one day together. You type them once.</p>
       <p role="alert" className="problem">{problem}</p>

@@ -28,3 +28,10 @@ export function nextStep(visit: Pick<Visit, "state" | "isUsable" | "lines" | "re
   if (visit.requests.some((r) => r.state === "Requested" || r.state === "UnderReview")) return "Waiting for the insurer's answer. Send the claim afterwards. Urgent care never waits for this.";
   return visit.claim ? "If something changed, take it over into the claim again. Then check the claim, add documents and send it." : "Prepare the claim.";
 }
+
+/** For the front desk, which neither asks the insurer nor sends the claim. */
+export function frontDeskNext(visit: Pick<Visit, "state" | "isUsable" | "lines" | "requests" | "claim">): string {
+  if (visit.state !== "Open" || !visit.isUsable || visit.lines.length === 0) return nextStep(visit, 0);
+  if (visit.requests.some((r) => r.state === "Requested" || r.state === "UnderReview" || r.state === "NeedsInformation")) return "The insurance desk is waiting for the insurer. Urgent care never waits for this.";
+  return "Your part is done. The insurance desk asks the insurer if needed, and sends the claim.";
+}

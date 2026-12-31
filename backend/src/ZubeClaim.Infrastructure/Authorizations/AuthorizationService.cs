@@ -389,9 +389,9 @@ public sealed class AuthorizationService(ActorTransaction transactions, AuditTra
     private static void RequireSide(Actor actor, ClaimParty? side)
     {
         var role = actor.Organization?.Role;
-        if (side is ClaimParty.Provider && role is not (StaffRole.ProviderAdmin or StaffRole.ProviderClerk))
+        if (side is ClaimParty.Provider)
         {
-            throw new DomainRuleException("This is for provider staff.");
+            _ = actor.RequireDuty(ClinicDuties.InsuranceDesk);
         }
 
         if (side is ClaimParty.Reviewer && role is not StaffRole.ClaimsReviewer)

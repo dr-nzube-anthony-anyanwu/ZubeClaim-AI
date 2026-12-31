@@ -124,7 +124,10 @@ public sealed class BenefitOverviewTests
         using var stranger = (await world.StaffAsync(await World.OrganizationAsync(OrganizationType.Provider), StaffRole.ProviderAdmin)).Client;
 
         Assert.Equal(HttpStatusCode.Unauthorized, await StatusAsync(anonymous, desk));
-        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(desk.Clerk, desk)); // clinic staff without two-step sign-in
+        using var front = (await world.StaffAsync(desk.Insurer.Clinic, StaffRole.ProviderClerk, ClinicDuties.FrontDesk)).Client;
+        using var billing = (await world.StaffAsync(desk.Insurer.Clinic, StaffRole.ProviderClerk, ClinicDuties.Billing)).Client;
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(front, desk)); // clinic staff without two-step sign-in
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(billing, desk)); // two steps, but not this duty
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(desk.Reviewer, desk));
         Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(desk.Insurer.Admin, desk));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(stranger, desk)); // no contract

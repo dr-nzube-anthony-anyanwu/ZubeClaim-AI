@@ -36,8 +36,9 @@ public static class RoleRules
         _ => false,
     };
 
-    /// <summary>Everyone except ordinary provider staff needs two-step sign-in.</summary>
-    public static bool RequiresTwoStepSignIn(this StaffRole role) => role is not StaffRole.ProviderClerk;
+    /// <summary>Everyone needs two-step sign-in, except clinic staff who work only at the front desk.</summary>
+    public static bool RequiresTwoStepSignIn(this StaffRole role, ClinicDuties duties) =>
+        role is not StaffRole.ProviderClerk || duties.HasAny(ClinicDuties.InsuranceDesk | ClinicDuties.Billing);
 
     public static bool IsAdministrator(this StaffRole role) =>
         role is StaffRole.PlatformOperator or StaffRole.ProviderAdmin or StaffRole.InsurerAdmin;

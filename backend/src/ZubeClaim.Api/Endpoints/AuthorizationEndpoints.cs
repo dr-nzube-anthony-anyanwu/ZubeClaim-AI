@@ -36,13 +36,13 @@ public sealed class AuthorizationEndpoints : IEndpointModule
     public void Map(IEndpointRouteBuilder endpoints)
     {
         const string root = "/api/v1/authorizations";
-        var read = endpoints.MapGroup(root).RequireAuthorization(Policies.InsurerOrProviderStaff);
+        var read = endpoints.MapGroup(root).RequireAuthorization(Policies.InsurerOrInsuranceDesk);
         read.MapGet("/", async (IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
             TypedResults.Ok(await service.ListAsync(actors.Current!, cancel)));
         read.MapGet("/{id:guid}", async Task<Results<Ok<AuthorizationResponse>, NotFound>> (Guid id, IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
             await service.GetAsync(actors.Current!, id, cancel) is { } found ? TypedResults.Ok(Describe(found)) : TypedResults.NotFound());
 
-        var clinic = endpoints.MapGroup(root).RequireAuthorization(Policies.ProviderStaff);
+        var clinic = endpoints.MapGroup(root).RequireAuthorization(Policies.InsuranceDesk);
         clinic.MapGet("/services/{checkId:guid}", async (Guid checkId, IActorAccessor actors, IAuthorizationService service, CancellationToken cancel) =>
             TypedResults.Ok((await service.ListServicesAsync(actors.Current!, checkId, cancel)).Select(s => new AuthorizableServiceResponse(s.Code, s.Description, Money.Write(s.Price), s.AsksEye))));
         clinic.MapPost("/", async Task<Results<Created<CreatedResponse>, NotFound>> (NewAuthorizationRequest request,

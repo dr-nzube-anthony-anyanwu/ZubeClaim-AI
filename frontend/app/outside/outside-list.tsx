@@ -12,7 +12,7 @@ import { naira } from "../../lib/coverage-text";
 import { answerText, outsideSays, ownRecord, ownRecordNote } from "../../lib/outside-text";
 
 export function OutsideList() {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{({ organization }) => <Outside isAdministrator={organization?.role === "ProviderAdmin"} />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{({ organization }) => <Outside isAdministrator={organization?.role === "ProviderAdmin"} />}</Only>;
 }
 
 function Outside({ isAdministrator }: { isAdministrator: boolean }) {

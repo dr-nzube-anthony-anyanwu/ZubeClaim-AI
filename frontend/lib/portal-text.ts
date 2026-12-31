@@ -34,7 +34,7 @@ export const tileText: Record<DashboardKey, { label: string; href: string }> = {
 /** Areas of the activity record, as the API names them. */
 export const areas = {
   claim: "Claims", authorization: "Authorizations", document: "Documents", settlement: "Payments", settings: "Settings", staff: "Staff",
-  invitation: "Invitations", member: "Member accounts", organization: "Organizations", outside: "Outside insurers",
+  invitation: "Invitations", member: "Member accounts", organization: "Organizations", outside: "Outside insurers", work: "Work",
 } as const;
 
 const special: Record<string, string> = {
@@ -63,6 +63,11 @@ const special: Record<string, string> = {
   "outside.checked": "Answer of an outside insurer checked by a colleague",
   "outside.doubted": "Answer of an outside insurer marked as doubtful",
   "outside.ended": "Record about an outside insurer ended",
+  "staff.duties_changed": "Duties of a colleague changed",
+  "staff.own_duties_changed": "Administrator changed their own duties",
+  "work.taken": "Work taken",
+  "work.given_back": "Work given back",
+  "work.passed": "Work passed to a colleague",
   "member.account_removed": "Member's account access ended",
 };
 

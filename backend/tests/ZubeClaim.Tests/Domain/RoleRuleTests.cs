@@ -13,8 +13,26 @@ public sealed class RoleRuleTests
             Assert.Single(Enum.GetValues<OrganizationType>(), type => role.BelongsTo(type)));
 
     [Fact]
-    public void Only_ordinary_provider_staff_may_skip_two_step_sign_in() =>
-        Assert.Equal([StaffRole.ProviderClerk], Enum.GetValues<StaffRole>().Where(role => !role.RequiresTwoStepSignIn()));
+    public void Only_the_front_desk_may_skip_two_step_sign_in()
+    {
+        Assert.Equal([StaffRole.ProviderClerk], Enum.GetValues<StaffRole>().Where(role => !role.RequiresTwoStepSignIn(ClinicDuties.FrontDesk)));
+        foreach (var duties in new[] { ClinicDuties.InsuranceDesk, ClinicDuties.Billing, ClinicDuties.All, ClinicDuties.FrontDesk | ClinicDuties.Billing })
+        {
+            Assert.All(Enum.GetValues<StaffRole>(), role => Assert.True(role.RequiresTwoStepSignIn(duties)));
+        }
+    }
+
+    [Fact]
+    public void Duties_belong_to_clinic_staff_and_a_new_employee_starts_at_the_front_desk()
+    {
+        Assert.Equal((ClinicDuties.FrontDesk, ClinicDuties.All, ClinicDuties.None),
+            (DutyRules.ToStartWith(StaffRole.ProviderClerk), DutyRules.ToStartWith(StaffRole.ProviderAdmin), DutyRules.ToStartWith(StaffRole.ClaimsReviewer)));
+        Assert.Equal(ClinicDuties.None, DutyRules.Require(StaffRole.ProviderAdmin, ClinicDuties.None)); // an administrator may do only that
+        foreach (var (role, duties) in new[] { (StaffRole.ProviderClerk, ClinicDuties.None), (StaffRole.ProviderClerk, (ClinicDuties)8), (StaffRole.ClaimsReviewer, ClinicDuties.Billing) })
+        {
+            Assert.Throws<DomainRuleException>(() => DutyRules.Require(role, duties));
+        }
+    }
 
     [Theory]
     [InlineData(OrganizationType.Provider, StaffRole.PlatformOperator)]

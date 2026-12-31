@@ -4,10 +4,23 @@ export type OrganizationType = "Platform" | "Provider" | "Insurer";
 export interface Membership { organizationId: string; organizationName: string; type: OrganizationType; role: Role }
 export interface Me {
   displayName: string; email: string; twoStepsEnabled: boolean; mustSetUpTwoSteps: boolean;
-  organization: { id: string; type: OrganizationType; role: Role } | null; memberships: Membership[];
+  organization: { id: string; type: OrganizationType; role: Role; duties: Duty[] } | null; memberships: Membership[];
   isMember: boolean; usedTwoSteps: boolean;
 }
-export interface Staff { id: string; displayName: string; email: string; role: Role; status: "Active" | "Suspended" }
+/** What a person does at a clinic. Everybody else has none. */
+export type Duty = "FrontDesk" | "InsuranceDesk" | "Billing";
+export interface Staff { id: string; displayName: string; email: string; role: Role; status: "Active" | "Suspended"; duties: Duty[] }
+export type WorkKind = "Visit" | "Authorization" | "Claim" | "Outside";
+export type WorkNext = "AnswerInsurer" | "UseApprovalSoon" | "AcceptOrAppeal" | "CheckOutside" | "SendClaim" | "ReadRefusal" | "ContinueVisit" | "CloseVisit" | "UseApproval" | "WaitForInsurer" | "WaitForPayment" | "Nothing";
+export interface WorkItem {
+  kind: WorkKind; id: string; person: string; partner: string; careOn: string; state: string; next: WorkNext; forMe: boolean; canOpen: boolean; canTake: boolean; takenBy: string | null; isMine: boolean; at: string;
+}
+export interface Colleague { id: string; name: string }
+export interface ClaimMoney {
+  id: string; partner: string; memberNumber: string; serviceDate: string; state: ClaimState; version: number; total: string; isAccepted: boolean;
+  decisions: { number: number; outcome: ClaimState; submitted: string; allowed: string; memberPays: string; insurerPays: string; at: string }[];
+  payments: { isReversal: boolean; amount: string; reference: string; completedAt: string }[];
+}
 export interface Organization { id: string; type: OrganizationType; status: string; displayName: string }
 export interface InsuredMember { id: string; memberNumber: string; displayName: string; hasAccount: boolean }
 export type GuardianRelation = "Parent" | "LegalGuardian";

@@ -11,7 +11,7 @@ import { send, type OutsideAnswer, type OutsideInsurer } from "../../../lib/api-
 import { answerText, ownRecord, ownRecordNote, wayText } from "../../../lib/outside-text";
 
 export function NewRecord() {
-  return <Only roles={["ProviderAdmin", "ProviderClerk"]}>{() => <Record />}</Only>;
+  return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{() => <Record />}</Only>;
 }
 
 function Choice({ label, name, texts, onChange }: { label: string; name: string; texts: Record<string, string>; onChange?: (value: string) => void }) {

@@ -325,7 +325,5 @@ public sealed class OutsideRecordService(ActorTransaction transactions, AuditTra
     }
 
     private Task<T> RunAsync<T>(Actor actor, Func<ZubeClaimDbContext, Guid, Task<T>> work, CancellationToken cancellationToken) =>
-        actor is { Organization: { Role: StaffRole.ProviderAdmin or StaffRole.ProviderClerk } clinic, MustSetUpTwoSteps: false }
-            ? transactions.RunAsync(actor.UserId, clinic.Id, database => work(database, clinic.Id), cancellationToken)
-            : throw new DomainRuleException("This is for clinic staff.");
+        transactions.RunAsync(actor.UserId, actor.RequireDuty(ClinicDuties.InsuranceDesk).Id, database => work(database, actor.Organization!.Id), cancellationToken);
 }

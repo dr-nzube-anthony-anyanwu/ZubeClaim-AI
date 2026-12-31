@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { AuthorizationSummary, ClaimSummary, OutsideSummary } from "../lib/api-client.ts";
+import type { OutsideSummary } from "../lib/api-client.ts";
 import { answerText, checkText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, wayText } from "../lib/outside-text.ts";
-import { allWork, findWork, kindText } from "../lib/work-list.ts";
+import { kindText } from "../lib/work-list.ts";
 
 const record: OutsideSummary = {
   id: "1", insurer: "ZC-Fictional Paper Health", patientNumber: "F-1024", initials: "AO", serviceDate: "2026-12-31", answer: "Yes", way: "Telephone", amount: "40000.00", validUntil: "2027-01-30",
@@ -30,14 +30,4 @@ test("no text about an outside answer sounds like an approval of ZubeClaim, and 
 test("history names the colleague and the way", () => {
   assert.equal(outsideEvent({ state: "Checked", how: "CalledBack", spokeTo: "Second Agent", who: "Fictional Clerk" }), "Checked, called the insurer back and spoke to Second Agent, by Fictional Clerk");
   assert.equal(outsideEvent({ state: "Recorded", how: null, spokeTo: null, who: "Fictional Clerk" }), "Written down, by Fictional Clerk");
-});
-
-test("all work is one list, newest first, and outside records are marked", () => {
-  const claim = { id: "2", partner: "ZC-Fictional Plan", memberNumber: "SYN-1", serviceDate: "2026-12-30", state: "Submitted", createdAt: "2026-12-31T11:00:00Z" } as ClaimSummary;
-  const request = { id: "3", partner: "ZC-Fictional Plan", memberNumber: "SYN-2", treatmentDate: "2026-12-29", state: "Approved", createdAt: "2026-12-31T09:00:00Z" } as AuthorizationSummary;
-  const work = allWork([request], [claim], [record]);
-  assert.deepEqual(work.map((w) => [w.kind, w.href]), [["Claim", "/claims/2"], ["Outside", "/outside/1"], ["Authorization", "/authorizations/3"]]);
-  assert.equal(kindText.Outside, "Recorded by your clinic");
-  assert.deepEqual(findWork(work, "paper", "").map((w) => w.key), ["o1"]);
-  assert.deepEqual(findWork(work, "", "Claim").map((w) => w.key), ["c2"]);
 });

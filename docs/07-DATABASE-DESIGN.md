@@ -37,6 +37,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Visits | visits, visit_lines (only the clinic), claim_authorizations (which authorization belongs to which claim; an ended link stays as history) |
 | `app` | Families | guardian_links (which verified person may see which child; only the insurer's administrator reads and ends them; nothing is deleted) |
 | `app` | Outside insurers | outside_insurers, outside_records, outside_services, outside_files, outside_events (only the clinic; no link to claims, decisions, payments or authorizations; the database writes the events) |
+| `app` | Work | work_tasks (who is on a visit, request, claim or outside answer; one person for each) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
 | `app` | Assistants | summary_jobs, claim_summaries, model_calls, model_limits |
@@ -50,5 +51,6 @@ The table at the top is the original plan. These are the real tables:
 - `plan_benefits` may count pairs, run its money for a number of months, stand below one larger limit, and name earlier codes it continues. `benefit_uses` and `authorization_holds` record frames and lenses. `benefit_room` is the one place that says what is left (ADR-036).
 - `line_authorization` is the one place that says which authorization a service of a claim uses (ADR-037).
 - `my_members` is the person; `viewed_members` is the person or one linked child; `concerns_me` says whether staff must stay out. Never add children to `my_members` (ADR-038).
+- `clinic_may(n)` is the one place that asks for a duty: 1 front desk, 2 insurance desk, 4 billing, added up for "one of these". A new table with reasons or documents of a clinic needs a restrictive policy with `clinic_may(2)` (ADR-040).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

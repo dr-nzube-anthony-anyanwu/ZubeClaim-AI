@@ -421,5 +421,23 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 
 **Consequences:** two dishonest colleagues can still invent an answer; the history shows both. The patient does not see these records. How long they may be kept is a question for a lawyer before real data. S6 can compare the amount with what arrived.
 
+## ADR-040: Duties at a clinic, and one list of work (EC-02 S4a)
+**Status:** approved with the S4 plan, 31 December 2026 (decisions J1 to J8). Built on 31 December 2026; waits for the owner's acceptance. The answer clock belongs to S4b.
+
+**Context:** every clinic employee could open every claim, medical reason and document. 46 addresses and about 25 database rules treated all clinic staff alike.
+
+**Decision:** three fixed duties beside the role: front desk (1), insurance desk (2) and billing (4). A person has one or several. They are kept as one number in the membership.
+- **One question in one place.** `app.clinic_may(duties)` answers for the database, `Actor.RequireDuty` for the services, and policies for the addresses. Each of the three would stop a mistake in the others.
+- **On top, not instead.** The database rules are *restrictive* policies: an extra condition on every older rule. No accepted rule was rewritten, so none could get weaker.
+- **Reasons, notes, services and documents** belong to the insurance desk. The front desk sees where a request stands (`visit_requests`). Billing sees totals and decisions in numbers (`claim_totals`, `claim_money`). Both come from functions that do not contain the other columns.
+- **Nobody loses anything on the day of the update.** Everybody who works at a clinic keeps all three duties. A new employee starts at the front desk; the first administrator has all three.
+- **Two-step sign-in** for the insurance desk and billing.
+- **Administrators** may give duties to themselves (`set_my_duties`), and it is recorded. Nobody else changes their own. The last insurance desk duty cannot be taken away, but suspending somebody always works.
+- **Work list.** `work_list` shows every duty where things stand, without reasons, codes or amounts, and names the next step. Taking work shows who is on it. It never blocks a colleague. When somebody is suspended or loses a duty, the work is free again.
+
+**Alternatives:** more roles (one for every mix of duties); freely designed roles (nobody can test them all); hiding things only on the website (anybody could ask the API directly).
+
+**Consequences:** the front desk still sees service names, because it types them, and a name can hint at an illness. Questions about totals need the insurance desk duty, because they are counted from claims. Several branches in one list come later.
+
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

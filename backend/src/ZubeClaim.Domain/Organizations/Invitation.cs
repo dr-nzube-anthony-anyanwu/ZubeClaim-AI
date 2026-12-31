@@ -14,6 +14,7 @@ public sealed class Invitation
     public Guid OrganizationId { get; private set; }
     public string Email { get; private set; } = null!;
     public StaffRole Role { get; private set; }
+    public ClinicDuties Duties { get; private set; }
     public byte[] TokenHash { get; private set; } = null!;
     public Guid? InvitedBy { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -21,7 +22,7 @@ public sealed class Invitation
     public DateTimeOffset? AcceptedAt { get; private set; }
 
     public static Invitation Create(Organization organization, string normalizedEmail, StaffRole role,
-        byte[] tokenHash, Guid? invitedBy, DateTimeOffset now)
+        byte[] tokenHash, Guid? invitedBy, DateTimeOffset now, ClinicDuties? duties = null)
     {
         if (!role.BelongsTo(organization.Type))
         {
@@ -34,6 +35,7 @@ public sealed class Invitation
             OrganizationId = organization.Id,
             Email = normalizedEmail,
             Role = role,
+            Duties = DutyRules.Require(role, duties ?? DutyRules.ToStartWith(role)),
             TokenHash = tokenHash,
             InvitedBy = invitedBy,
             CreatedAt = now,

@@ -23,6 +23,8 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
 {
     private sealed record Label(Guid ClaimId, string Partner, string MemberNumber, string PlanName);
     private sealed record AuthorizedRow(Guid ClaimLineId, string Code, Guid? AuthorizationId, int Choices, Guid? LineId, int? Units, decimal? UnitCap, decimal? Allowed);
+    private sealed record TotalRow(Guid ClaimId, decimal Total);
+    private sealed record MoneyRow(int Number, string Outcome, decimal Submitted, decimal Allowed, decimal MemberPays, decimal InsurerPays, DateTimeOffset At);
     private sealed record CheckedPerson(Guid InsurerId, Guid MemberId, Guid EnrollmentId, DateOnly ServiceDate);
 
     // ---------------------------------------------------------------- reading
@@ -32,12 +34,15 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
         {
             var claims = await database.Claims.AsNoTracking().OrderByDescending(c => c.CreatedAt).Take(200).ToListAsync(cancellationToken);
             var ids = claims.Select(c => c.Id).ToList();
-            var totals = (await database.ClaimRevisions.AsNoTracking().Where(r => ids.Contains(r.ClaimId))
-                .Select(r => new { r.ClaimId, r.Number, r.Total }).ToListAsync(cancellationToken)).ToLookup(r => r.ClaimId);
+            // Billing may know the total, but not the services and notes of a version. The database adds it up by duty.
+            var totals = actor.Organization!.Type is OrganizationType.Provider
+                ? await database.Database.SqlQuery<TotalRow>($"SELECT claim_id AS \"ClaimId\", total AS \"Total\" FROM app.claim_totals()").ToDictionaryAsync(r => r.ClaimId, r => r.Total, cancellationToken)
+                : (await database.ClaimRevisions.AsNoTracking().Where(r => ids.Contains(r.ClaimId)).Select(r => new { r.ClaimId, r.Number, r.Total }).ToListAsync(cancellationToken))
+                    .GroupBy(r => r.ClaimId).ToDictionary(g => g.Key, g => g.MaxBy(r => r.Number)!.Total);
             var labels = await LabelsAsync(database, cancellationToken);
             return [.. claims.Where(c => labels.ContainsKey(c.Id)).Select(c => new ClaimSummary(
                 c.Id, labels[c.Id].Partner, labels[c.Id].MemberNumber, c.ServiceDate, Shown(c.State, c.ProviderId == actor.Organization!.Id),
-                totals[c.Id].OrderByDescending(r => r.Number).Select(r => r.Total).FirstOrDefault(), c.AssignedTo == actor.UserId, c.CreatedAt))];
+                totals.GetValueOrDefault(c.Id), c.AssignedTo == actor.UserId, c.CreatedAt))];
         }, cancellationToken);
 
     public Task<ClaimView?> GetAsync(Actor actor, Guid claimId, CancellationToken cancellationToken) =>
@@ -92,6 +97,28 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
                 new ClaimAuthorizationView([.. linked.Select(a => new LinkedAuthorization(a.Id, a.Code!, a.ValidUntil!.Value))],
                     [.. without[false].Distinct().Order(StringComparer.Ordinal)], [.. without[true].Distinct().Order(StringComparer.Ordinal)]), ours ? claim.VisitId : null);
         }, cancellationToken);
+
+    public Task<ClaimMoneyView?> GetMoneyAsync(Actor actor, Guid claimId, CancellationToken cancellationToken)
+    {
+        RequireSide(actor, ClaimParty.Provider, ClinicDuties.InsuranceDesk | ClinicDuties.Billing);
+        return RunAsync(actor, async database =>
+        {
+            var claim = await database.Claims.AsNoTracking().SingleOrDefaultAsync(c => c.Id == claimId, cancellationToken);
+            if (claim is null || !(await LabelsAsync(database, cancellationToken)).TryGetValue(claimId, out var label))
+            {
+                return null;
+            }
+
+            var total = await database.Database.SqlQuery<TotalRow>($"SELECT claim_id AS \"ClaimId\", total AS \"Total\" FROM app.claim_totals() WHERE claim_id = {claimId}").SingleOrDefaultAsync(cancellationToken);
+            var decisions = await database.Database.SqlQuery<MoneyRow>($"""
+                SELECT number AS "Number", outcome AS "Outcome", submitted AS "Submitted", allowed AS "Allowed", member_pays AS "MemberPays", insurer_pays AS "InsurerPays", at AS "At" FROM app.claim_money({claimId})
+                """).ToListAsync(cancellationToken);
+            var payments = await database.Settlements.AsNoTracking().Where(s => s.ClaimId == claimId && s.State == SettlementState.Paid).OrderBy(s => s.CompletedAt).ToListAsync(cancellationToken);
+            return new ClaimMoneyView(claim.Id, label.Partner, label.MemberNumber, claim.ServiceDate, Shown(claim.State, true), claim.Version, total?.Total ?? 0, claim.AcceptedAt is not null,
+                [.. decisions.OrderBy(d => d.Number).Select(d => new ClaimMoneyDecision(d.Number, Enum.Parse<ClaimState>(d.Outcome), d.Submitted, d.Allowed, d.MemberPays, d.InsurerPays, d.At))],
+                [.. payments.Select(s => new ClaimPaymentView(s.Kind is SettlementKind.Reversal, s.Amount, s.Reference!, s.CompletedAt!.Value))]);
+        }, cancellationToken);
+    }
 
     // ---------------------------------------------------------------- the clinic's steps
 
@@ -252,7 +279,7 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
             claim.Accept(clock.GetUtcNow());
             audit.Add("claim.accepted", actor.UserId, claim.ProviderId, claimId);
             await database.SaveChangesAsync(cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken, ClinicDuties.InsuranceDesk | ClinicDuties.Billing);
 
     // ---------------------------------------------------------------- the insurer's steps
 
@@ -527,9 +554,9 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
     // ---------------------------------------------------------------- shared
 
     private async Task<bool> ChangeAsync(Actor actor, ClaimParty? side, Guid claimId, int? version,
-        Func<ZubeClaimDbContext, Claim, Task> work, CancellationToken cancellationToken)
+        Func<ZubeClaimDbContext, Claim, Task> work, CancellationToken cancellationToken, ClinicDuties duties = ClinicDuties.InsuranceDesk)
     {
-        RequireSide(actor, side);
+        RequireSide(actor, side, duties);
         return await RunAsync(actor, async database =>
         {
             var claim = await database.Claims.FromSql($"SELECT * FROM app.claims WHERE id = {claimId} FOR UPDATE").SingleOrDefaultAsync(cancellationToken);
@@ -656,12 +683,12 @@ public sealed class ClaimService(ActorTransaction transactions, AuditTrail audit
     private static bool IsOurs(ClaimEvent change, bool weAreTheClinic) => weAreTheClinic ==
         (change.To is ClaimState.Draft or ClaimState.Submitted or ClaimState.Resubmitted or ClaimState.AppealPending or ClaimState.Cancelled);
 
-    private static void RequireSide(Actor actor, ClaimParty? side)
+    private static void RequireSide(Actor actor, ClaimParty? side, ClinicDuties duties = ClinicDuties.InsuranceDesk)
     {
         var role = actor.Organization?.Role;
-        if (side is ClaimParty.Provider && role is not (StaffRole.ProviderAdmin or StaffRole.ProviderClerk))
+        if (side is ClaimParty.Provider)
         {
-            throw new DomainRuleException("This is for provider staff.");
+            _ = actor.RequireDuty(duties);
         }
 
         if (side is ClaimParty.Reviewer && role is not StaffRole.ClaimsReviewer)

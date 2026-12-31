@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { ApiError, get, send, type Me, type Role } from "../lib/api-client";
+import { ApiError, get, send, type Duty, type Me, type Role } from "../lib/api-client";
+import { mayByDuty } from "../lib/duty-text";
 import { mustFinishSetup, pagesFor } from "../lib/navigation";
 import { roleText } from "../lib/portal-text";
 import { Brand } from "./brand";
@@ -72,16 +73,16 @@ function Menu({ me, path }: { me: Me; path: string }) {
 }
 
 /** Shows its content only to these people. The API makes the real decision; this only avoids showing an empty page. */
-export function Only({ roles = [], member = false, anyone = false, children }:
-  { roles?: Role[]; member?: boolean; anyone?: boolean; children: (me: Me, reload: () => void) => ReactNode }) {
+export function Only({ roles = [], duties, member = false, anyone = false, children }:
+  { roles?: Role[]; duties?: Duty[]; member?: boolean; anyone?: boolean; children: (me: Me, reload: () => void) => ReactNode }) {
   const { me, reload } = useContext(Person);
   if (me === null) return <Loading />;
   if (me === "signed-out") return <Message icon="lock" title="Your session has ended"><p>You are signed out. <Link href="/sign-in">Sign in</Link></p></Message>;
   if (me === "failed") return <Message icon="warning" title="No answer"><p role="alert">The service is not available right now. Please try again.</p><button type="button" onClick={reload}>Try again</button></Message>;
   if (anyone) return children(me, reload);
   if (mustFinishSetup(me)) return <Message icon="lock" title="Almost there"><p>First finish setting up <Link href="/account">your account</Link>.</p></Message>;
-  if (member ? me.isMember && me.usedTwoSteps : me.organization && !me.mustSetUpTwoSteps && roles.includes(me.organization.role)) return children(me, reload);
-  return <Message icon="lock" title="Not available to you"><p>This page is not for your role. Choose another page from the menu.</p></Message>;
+  if (member ? me.isMember && me.usedTwoSteps : me.organization && !me.mustSetUpTwoSteps && roles.includes(me.organization.role) && (!duties || mayByDuty(me, duties))) return children(me, reload);
+  return <Message icon="lock" title="Not available to you"><p>This page is not for your role. Choose another page from the menu.{me.organization?.type === "Provider" && " Your clinic's administrator gives duties."}</p></Message>;
 }
 
 export function Loading() {
