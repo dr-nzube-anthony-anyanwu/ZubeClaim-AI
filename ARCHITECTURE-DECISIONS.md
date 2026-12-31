@@ -389,7 +389,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 - **Rollback:** the button "Start a claim" still works without visits. The database goes forward only.
 
 ## ADR-038: Verified parents and guardians (EC-02 S2b)
-**Status:** approved with the S2 plan, 30 December 2026 (decisions G5 to G7). Built on 31 December 2026; waits for the owner's acceptance.
+**Status:** approved with the S2 plan, 30 December 2026 (decisions G5 to G7). Built and accepted by the owner on 31 December 2026.
 
 **Decision:** an insurer's administrator can link one adult member to one child under 18 of the same insurer, after looking at a birth certificate, a court paper or the family plan records. The adult then sees the child's cover, requests, claims and which clinics asked, and can appeal for the child.
 - **A separate context.** `my_members()` still means only the person. A page about a child sets the child in the transaction, and `viewed_members()` gives that child only if a valid link exists. So the person's own pages can never mix with a child's, and the setting alone opens nothing.
