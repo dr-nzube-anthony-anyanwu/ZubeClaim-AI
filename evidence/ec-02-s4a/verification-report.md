@@ -1,6 +1,6 @@
 # EC-02 S4a: verification report
 
-Date: 31 December 2026. Code tested: commit `CODE_HERE`. Result: **READY_FOR_REVIEW**. S4b, S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 31 December 2026. Code tested: commit `d3bc959`. Result: **READY_FOR_REVIEW**. S4b, S5, S6 and Phase 09 are not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md). Numbers 3 to 6 are about waiting times and files on requests. They belong to S4b: **NOT BUILT**.
@@ -25,13 +25,31 @@ From [the EC-02 criteria](../ec-02/09-acceptance-criteria.md). Numbers 3 to 6 ar
 | J8 Only the insurance desk checks outside answers | `Each_duty_opens_its_own_pages_and_no_others` |
 
 ## Tests
-TESTS_HERE
+Two complete clean builds of the same commit, one after the other, with the same result.
+
+| Suite | Passed | Failed | Skipped |
+|---|---|---|---|
+| Backend | 566 | 0 | 0 |
+| Website code | 65 | 0 | 0 |
+| Built website | 41 | 0 | 0 |
+| Browser, with accessibility checks | 28 | 0 | 0 |
+| Python reader | 42 | 0 | 0 |
+| **Total** | **742** | **0** | **0** |
+
+Each build gave no warnings and changed no tracked file. The live test with the real virus scanner and reader passed, and so did the 16 checks that the reader is sealed off.
+
+**Two earlier rounds had failures.**
+- Round 1, commit `e1572bd`: one build passed completely, the other had two failed backend tests. One was the slow list of access requests described below. The other sends 13 files at the same moment, and some were told "busy, try again". The program was right; the test now tries again and still wants exactly ten files.
+- Round 2, commit `d3bc959`: in each build one test failed with "service unavailable", each time a different one. The cause was the computer's clock, which jumped 14 seconds back and forth because the Windows clock was slow. The owner synchronized it.
+- Round 3, the same commit `d3bc959`, is the table above. A watcher recorded the clock during the round: not one jump of more than half a second.
+
+**Thirteen protections were broken on purpose, one at a time.** The tests noticed eleven. For two rules about handing over work, our program refuses earlier than the database, so the database rule itself was untested. Direct tests were added, and both faults are now noticed.
 
 ## Database
-Two migrations add two columns, one table and extra conditions. No accepted rule for a table was rewritten. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 65 tables were identical. DBUPDATE_HERE
+Two migrations add two columns, one table and extra conditions. No accepted rule for a table was rewritten. They were rehearsed on a copy and on an empty database: both structures were identical, and the earlier contents of 12 tables were unchanged. The local database was backed up before the work and restored into a scratch database; all 65 tables were identical. A fresh backup was made and restored before the update. The local database was then updated twice. Its 33 claims are identical to before, everybody at a clinic has all three duties, and only two invitations for made-up staff were added.
 
 ## Security
-- SCANS_HERE
+- All ten scan steps passed: secrets in files and history, .NET and npm packages, code, settings, three images and the software list.
 - One threat, control and negative test for each new ability: TR-90, TR-91, TR-107 and TR-108 in the [threat register](../../docs/21-THREAT-REGISTER.md).
 - No new package, no cost, and no call to a paid language model.
 

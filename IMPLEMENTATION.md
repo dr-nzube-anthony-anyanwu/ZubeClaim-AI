@@ -40,7 +40,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02, the rest | S4b, S5 and S6 follow, each with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S4a | TOTAL_HERE passed, 0 failed, 0 skipped, in two clean builds |
+| Tests after EC-02 S4a | 742 passed, 0 failed, 0 skipped, in two clean builds |
 | Security scans | All 10 passed after EC-02 S4a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
 | Checks on GitHub | Passed for S3 on commit `8225f7c`. NOT RUN for S4a until it is pushed. One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
@@ -263,7 +263,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-02 S2a One visit | Check, requests and claim connected; several authorizations for one claim | 681 |
 | EC-02 S2b Parents and guardians | Verified access to one child under 18, conflict rule for staff | 698 |
 | EC-02 S3 Insurers outside ZubeClaim | Answers written down by the clinic, checked by a colleague, one list for all work | 729 |
-| EC-02 S4a Duties and one list of work | Front desk, insurance desk, billing; take and hand over work | TOTAL_HERE |
+| EC-02 S4a Duties and one list of work | Front desk, insurance desk, billing; take and hand over work | 742 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -442,6 +442,7 @@ Read the part that matches your task before changing anything there.
 | A rehearsal of a database update showed "no differences", although the update had failed | It failed on the copy and on the empty database in the same way, so both were equal | The rehearsal now checks that the last step exists. **Equal is not the same as finished** |
 | The form for inviting staff started with the most powerful role | A list without a choice shows its first entry | It starts empty. **Never let a form choose a person, a role or a right by itself.** The same mistake was in the family form (S2b) |
 | Tests failed now and then with "service unavailable" | I first blamed the busy computer. The database log showed the real reason: the list of access requests cleaned up all 22,000 names again for each request and took over 10 seconds | The work is done once for the whole list: 0.6 instead of 30.6 seconds. **"The computer was busy" is a guess until the log says so** |
+| After that, a different test still failed in each clean build | The Windows clock was 14 seconds slow and its time service was stopped. Ubuntu corrected the time from the internet, Windows set it back, four times a minute. The database driver very probably measures its 3-second limit with this clock | The owner synchronized the Windows clock. Two clean builds then passed without a single jump. **If random tests fail, first watch the clock for a minute.** This also explains the clock jumps noted since S1 |
 
 | The hint "Looks like the same bill twice" could miss a duplicate | It compared only with claims that were **created** earlier. An old draft sent after a newer claim was not compared, and a clock that jumped back had the same effect. Since Phase 07 | Claims that were already looked at count too. Found because one clean build failed when the clock jumped. **A test that fails now and then can be right** |
 | Deliberate faults in the database seemed to be caught by the wrong test | The program still contained the last deliberate fault of the round before | The script builds the good version again after each round |

@@ -53,7 +53,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S2a One visit | ACCEPTED | [Verification report](evidence/ec-02-s2a/verification-report.md), [learning notes](evidence/ec-02-s2a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S2b Parents and guardians | ACCEPTED | [Verification report](evidence/ec-02-s2b/verification-report.md), [learning notes](evidence/ec-02-s2b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S3 Insurers outside ZubeClaim | ACCEPTED | [Verification report](evidence/ec-02-s3/verification-report.md), [learning notes](evidence/ec-02-s3/learning-notes.md) | Accepted by the owner, 31 December 2026 |
-| S4a Duties and one list of work | IN_PROGRESS | — | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
+| S4a Duties and one list of work | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Plan approved and building authorized 31 December 2026; the result is not accepted yet |
 | S4b Waiting times | NOT_STARTED | — | Outlined with S4a; needs its own approval |
 | S5 Quotation, S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
 
@@ -92,7 +92,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 31 December 2026: the owner looked at S4 and S5 again and chose the order S4a, S4b, S5, S6.
 - 31 December 2026: owner approved the S4 plan and building S4a, including two database migrations after a tested backup, with decisions J1 to J8: S4a and S4b with a stop between them; billing sees no medical reasons and no documents; two-step sign-in for the insurance desk and billing; today's clinic staff keep all three duties; a new employee starts at the front desk; administrators may give duties to themselves, recorded; taking work blocks nobody; only the insurance desk checks outside answers. D8 is decided with this. S4b and pushing S4a need their own yes.
 
-Next: S4a is being built. S4b, S5, S6 and Phase 09 stay closed.
+- 31 December 2026: EC-02 S4a complete. 742 tests passed, 0 failed, 0 skipped, in two clean builds, after two earlier rounds had failures (see the report); ten security scans passed; thirteen deliberate faults are caught, two of them only after tests were added. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
+
+Next: the owner reviews EC-02 S4a. S4b, S5, S6 and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
