@@ -141,15 +141,15 @@ Plan accepted by the owner on 30 December 2026. Each part had its own approval t
 - **Phase 09** stays an Android app with .NET MAUI.
 
 ## Phase 09 — Android mobile client
-**Read:** 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN (in docs/, add .md).
+**Read:** `evidence/phase-09/`, which replaces the blueprint's text for this phase, and 03, 06, 08, 09, 17 in docs/.
 
-**Scope:** Verify MAUI SDK and Android setup on supported OS; choose approved OIDC provider with Authorization Code + PKCE, no homemade tokens. Implement member coverage and claim status; optionally provider draft/upload if gated. Native OS secure storage, no plaintext sensitive cache. Use physical phone over trusted local debug workflow, scrcpy for demo. If auth not ready, stop and propose options.
+**Scope:** every function of the website for all roles, as a .NET MAUI app for Android, in the steps M00 to M17 (`evidence/phase-09/11-implementation-roadmap.md`). Standard sign-in with Authorization Code and PKCE, no homemade tokens, no WebView, no stored records. Plan accepted on 1 January 2027; each step needs its own approvals.
 
-**Verification:** dotnet build Android target; mobile auth/role tests; physical-device smoke test. Record actual commands and output summaries.
+**Verification:** `evidence/phase-09/12-testing-and-acceptance-criteria.md`. Record actual commands and output summaries.
 
-**Exit gate:** FR-16; real API success, unauthorized access denied, logout clears sensitive state; report if device build not verified.
+**Exit gate:** FR-16; every line of the parity matrix is verified, or the owner has approved leaving it out; real API success, unauthorized access denied, sign-out clears sensitive state; report what was not verified on a real phone.
 
-**Dependency:** Phase 08 accepted by owner, and all EC-02 parts accepted, or released, by the owner.
+**Dependency:** Phase 08 and all EC-02 parts accepted by owner. Met on 1 January 2027.
 
 ## Phase 10 — Release hardening and portfolio evidence
 **Read:** 09-SECURITY-ARCHITECTURE, 10-THREAT-MODEL, 11-DATA-PRIVACY, 12-DEVSECOPS, 15-AI-EVALUATION, 18-TESTING-STRATEGY, 19-DEPLOYMENT (in docs/, add .md).

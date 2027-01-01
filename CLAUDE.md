@@ -5,7 +5,7 @@ Owner: Dr. Anthony Anyanwu, ZubeVision Technologies Ltd. Read this file at the s
 2. Read the phase's relevant docs plus docs/09-SECURITY-ARCHITECTURE.md, docs/10-THREAT-MODEL.md and docs/18-TESTING-STRATEGY.md.
 3. Check git status; preserve user changes. If files conflict, stop and ask; security requirements take precedence over convenience. Never silently reinterpret business rules.
 ## Implementation contract
-- C#/.NET 10 is core. Modular monolith first; Next.js frontend; PostgreSQL; Python only specialized OCR/ML; MAUI Android after web; OpenRouter cloud inference; no Ollama or mandatory paid SaaS.
+- C#/.NET 10 is core. Modular monolith first; Next.js frontend; PostgreSQL; Python only specialized OCR/ML; .NET MAUI Android app in `mobile/` (Phase 09), a full counterpart of the website for all roles; OpenRouter cloud inference; no Ollama or mandatory paid SaaS.
 - Verify package/SDK API and version against official docs. No invented APIs. Lock dependencies; record ADRs for changes. Maintain free/open-source preference; seek approval before paid dependency, usage or deployment.
 - Use narrowly scoped feature slices, explicit DTOs and resource authorization, immutable claim revisions, decimal money, idempotency, audit and robust errors. No business logic in UI, no direct entity exposure, no bypass of tenant checks.
 - No real data, real money, live insurance integrations or automatic AI decisions. Synthetic fixtures only. Never give agents privileged tools or unrestricted SQL, filesystem or outbound network access. No secret in tracked files, logs, prompts or client bundle.
@@ -26,3 +26,9 @@ Changed files; commands and actual pass/fail/skip counts; security/AI risks; loc
 - IMPLEMENTATION.md is the project's memory: how it works, its history, mistakes, fixes and open items. Read its sections 2, 3, 10 and 11 before planning. Update it at the end of each phase and after every fault worth remembering, following its section 13. Never add secrets or private details to it.
 - At the end of each phase give: implementation summary, actual test results, security verification, how to run and test it, outstanding risks, and a recommendation on acceptance.
 - Local ports are fixed by ADR-014 and config/local-ports.env: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433, virus scanner 8073 (when started), all on 127.0.0.1. Do not use 8080 or change other projects to free a port.
+## Mobile app (Phase 09)
+- The plan is in evidence/phase-09. Steps M00 to M17 each need their own four approvals.
+- The server decides. The app holds no rule about cover, money or rights, stores no record, and never asks for a password.
+- No WebView, no homemade tokens, no Google or Apple service, no store and no network exposure without the owner's approval.
+- Every function of the website has a line in the parity matrix. Whoever adds a function to the website adds a line.
+- The phone is connected by USB only. Ports stay as in ADR-014.

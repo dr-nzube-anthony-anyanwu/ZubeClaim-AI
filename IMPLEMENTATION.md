@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 1 January 2027, after EC-02 S6b, the last part of EC-02. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 1 January 2027, after the plan for Phase 09 was accepted. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -19,7 +19,7 @@ Last updated: 1 January 2027, after EC-02 S6b, the last part of EC-02. It holds 
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
 | Finish a part | I accept (name of the phase or part). |
-| Start the next part | I authorize Phase 09 planning. Prepare the plan. |
+| Start the next part | I authorize planning of Phase 09 M00 only. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -41,7 +41,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02 S6a, money for clinics | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s6a/verification-report.md) |
 | EC-02 S6b, money with outside insurers | Accepted by the owner on 1 January 2027. It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
-| Phase 09, Android app | **Not authorized.** All parts of EC-02 are complete, so its planning can be opened |
+| Phase 09, Android app | **Plan accepted** on 1 January 2027, with the decisions N1 to N12. Nothing is built or installed. The next step, M00, is not authorized. See [evidence/phase-09](evidence/phase-09/README.md) |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S6b | 808 passed, 0 failed, 0 skipped, in two complete clean builds of the same commit |
 | Security scans | All 10 passed after EC-02 S6b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
@@ -553,6 +553,8 @@ Read the part that matches your task before changing anything there.
 | One claim-check test (`Work_is_done_once_survives_a_crash_and_stops_after_five_failures`) failed once in a deliberate-fault run and not in eight repeats. Likely cause, not proven: "try again" starts from the current time, and the clock jumped back. The check would only wait some seconds longer | S2a | With the next database change to the check queue |
 | Findings in the container images; exceptions expire 31 March 2027 | TR-16 | Check every phase |
 | ESLint 9 is no longer supported | TR-17 | When Next.js's plugins accept version 10 |
+| Notices on a locked phone, a membership card with a code, and limits for each device | [Phase 09 plan](evidence/phase-09/10-mobile-exclusive-features.md) | Owner decides at M15 or before public use |
+| MAUI 11 is supported until 9 May 2028, so the app needs a yearly upgrade | N1 | Before that day |
 | Ubuntu 22.04 standard support ends in 2027 | ADR-010 | Plan a move |
 
 **Limits of today's functions,** found for EC-02 and listed as L1 to L15 in [evidence/ec-02/02-existing-capabilities.md](evidence/ec-02/02-existing-capabilities.md). The most important:
@@ -570,13 +572,12 @@ The complete list of 123 threats, none of them only planned, is in [docs/21-THRE
 - S6 was the last S part (owner, 31 December 2026). All S parts are complete.
 
 ## 12. Before Phase 09
-All parts of EC-02 had to come first (owner, 30 December 2026). They are complete and accepted. Phase 09 stays .NET MAUI, and its planning needs the owner's word.
-
-These are questions for the plan, not decisions:
-- **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
-- **Reaching the API.** Everything listens on this computer only. The plan must say how a phone connects without opening it to the network.
-- **Android tools** need disk space and memory on a computer shared with Docker. Check first.
-- **Reuse** the `/my` addresses. They already return only a member's own records, including benefits, requests before treatment, claims, cost estimates, who asked, and the same for a linked child.
+The questions that stood here are answered in the accepted plan, [evidence/phase-09](evidence/phase-09/README.md). In short:
+- **Scope (owner, 1 January 2027):** every function of the website for all roles, with .NET MAUI, Android first.
+- **Sign-in:** OpenIddict in our API, Authorization Code with PKCE. Passwords are typed only in the phone's browser.
+- **Connection:** USB cable with `adb reverse`. Nothing is opened to a network.
+- **Two proofs come first, in M00:** building in Ubuntu, and a local certificate that the phone's browser accepts. At least 40 GB must be free.
+- **A new function on the website** also needs a line in the [parity matrix](evidence/phase-09/02-mobile-feature-parity-matrix.md).
 
 ## 13. Keeping this file true
 At the end of each phase, and after any fault worth remembering:

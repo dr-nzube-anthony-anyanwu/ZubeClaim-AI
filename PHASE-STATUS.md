@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is ACCEPTED. The eye care upgrade and EC-02 are ACCEPTED. Phase 09 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is ACCEPTED. The eye care upgrade and EC-02 are ACCEPTED. The plan for Phase 09 is ACCEPTED; building is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -11,7 +11,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | 06 Web portals and complete manual workflow | ACCEPTED | [Verification report](evidence/phase-06/verification-report.md), [learning notes](evidence/phase-06/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 07 Document intelligence and fraud-risk ML | ACCEPTED | [Verification report](evidence/phase-07/verification-report.md), [learning notes](evidence/phase-07/learning-notes.md) | Accepted by the owner, 29 December 2026 |
 | 08 Agentic orchestration and analytics | ACCEPTED | [Verification report](evidence/phase-08/verification-report.md), [learning notes](evidence/phase-08/learning-notes.md) | Accepted by the owner, 29 December 2026 |
-| 09 Android mobile client | NOT_STARTED | — | — |
+| 09 Android mobile client | Plan ACCEPTED, building NOT_STARTED | [Plan](evidence/phase-09/README.md) | Plan accepted by the owner, 1 January 2027 |
 | 10 Release hardening and portfolio evidence | NOT_STARTED | — | — |
 ## Eye care upgrade (between Phase 08 and Phase 09)
 | Slice | Status | Evidence | Owner approval |
@@ -118,7 +118,37 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: all documents were compared with the code at the owner's request, and outdated statements were corrected. No code changed.
 - 1 January 2027: CI passed for the document update, commit `b1d9cd8`.
 
-Next: the owner decides about Phase 09 planning. Phase 09 stays closed.
+Next: see "Phase 09, mobile app" below.
+
+## Phase 09, mobile app
+| Step | Status | Evidence | Owner approval |
+|---|---|---|---|
+| Plan | ACCEPTED | [Plan and decisions](evidence/phase-09/README.md), [parity matrix](evidence/phase-09/02-mobile-feature-parity-matrix.md) | Accepted by the owner, 1 January 2027 |
+| M00 Computer and phone | NOT_STARTED | — | — |
+| M01 Foundation and design | NOT_STARTED | — | — |
+| M02a Sign-in server | NOT_STARTED | — | — |
+| M02b Sign-in in the app | NOT_STARTED | — | — |
+| M03 Frame for all roles | NOT_STARTED | — | — |
+| M04 Member and child | NOT_STARTED | — | — |
+| M05 Cover and visits | NOT_STARTED | — | — |
+| M06 Benefits and estimates | NOT_STARTED | — | — |
+| M07 Authorizations and files | NOT_STARTED | — | — |
+| M08 Claims of the clinic | NOT_STARTED | — | — |
+| M09 Claims review and computer help | NOT_STARTED | — | — |
+| M10 Settlement | NOT_STARTED | — | — |
+| M11 Outside insurers | NOT_STARTED | — | — |
+| M12 Clinic money | NOT_STARTED | — | — |
+| M13 Insurer administration | NOT_STARTED | — | — |
+| M14 Organization and platform | NOT_STARTED | — | — |
+| M15 Only on a phone | NOT_STARTED | — | — |
+| M16 Full check | NOT_STARTED | — | — |
+| M17 Package and demonstration | NOT_STARTED | — | — |
+
+- 1 January 2027: the owner authorized Phase 09 planning only and changed its scope: a full counterpart of the website for all roles, with .NET MAUI, Android first.
+- 1 January 2027: plan prepared: 17 documents; 135 features, which cover all 37 pages and 184 API addresses. No code, installation or database change.
+- 1 January 2027: **Phase 09 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with the decisions N1 to N12 as recommended. The owner also authorized writing the proposed changes into the project files. Installing, building and pushing are not authorized.
+
+Next: the owner authorizes planning of M00.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

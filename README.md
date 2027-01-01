@@ -7,7 +7,7 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 are complete and accepted, and so are the eye care upgrade and the expansion EC-02. Phase 09, an Android app, has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted, and so are the eye care upgrade and the expansion EC-02. Phase 09, an Android app with every function of the website, is [planned](evidence/phase-09/README.md); nothing of it is built. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
 | Step | What it added |
 |---|---|
@@ -176,7 +176,7 @@ Run them one after the other, because they share a test database. After EC-02 S6
 | [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
-| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 43 decision records; one waits for Phase 09 |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 43 decision records; nine more are drafted for Phase 09 |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
 | [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
 | [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |

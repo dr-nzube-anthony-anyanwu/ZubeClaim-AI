@@ -7,7 +7,7 @@
 | 004 | Approved by owner, 29 December 2026 | Explicit AI workflow with provider adapter | Observable bounded agents; validate SDK/model support at phase 08 |
 | 005 | Approved by owner, 29 December 2026 | Python for OCR/ML only | Use familiar ML ecosystem; internal service adds operational overhead |
 | 006 | Approved by owner, 28 December 2026 | Synthetic data, simulated settlements | Privacy and financial safety; cannot establish real-world effectiveness |
-| 007 | Proposed; decide in Phase 09 | Android MAUI first | C# learning and physical Android testing; secure OIDC prerequisite |
+| 007 | Approved by owner with the Phase 09 plan, 1 January 2027 | Android MAUI first, for all roles | C# learning and physical Android testing. Details follow as ADR-044 to ADR-052, each with its step; drafts are in `evidence/phase-09/13-architecture-decision-drafts.md` |
 | 008 | Approved by owner, 28 December 2026 | Local-first, no K8s | Limited development hardware and prior deployment friction |
 | 009 | Approved by owner, 28 December 2026 | Same-origin web cookie and antiforgery | Avoid browser token persistence; mobile OIDC provider selected later |
 | 010 | Approved by owner, 28 December 2026 | Develop in Ubuntu 22.04 on WSL 2, repository in the Linux file system | .NET 10 supported there; uses local disk space. Details below |

@@ -252,25 +252,7 @@ real insurer. Follow the common rules.
 
 ## Phase 09 — Android mobile client
 
-```text
-You are the implementation engineer for ZubeClaim AI. Implement ONLY Phase 09: Android mobile client. Read CLAUDE.md, AGENTS.md, README.md, IMPLEMENTATION.md, PHASE-STATUS.md, docs/20-IMPLEMENTATION-ROADMAP.md and these docs: 03-USER-ROLES, 06-TECH-STACK, 08-API-SPECIFICATION, 09-SECURITY-ARCHITECTURE, 17-UI-UX-DESIGN. Verify paths and versions. If the prerequisite is not accepted, stop and explain. Inspect git status and preserve existing changes. Present a concise plan with files and test cases before edits.
-
-Scope: Verify MAUI SDK and Android setup on supported OS; choose approved OIDC provider with Authorization Code + PKCE, no homemade tokens. Implement member coverage and claim status; optionally provider draft/upload if gated. Native OS secure storage, no plaintext sensitive cache. Use physical phone over trusted local debug workflow, scrcpy for demo. If auth not ready, stop and propose options.
-
-Security: comply with docs/09-SECURITY-ARCHITECTURE.md and docs/10-THREAT-MODEL.md; never use real patient data, real payment rails, exposed secrets or unapproved paid resources; never weaken controls to make tests pass. For new endpoints implement resource/tenant authorization and negative tests. Do not make unrelated changes.
-
-Verification: dotnet build Android target; mobile auth/role tests; physical-device smoke test. Use actual available commands; report failures, skipped tests and unverified assumptions.
-
-Acceptance: FR-16; real API success, unauthorized access denied, logout clears sensitive state; report if device build not verified.
-
-Slices, in order: MAUI Android; supported OIDC+PKCE; member status and coverage; secure storage.
-
-Evidence the owner reviews: Real Android build/test, logout and access isolation; no homemade JWT.
-
-Workflow: follow "Continuing the project" in CLAUDE.md. Planning and implementation are approved separately.
-
-Deliver: summary of changed files, architecture decisions, test/security evidence, local run instructions, remaining risks and a short teaching explanation of the C# concepts used. Update PHASE-STATUS.md and evidence/phase-09/ with sanitized evidence, and mark READY_FOR_REVIEW only if gate passes. Do not mark ACCEPTED yourself, start next phase, push/deploy, or spend credits without owner authorization. Stop for Dr. Tony's review.
-```
+The plan was accepted on 1 January 2027. Use [evidence/phase-09/14-claude-code-prompts.md](evidence/phase-09/14-claude-code-prompts.md): one prompt for each step, M00 to M17, with the common rules at its top. The earlier single prompt is replaced, because the owner widened the scope to every function of the website.
 
 ## Phase 10 — Release hardening and portfolio evidence
 

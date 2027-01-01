@@ -20,7 +20,7 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | FR-13 | P1 | Dashboard and scoped conversational analytics | Server-enforced tenant and aggregation rules |
 | FR-14 | P1 | Member self-service | Only own claims and enrollment; no other member data |
 | FR-15 | P1 | Platform operations dashboard | Metadata by default, audited break-glass for permitted exceptional cases |
-| FR-16 | P2 | Android app | Member coverage/status and provider draft/upload with same API controls |
+| FR-16 | P2 | Android app with every function of the website for all roles (widened by the owner, 1 January 2027) | MR-01 to MR-10 in `evidence/phase-09/01-mobile-product-requirements.md`; same API controls |
 
 ## Added by the eye care upgrade and EC-02 (built and accepted, 29 December 2026 to 1 January 2027)
 | Part | Requirement | Acceptance |
