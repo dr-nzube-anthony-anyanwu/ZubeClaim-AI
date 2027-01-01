@@ -15,6 +15,8 @@
 What needs a real phone cannot run on GitHub. Each report says which checks ran where, and **NOT RUN** for the others.
 
 ## For every step
+"Step" means each part M00 to M17. Points 1 to 6 are checked after each part, points 7 to 10 once at the end of each stage.
+
 1. Each feature of the step is *verified* in the matrix, with the name of a test.
 2. For each role that may use it: it works. For one role, one duty and one other organization that may not: the API refuses it with the app's token.
 3. Amounts and entries equal the website for the same person.

@@ -1,7 +1,27 @@
 # 11 Implementation roadmap
 
+## Eight stages
+The owner decided on 1 January 2027 to work in 8 larger stages, so that each one brings something that can be used. The parts M00 to M17 stay as the work list inside the stages. Nothing was removed.
+
+| Stage | Parts | At the end |
+|---|---|---|
+| **1. App on your phone** | M00, M01 | The app opens on the phone with logo, colours and welcome pages |
+| **2. Sign-in and home for everyone** | M02a, M02b, M03 | Everybody signs in safely, unlocks with a fingerprint, and sees the right menu |
+| **3. Patients and front desk** | M04, M05, M06 | A member sees the own cover and appeals; the front desk opens a visit and makes an estimate |
+| **4. Authorizations and claims** | M07, M08 | A document is photographed, the insurer is asked, a claim is sent |
+| **5. Insurer decides and pays** | M09, M10 | A claim is reviewed, decided and paid by two officers. The whole story works |
+| **6. Outside insurers and clinic money** | M11, M12 | Outside answers are written down, and missing money is found |
+| **7. Administration** | M13, M14 | Plans, members, staff and the platform are managed |
+| **8. Finish and demonstrate** | M15, M16, M17 | Every line of the matrix is verified, and the signed app is ready to show |
+
+**How a stage runs**
+- The owner approves four times for each stage: planning, building, acceptance, and the next stage.
+- Inside a stage, one part follows the other without a question. After each part, all tests run and the work is saved on the computer.
+- Work stops early if a test or proof fails and cannot be repaired safely, if money, an account or a new kind of risk appears, or if a decision belongs to the owner.
+- **Stage 1** stops if the two proofs of M00 fail. **Stage 2** builds the sign-in server completely, with its attacks refused, before the app uses it.
+
 ## What changed in the proposed order
-The owner's list has 18 steps, and this plan has 18 too. Four things moved:
+The owner's first list had 18 steps, and this plan has 18 parts. Four things moved:
 
 | Change | Reason |
 |---|---|
@@ -10,10 +30,10 @@ The owner's list has 18 steps, and this plan has 18 too. Four things moved:
 | Outside insurers come before clinic money | Bills need the answers that are written down there |
 | Insurer administration moves from M09 to M13 | It is the hardest to use on a phone and blocks nothing: the demo data has plans and members |
 
-Parity verification joins the last check (M16), because both look at every screen. Security, accessibility and tests are part of **every** step and not only of M16.
+Parity verification joins the last check (M16), because both look at every screen. Security, accessibility and tests are part of **every** part and not only of M16.
 
-## Steps
-| Step | Content | Server changes | Shown at the end | Size |
+## Parts
+| Part | Content | Server changes | Shown at the end | Size |
 |---|---|---|---|---|
 | **M00** Computer and phone | Tools, empty app, cable, certificate | Certificate script only | An empty app on the phone that reads "service available" | Small |
 | **M01** Foundation and design | Projects, parts, styles, welcome pages, contract files, GitHub check | One test that writes contract files | Welcome pages on the phone, also at 200% text | Medium |
@@ -48,15 +68,15 @@ flowchart LR
 ```
 
 ## Useful stopping points
-| After | You have |
+| After stage | You have |
 |---|---|
-| M02b | Proof that the hardest part, signing in, works. **Best moment to rethink** |
-| M04 | A complete app for members and parents |
-| M10 | The complete story from cover check to payment |
-| M14 | Full parity, before the final check |
+| 2 | Proof that the hardest part, signing in, works. **Best moment to rethink** |
+| 3 | A complete app for members and parents, and for the front desk |
+| 5 | The complete story from cover check to payment |
+| 7 | Full parity, before the final check |
 
-## Each step
-Plan, approval, building, tests, report and learning notes, acceptance, push. Each of these four approvals stays separate: planning, building, acceptance, next step. Each step updates the matrix, the threat register, START-HERE.md and IMPLEMENTATION.md.
+## Each stage
+Plan, approval, building, tests, report and learning notes, acceptance, push. Each stage updates the matrix, the threat register, START-HERE.md and IMPLEMENTATION.md.
 
 ## Going back
 Until M02a the server is unchanged. After it, one setting switches the sign-in for apps off, and the website works on. The app lives in its own folder and can be removed without touching the rest.
@@ -68,6 +88,6 @@ Until M02a the server is unchanged. After it, one setting switches the sign-in f
 | The phone's browser refuses the local certificate | Medium | Tried first, in M00 |
 | Building in Ubuntu does not work | Medium | Tried first, in M00; Windows as the second choice |
 | Packages are not ready for MAUI 11 | Medium | Few packages; small Android parts of our own |
-| The work is large: 133 features, about 110 screens | Certain | Small steps, useful stopping points, no end date promised |
+| The work is large: 133 features, about 110 screens | Certain | Saved and tested after each part, useful stopping points, no end date promised |
 | App and website grow apart | Medium | Contract files, and the rule that a new website function adds a line to the matrix |
 | A yearly MAUI upgrade | Certain | Planned in May 2028 at the latest |

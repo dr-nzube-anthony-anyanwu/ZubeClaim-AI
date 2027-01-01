@@ -27,7 +27,7 @@ Changed files; commands and actual pass/fail/skip counts; security/AI risks; loc
 - At the end of each phase give: implementation summary, actual test results, security verification, how to run and test it, outstanding risks, and a recommendation on acceptance.
 - Local ports are fixed by ADR-014 and config/local-ports.env: web 3071, API 8071, Python service 8072 (Phase 07), PostgreSQL 5433, virus scanner 8073 (when started), all on 127.0.0.1. Do not use 8080 or change other projects to free a port.
 ## Mobile app (Phase 09)
-- The plan is in evidence/phase-09. Steps M00 to M17 each need their own four approvals.
+- The plan is in evidence/phase-09. It has 8 stages with the parts M00 to M17. Each stage needs four approvals: planning, building, acceptance, next stage. Inside an approved stage, work through its parts without asking, and stop early only as written in 11-implementation-roadmap.md.
 - The server decides. The app holds no rule about cover, money or rights, stores no record, and never asks for a password.
 - No WebView, no homemade tokens, no Google or Apple service, no store and no network exposure without the owner's approval.
 - Every function of the website has a line in the parity matrix. Whoever adds a function to the website adds a line.

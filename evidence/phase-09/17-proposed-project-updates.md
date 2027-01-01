@@ -8,7 +8,7 @@ In "Implementation contract", replace "MAUI Android after web" with:
 
 Add at the end:
 > ## Mobile app (Phase 09)
-> - The plan is in evidence/phase-09. Steps M00 to M17 each need their own four approvals.
+> - The plan is in evidence/phase-09. It has 8 stages with the parts M00 to M17. Each stage needs four approvals.
 > - The server decides. The app holds no rule about cover, money or rights, stores no record, and never asks for a password.
 > - No WebView, no homemade tokens, no Google or Apple service, no store and no network exposure without the owner's approval.
 > - Every function of the website has a line in the parity matrix. Whoever adds a function to the website adds a line.
@@ -25,18 +25,18 @@ Add at the end:
 | 12 | Replaced by a link to this folder: the questions there are answered |
 
 ## PHASE-STATUS.md
-A new table "Phase 09, mobile app" with the plan and M00 to M17, each NOT_STARTED, and these entries:
+A new table "Phase 09, mobile app" with the plan and the eight stages, each NOT_STARTED, and these entries:
 > - 1 January 2027: the owner authorized Phase 09 planning only and changed its scope: a full counterpart of the website for all roles, with .NET MAUI, Android first.
 > - (date): plan accepted, with the decisions N1 to N12.
 
 ## CLAUDE-CODE-PROMPTS.md
-The old prompt for Phase 09 is replaced by: "See `evidence/phase-09/14-claude-code-prompts.md`. One prompt for each step."
+The old prompt for Phase 09 is replaced by: "See `evidence/phase-09/14-claude-code-prompts.md`. One prompt for each stage."
 
 ## Other documents
 | File | Change |
 |---|---|
 | docs/02 | FR-16 becomes "Android app with every function of the website for all roles", with MR-01 to MR-10 |
-| docs/20 | Phase 09 gets the steps M00 to M17. Exit: parity matrix complete |
+| docs/20 | Phase 09 gets eight stages with the parts M00 to M17. Exit: parity matrix complete |
 | docs/06 | MAUI 11, OpenIddict, from the step in which they arrive |
 | docs/05, 08, 09 | Sign-in for apps, with M02 |
 | docs/10, 21 | Mobile threats, with each step |

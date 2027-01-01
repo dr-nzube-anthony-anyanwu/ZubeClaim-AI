@@ -252,7 +252,7 @@ real insurer. Follow the common rules.
 
 ## Phase 09 — Android mobile client
 
-The plan was accepted on 1 January 2027. Use [evidence/phase-09/14-claude-code-prompts.md](evidence/phase-09/14-claude-code-prompts.md): one prompt for each step, M00 to M17, with the common rules at its top. The earlier single prompt is replaced, because the owner widened the scope to every function of the website.
+The plan was accepted on 1 January 2027. Use [evidence/phase-09/14-claude-code-prompts.md](evidence/phase-09/14-claude-code-prompts.md): one prompt for each of the eight stages, with the common rules at its top. The earlier single prompt is replaced, because the owner widened the scope to every function of the website.
 
 ## Phase 10 — Release hardening and portfolio evidence
 

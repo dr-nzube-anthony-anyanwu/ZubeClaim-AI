@@ -19,7 +19,7 @@ Last updated: 1 January 2027, after the plan for Phase 09 was accepted. It holds
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
 | Finish a part | I accept (name of the phase or part). |
-| Start the next part | I authorize planning of Phase 09 M00 only. |
+| Start the next part | I approve the plan of stage 1 and authorize building it. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -41,7 +41,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02 S6a, money for clinics | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s6a/verification-report.md) |
 | EC-02 S6b, money with outside insurers | Accepted by the owner on 1 January 2027. It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
-| Phase 09, Android app | **Plan accepted** on 1 January 2027, with the decisions N1 to N12. Nothing is built or installed. The next step, M00, is not authorized. See [evidence/phase-09](evidence/phase-09/README.md) |
+| Phase 09, Android app | **Plan accepted** on 1 January 2027, with the decisions N1 to N12. Nothing is built or installed. The work has eight stages; planning of stage 1 is authorized, building is not. See [evidence/phase-09](evidence/phase-09/README.md) |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S6b | 808 passed, 0 failed, 0 skipped, in two complete clean builds of the same commit |
 | Security scans | All 10 passed after EC-02 S6b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
@@ -576,7 +576,8 @@ The questions that stood here are answered in the accepted plan, [evidence/phase
 - **Scope (owner, 1 January 2027):** every function of the website for all roles, with .NET MAUI, Android first.
 - **Sign-in:** OpenIddict in our API, Authorization Code with PKCE. Passwords are typed only in the phone's browser.
 - **Connection:** USB cable with `adb reverse`. Nothing is opened to a network.
-- **Two proofs come first, in M00:** building in Ubuntu, and a local certificate that the phone's browser accepts. At least 40 GB must be free.
+- **Eight stages** (owner, 1 January 2027), each with four approvals. Inside a stage, work continues without asking.
+- **Two proofs come first, in part M00 of stage 1:** building in Ubuntu, and a local certificate that the phone's browser accepts. At least 40 GB must be free.
 - **A new function on the website** also needs a line in the [parity matrix](evidence/phase-09/02-mobile-feature-parity-matrix.md).
 
 ## 13. Keeping this file true

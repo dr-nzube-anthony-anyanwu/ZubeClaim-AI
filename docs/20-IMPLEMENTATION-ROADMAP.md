@@ -143,7 +143,7 @@ Plan accepted by the owner on 30 December 2026. Each part had its own approval t
 ## Phase 09 — Android mobile client
 **Read:** `evidence/phase-09/`, which replaces the blueprint's text for this phase, and 03, 06, 08, 09, 17 in docs/.
 
-**Scope:** every function of the website for all roles, as a .NET MAUI app for Android, in the steps M00 to M17 (`evidence/phase-09/11-implementation-roadmap.md`). Standard sign-in with Authorization Code and PKCE, no homemade tokens, no WebView, no stored records. Plan accepted on 1 January 2027; each step needs its own approvals.
+**Scope:** every function of the website for all roles, as a .NET MAUI app for Android, in eight stages with the parts M00 to M17 (`evidence/phase-09/11-implementation-roadmap.md`). Standard sign-in with Authorization Code and PKCE, no homemade tokens, no WebView, no stored records. Plan accepted on 1 January 2027; each stage needs its own approvals.
 
 **Verification:** `evidence/phase-09/12-testing-and-acceptance-criteria.md`. Record actual commands and output summaries.
 

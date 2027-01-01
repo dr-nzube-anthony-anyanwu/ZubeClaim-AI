@@ -121,34 +121,24 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 Next: see "Phase 09, mobile app" below.
 
 ## Phase 09, mobile app
-| Step | Status | Evidence | Owner approval |
+| Stage | Status | Evidence | Owner approval |
 |---|---|---|---|
 | Plan | ACCEPTED | [Plan and decisions](evidence/phase-09/README.md), [parity matrix](evidence/phase-09/02-mobile-feature-parity-matrix.md) | Accepted by the owner, 1 January 2027 |
-| M00 Computer and phone | NOT_STARTED | — | — |
-| M01 Foundation and design | NOT_STARTED | — | — |
-| M02a Sign-in server | NOT_STARTED | — | — |
-| M02b Sign-in in the app | NOT_STARTED | — | — |
-| M03 Frame for all roles | NOT_STARTED | — | — |
-| M04 Member and child | NOT_STARTED | — | — |
-| M05 Cover and visits | NOT_STARTED | — | — |
-| M06 Benefits and estimates | NOT_STARTED | — | — |
-| M07 Authorizations and files | NOT_STARTED | — | — |
-| M08 Claims of the clinic | NOT_STARTED | — | — |
-| M09 Claims review and computer help | NOT_STARTED | — | — |
-| M10 Settlement | NOT_STARTED | — | — |
-| M11 Outside insurers | NOT_STARTED | — | — |
-| M12 Clinic money | NOT_STARTED | — | — |
-| M13 Insurer administration | NOT_STARTED | — | — |
-| M14 Organization and platform | NOT_STARTED | — | — |
-| M15 Only on a phone | NOT_STARTED | — | — |
-| M16 Full check | NOT_STARTED | — | — |
-| M17 Package and demonstration | NOT_STARTED | — | — |
+| 1 App on your phone (M00, M01) | NOT_STARTED | — | Planning authorized by the owner, 1 January 2027 |
+| 2 Sign-in and home for everyone (M02a, M02b, M03) | NOT_STARTED | — | — |
+| 3 Patients and front desk (M04, M05, M06) | NOT_STARTED | — | — |
+| 4 Authorizations and claims (M07, M08) | NOT_STARTED | — | — |
+| 5 Insurer decides and pays (M09, M10) | NOT_STARTED | — | — |
+| 6 Outside insurers and clinic money (M11, M12) | NOT_STARTED | — | — |
+| 7 Administration (M13, M14) | NOT_STARTED | — | — |
+| 8 Finish and demonstrate (M15, M16, M17) | NOT_STARTED | — | — |
 
 - 1 January 2027: the owner authorized Phase 09 planning only and changed its scope: a full counterpart of the website for all roles, with .NET MAUI, Android first.
 - 1 January 2027: plan prepared: 17 documents; 135 features, which cover all 37 pages and 184 API addresses. No code, installation or database change.
 - 1 January 2027: **Phase 09 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with the decisions N1 to N12 as recommended. The owner also authorized writing the proposed changes into the project files. Installing, building and pushing are not authorized.
+- 1 January 2027: the owner changed the plan from single steps to 8 larger stages, authorized pushing the plan, and authorized planning of stage 1 only. Nothing may be installed yet.
 
-Next: the owner authorizes planning of M00.
+Next: the plan of stage 1 is being prepared.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
