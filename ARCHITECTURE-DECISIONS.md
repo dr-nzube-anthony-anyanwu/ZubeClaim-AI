@@ -479,7 +479,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Consequences:** nobody is told by SMS or email. Nothing is reported to an authority. An approval counts from the day of the request, so a patient may be treated before the planned day; linking the approval to a claim draft protects it from being taken back.
 
 ## ADR-043: Money for clinics: what is unpaid, and what arrived (EC-02 S6a)
-**Status:** approved with the S6 plan, 1 January 2027 (decisions M1 to M8). S6a is built; acceptance is open. S6b (outside insurers) is not built.
+**Status:** approved with the S6 plan, 1 January 2027 (decisions M1 to M8). S6a is built, and accepted by the owner on 1 January 2027. S6b (outside insurers) is not built.
 
 **Context:** a clinic saw each claim alone. Nobody could say how much is unpaid, how old it is, or whether the right amount arrived. The insurer's side already compares its own payments; the clinic had nothing of its own.
 
