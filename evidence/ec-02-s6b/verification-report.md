@@ -1,6 +1,6 @@
 # EC-02 S6b: verification report
 
-Date: 1 January 2027. Code tested: commit `2463ab8`. Result: **READY_FOR_REVIEW**. Only the owner can accept it. Phase 09 is not authorized. All people, insurers and amounts are made up, and all money is simulated.
+Date: 1 January 2027. Code tested: commit `2463ab8`. Result: **ACCEPTED by the owner on 1 January 2027**, including the three review items below. Phase 09 is not authorized. All people, insurers and amounts are made up, and all money is simulated.
 
 ## Acceptance criteria
 From [the EC-02 criteria for S6](../ec-02/09-acceptance-criteria.md), here for insurers outside ZubeClaim.

@@ -40,7 +40,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S4b, waiting times | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4b/verification-report.md) |
 | EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02 S6a, money for clinics | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s6a/verification-report.md) |
-| EC-02 S6b, money with outside insurers | **Waits for the owner's review.** It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
+| EC-02 S6b, money with outside insurers | Accepted by the owner on 1 January 2027. It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S6b | 808 passed, 0 failed, 0 skipped, in two complete clean builds of the same commit |
