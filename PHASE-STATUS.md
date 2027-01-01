@@ -56,7 +56,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S4a Duties and one list of work | ACCEPTED | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S4b Waiting times | ACCEPTED | [Verification report](evidence/ec-02-s4b/verification-report.md), [learning notes](evidence/ec-02-s4b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S5 Quotation | ACCEPTED | [Verification report](evidence/ec-02-s5/verification-report.md), [learning notes](evidence/ec-02-s5/learning-notes.md) | Accepted by the owner, 1 January 2027 |
-| S6a Money, insurers on ZubeClaim | IN_PROGRESS | [Learning notes](evidence/ec-02-s6a/learning-notes.md) | Plan and building approved by the owner, 1 January 2027 |
+| S6a Money, insurers on ZubeClaim | READY_FOR_REVIEW | [Verification report](evidence/ec-02-s6a/verification-report.md), [learning notes](evidence/ec-02-s6a/learning-notes.md) | Plan and building approved by the owner, 1 January 2027. Waits for the owner's acceptance |
 | S6b Money, outside insurers | NOT_STARTED | — | Opens only after S6a is accepted |
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
@@ -108,8 +108,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: **EC-02 S5 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an estimate can be too friendly while a large decision waits for a second reviewer, and it assumes that the clinic charges its full price. The owner also authorized pushing it.
 - 1 January 2027: CI passed completely for S5, commit `9090519`.
 - 1 January 2027: owner approved the S6 plan and building S6a, including two database migrations after a tested backup, with decisions M1 to M8: two steps, S6a and S6b; only Billing with two-step sign-in; age from the day a claim was first sent; arrived money is typed by hand and never filled in; notes are taken back, never changed; no write-offs; the last 12 months with the number of cases and no ranking; for outside insurers a note "bill sent", in S6b.
+- 1 January 2027: EC-02 S6a complete. 798 tests passed, 0 failed, 0 skipped; ten security scans passed. One of fourteen deliberate faults was not noticed at first because of a weak test; after the correction all sixteen are. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 
-Next: S6a is being built. S6b and Phase 09 stay closed.
+Next: the owner reviews S6a. S6b and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.
