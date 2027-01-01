@@ -9,3 +9,6 @@ Synthetic dataset with explicit simulation labels; train transparent logistic re
 Python FastAPI internal endpoint accepts minimized numeric features, schema version, returns risk score (not probability unless calibrated), model version, feature contributions, warnings and data completeness. No arbitrary deserialization of uploaded models; trusted checksummed artifact. Keep reproducible training seed, dataset generator version and dependency lock. SHAP/explanation only for supported model; otherwise interpretable coefficient/rule explanations. 
 ## Review
 Threshold configured and justified on validation set, human review required, no automatic denial. Track false positives and drift; monitor performance by provider type and data completeness; never infer protected characteristics unnecessarily.
+
+## As built (Phase 07)
+Clear rules give the hints. A logistic regression adds a score that always counts as weak; the isolation forest was only measured for comparison. Numbers and limits: `evidence/phase-07/verification-report.md` and ADR-027.

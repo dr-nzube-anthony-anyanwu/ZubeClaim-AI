@@ -128,7 +128,7 @@ Recovery of the external SSD (D:) is a separate workstream and not part of this 
 Added by the owner on 29 December 2026 (ADR-031), in five parts with their own approvals: UX-01 design, UX-02 requests for access, EC-01a benefits, EC-01b benefits before care, EC-01c authorization. **Status:** all five accepted on 29 and 30 December 2026. Evidence: `evidence/ux-01` to `evidence/ec-01c`.
 
 ## EC-02 product expansion (between the eye care upgrade and Phase 09)
-Plan accepted by the owner on 30 December 2026. Each part needs its own approval to plan, build and accept. Criteria: `evidence/ec-02/09-acceptance-criteria.md`.
+Plan accepted by the owner on 30 December 2026. Each part had its own approval to plan, build and accept. **Status:** all parts accepted, the last one on 1 January 2027. Criteria: `evidence/ec-02/09-acceptance-criteria.md`.
 - **S1** Honest optical limits. **Dependency:** none. Built on 30 December 2026; see PHASE-STATUS.md.
 - **S2a** One visit, and several authorizations for one claim. **Dependency:** S1 accepted by owner. Built on 30 December 2026; see PHASE-STATUS.md.
 - **S2b** Verified parent or guardian access to eligible dependants. **Dependency:** S2a accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.

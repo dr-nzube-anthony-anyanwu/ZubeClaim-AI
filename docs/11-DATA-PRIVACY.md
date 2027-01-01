@@ -9,6 +9,12 @@ Only when the owner has switched it on: numbered facts with plan codes, amounts,
 For one person, confirmed by member number and birth date, while a contract is active: services, price limits, the person's share, what is left, and exclusions. Never names, dates or places of earlier care. Each question is recorded first. The person sees the clinic's name and the time for 12 months. A legal review must confirm this before real data is used (ADR-034).
 ## Requests before treatment (EC-01c)
 A request holds services, prices and a short reason, which can be medical. The asking clinic and that insurer's reviewers, administrators and auditors can read it. It never appears in notices, logs, the activity record or the insured person's pages, and no language model receives it (ADR-035).
+## Duties, families and notes (EC-02)
+- **Duties:** medical reasons and documents open only for the clinic's insurance desk. Front desk and billing do not see them (ADR-040).
+- **Parents and guardians:** one insurer administrator checks the proof and links the child. The access ends on the 18th birthday. How to prove this relationship needs a legal review before real data (ADR-038).
+- **Outside insurers:** the clinic's file number, initials, services, and the name of the person who answered, seen by the insurance desk. Full names, birth dates and 11-digit numbers are not allowed. Billing sees only the file number, days and amounts (ADR-039, ADR-043).
+- **Cost estimates:** the clinic and the patient see them, the insurer does not (ADR-041).
+- **Notes about money:** the form asks staff to write no name and no account number. The program cannot fully check this.
 ## Requests for access
 Organization, city, contact name, job title and work email, readable only by the platform operator. Personal details are deleted after 30 days (ADR-032). A public launch needs a legal privacy notice at the form.
 ## Production readiness checklist (not legal advice or certification)

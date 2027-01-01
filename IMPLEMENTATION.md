@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 1 January 2027, after EC-02 S6b. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 1 January 2027, after EC-02 S6b, the last part of EC-02. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -18,7 +18,7 @@ Last updated: 1 January 2027, after EC-02 S6b. It holds no passwords, keys or pr
 | To do this | Write |
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
-| Finish a part | I accept EC-02 S6b. |
+| Finish a part | I accept (name of the phase or part). |
 | Start the next part | I authorize Phase 09 planning. Prepare the plan. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
@@ -41,7 +41,7 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02 S6a, money for clinics | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s6a/verification-report.md) |
 | EC-02 S6b, money with outside insurers | Accepted by the owner on 1 January 2027. It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
-| Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
+| Phase 09, Android app | **Not authorized.** All parts of EC-02 are complete, so its planning can be opened |
 | Phase 10, hardening and portfolio | Not started |
 | Tests after EC-02 S6b | 808 passed, 0 failed, 0 skipped, in two complete clean builds of the same commit |
 | Security scans | All 10 passed after EC-02 S6b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
@@ -99,7 +99,20 @@ Dependencies point inward, and `DependencyRuleTests` enforces it: Api → Infras
 7. Above the limit, a second reviewer confirms.
 8. Two officers pay. The ledger gets two entries that add up to zero.
 
-All 26 allowed steps of a claim are in `ClaimState.cs`, and the 16 steps of a request before treatment are in `TreatmentAuthorization.cs`. The database checks them again.
+All 26 allowed steps of a claim are in `ClaimState.cs`, and the 18 steps of a request before treatment are in `TreatmentAuthorization.cs`. The database checks them again.
+
+### Beside the claim
+These parts help people. None of them decides or pays.
+
+| Part | What it does | Where its truth is |
+|---|---|---|
+| Waiting times | One clock for clinic and insurer. It rests while the clinic is asked | `answer_clock` |
+| Cost estimate | What the patient would pay, with at most one other choice. Ends after 24 hours | The calculation of claims, through `quotation_facts` |
+| "Is this claim complete?" | Lists gaps before sending | `ReadinessRules` |
+| Families | A verified parent or guardian sees a child under 18 | `viewed_members` |
+| Outside insurers | The clinic writes down an answer, and a colleague checks it | Only the clinic's own word |
+| Duties and work | Front desk, insurance desk, billing, and one list of what to do next | `clinic_may`, `work_list` |
+| Money for clinics | What is unpaid and how old, what arrived, what is missing. Insurers on and outside ZubeClaim are never added together | `clinic_money`, `outside_money` |
 
 ### The assistants
 Six steps gather facts with exact code, and a seventh writes: orchestrator, eligibility, validation, documentation, documents, risk, writer. Only the writer may use a language model. `SummaryCheck` then tests every sentence against its facts. One bad sentence rejects the whole text, and after three tries the built-in summary is shown. Questions about totals go through `SafeQuestion`, a fixed list of nine totals and seven periods.
@@ -133,6 +146,12 @@ evidence/          a report and learning notes per phase; phase-00 is private an
 | Visits | `Domain/Visits/Visit.cs`, `Infrastructure/Visits/VisitService.cs`, pages in `frontend/app/visits` |
 | Which authorization a service uses | the database functions `line_authorizations` and `line_authorization` |
 | Parents and guardians | `Domain/Organizations/GuardianLink.cs`, `Infrastructure/Organizations/GuardianService.cs`, the database functions `my_children`, `viewed_members` and `concerns_me`, and the pages in `frontend/app/my/children` |
+| Waiting times, treated without an answer, files on requests, approvals taken back | `Domain/Authorizations/Waiting.cs`, `Infrastructure/Authorizations/WaitingService.cs`, `Api/Endpoints/WaitingEndpoints.cs`, and the database functions `answer_clock` and `answer_clocks` |
+| Cost estimates | `Domain/Visits/Quotation.cs`, `Infrastructure/Visits/QuotationService.cs`, `frontend/app/visits/[id]/quotation`, and the database functions `care_facts` and `quotation_facts` |
+| "Is this claim complete?" | `Domain/Claims/Readiness.cs`, `Infrastructure/Claims/ReadinessService.cs`, `frontend/app/claims/[id]/readiness.tsx` |
+| Money for clinics | `Domain/Receipts` (`UnpaidClaims.cs`, `ReceivedPayment.cs`, `MoneyNote.cs`), `Infrastructure/Receipts/ClinicMoneyService.cs`, `frontend/app/money`, and the database function `clinic_money` |
+| Money from outside insurers | `Domain/Outside/OutsideMoney.cs`, `Infrastructure/Receipts/OutsideMoneyService.cs`, `frontend/app/money/outside`, and the database function `outside_money` |
+| Demo data | `backend/tools/ZubeClaim.DevTools`, one `Demo...` file per topic; what it holds is in docs/16 |
 | Outside insurers | `Domain/Outside/OutsideRecord.cs`, `Infrastructure/Outside/OutsideRecordService.cs`, pages in `frontend/app/outside` and `frontend/app/work`, texts in `frontend/lib/outside-text.ts` |
 | Duties of clinic staff | `Domain/Organizations/ClinicDuties.cs`, `Actor.RequireDuty`, the policies in `Api/Security/AuthorizationSetup.cs`, the database function `clinic_may`, and `frontend/lib/duty-text.ts` |
 | List of work | `Domain/Work/WorkTask.cs`, `Infrastructure/Work/WorkService.cs`, the database function `work_list`, and `frontend/app/work` |
@@ -244,7 +263,7 @@ Start commands are in [README.md](README.md), and the first-time setup is in [do
 **Before every commit:** look at the staged files, search for secrets and private details, then commit. The commit check refuses private files, secrets and a personal email address. Push only after the owner says yes to that push.
 
 ## 9. History, phase by phase
-All work so far took place from 28 to 30 December 2026. Each phase and each part of the eye care upgrade has a full report under `evidence/`.
+All work so far took place from 28 December 2026 to 1 January 2027. Each phase, each part of the eye care upgrade and each part of EC-02 has a full report under `evidence/`.
 
 | Phase | Result | Tests passed |
 |---|---|---|
@@ -540,6 +559,7 @@ Read the part that matches your task before changing anything there.
 - Solved by S2a: L1 (one authorization for a claim), L7 (typing services again) and L8 (nothing connects a visit).
 - Solved by S1: L2 (limits inside limits), L3 (money that starts again), L4 (pieces) and L5 (the eye).
 - **Open after S1:** use under another plan or an unnamed code is not found when a plan is renewed; an administrator can start a limit again on purpose, which is recorded; frame and lenses become free again on their own dates; nobody knows whether glasses were handed over.
+- Solved by S4a to S6b: duties for clinic staff, waiting times, cost estimates and unpaid money. What stays open is in the reports of these parts.
 - Solved by S3: L14 (every insurer had to use ZubeClaim). A clinic can write down answers of others; nothing is sent to them.
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
@@ -547,16 +567,16 @@ The complete list of 123 threats, none of them only planned, is in [docs/21-THRE
 
 **The owner's notes for later parts (nothing built):**
 - Open after S6a and S6b: nobody checks a note about money a second time, and a clinic cannot say that it accepts a missing amount. An outside answer can have one bill only.
-- S6 is the last S part (owner, 31 December 2026). All S parts come before Phase 09.
+- S6 was the last S part (owner, 31 December 2026). All S parts are complete.
 
 ## 12. Before Phase 09
-All parts of EC-02 come first (owner, 30 December 2026), so that the app can show the visit from the start. Phase 09 stays .NET MAUI.
+All parts of EC-02 had to come first (owner, 30 December 2026). They are complete and accepted. Phase 09 stays .NET MAUI, and its planning needs the owner's word.
 
 These are questions for the plan, not decisions:
 - **Sign-in on the phone (ADR-007).** The website uses cookies. The app needs a standard sign-in provider with Authorization Code and PKCE. Self-made tokens are forbidden. If no suitable free provider is found, stop and present options.
 - **Reaching the API.** Everything listens on this computer only. The plan must say how a phone connects without opening it to the network.
 - **Android tools** need disk space and memory on a computer shared with Docker. Check first.
-- **Reuse** the `/my` addresses. They already return only a member's own records, including benefits, requests before treatment, claims and who asked.
+- **Reuse** the `/my` addresses. They already return only a member's own records, including benefits, requests before treatment, claims, cost estimates, who asked, and the same for a linked child.
 
 ## 13. Keeping this file true
 At the end of each phase, and after any fault worth remembering:

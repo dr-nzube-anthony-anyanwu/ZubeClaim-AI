@@ -7,19 +7,27 @@ Built by ZubeVision Technologies Ltd, founded by Dr. Anthony Anyanwu.
 
 > **This is a portfolio project.** All people, clinics, insurers and claims are made up, and all payments are simulated. It runs only on the developer's own computer. It is not ready for real patients or real money, and it claims no certification or legal compliance.
 
-**Status:** phases 00 to 08 of 10 and the eye care upgrade are complete and accepted. EC-02 follows in small parts. More realistic optical limits are built and accepted. One connected visit is built and accepted. Access for parents and guardians is built and accepted. Records for insurers outside ZubeClaim are built and accepted. Duties for clinic staff and one list of work are built and accepted. Waiting times and taking an approval back are built and accepted. Cost estimates for patients are built and accepted. A page that shows a clinic what is unpaid and whether the right amount arrived is built and accepted. The same for outside insurers is built and accepted. Phase 09, the Android app, follows and has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
+**Status:** phases 00 to 08 of 10 are complete and accepted, and so are the eye care upgrade and the expansion EC-02. Phase 09, an Android app, has not started. See [PHASE-STATUS.md](PHASE-STATUS.md).
 
-The eye care upgrade added five things: a new design, requests for access, eye care benefits with limits, a view of all benefits before care, and authorization before treatment.
+| Step | What it added |
+|---|---|
+| Phases 00 to 08 | Sign-in, plans, claims, simulated payments, pages for every role, document reading, hints and summaries |
+| Eye care upgrade | A new design, requests for access, eye care benefits with limits, all benefits before care, authorization before treatment |
+| EC-02 | Honest limits for glasses, one connected visit, access for parents, insurers outside ZubeClaim, duties and one list of work, waiting times, cost estimates, and unpaid money for clinics |
 
 ## What it does
 | Who | What they can do |
 |---|---|
-| Clinic or hospital | Keep one visit together, from coverage check to claim, and type services once; see all eye care benefits of a confirmed patient before care, ask for authorization, create a claim, add documents, answer questions, accept or appeal a decision |
-| Insurer: administrator | Manage plans, prices, contracts, members and staff, and choose which services need authorization |
-| Insurer: claims reviewer | Answer requests before treatment, review claims, ask questions, decide, and get hints and summaries |
+| Clinic: front desk | Check cover, see all eye care benefits of a confirmed patient, open a visit, type services once, and make a cost estimate |
+| Clinic: insurance desk | The same, and ask for authorization, send claims with documents, check whether a claim is complete, answer questions, appeal, and write down what insurers outside ZubeClaim said |
+| Clinic: billing | See amounts and decisions, accept a partly approved amount, see what is unpaid and how old it is, and note money that arrived. No medical reasons and no documents |
+| Clinic: administrator | Invite staff and give each person one or more of these duties |
+| Insurer: administrator | Manage plans, prices, contracts, members and staff, and choose which services need authorization; link verified parents to children; set how fast the insurer answers |
+| Insurer: claims reviewer | Answer requests before treatment, take back an unused approval, review claims, ask questions, decide, and get hints and summaries |
 | Insurer: settlement officer | Prepare, authorize, check and reverse simulated payments |
 | Insurer: auditor | Read claims, payments, hints and the activity record, without changing anything |
-| Insured member | See their own cover, what is left, which clinics asked about them, requests before treatment, claims, decisions and payments, and appeal |
+| Insured member | See their own cover, what is left, which clinics asked about them, requests before treatment, cost estimates, claims, decisions and payments, and appeal |
+| Verified parent or guardian | The same for a child under 18, until the 18th birthday |
 | Platform operator | Check requests for access, create and suspend organizations and see totals, never private records |
 
 ### How a claim travels
@@ -43,6 +51,12 @@ flowchart LR
 - Every payment and every reversal needs two officers. Anyone who reviewed the claim cannot pay it.
 - An approval can never exceed the member's yearly limit or a benefit's own limit, even when two reviewers approve at the same moment.
 - A pair of glasses is one frame and two lenses, counted over all claims and clinics. Limits can stand inside a larger limit, and a plan renewal cannot start them again by accident.
+
+- Silence never approves. When the insurer is late, both sides see the same clock, and a person decides what to do.
+- A cost estimate promises nothing. It uses the same calculation as the claim.
+- What a clinic writes down about an outside insurer is its own word. It is never called approved, and never touches a claim, decision or payment.
+- Notes about money that arrived are never edited, only taken back with a reason. They change no claim and pay nobody.
+- Staff of an insurer never handle a claim of a child they are or were linked to.
 
 ## The AI part
 | Part | What it does | What it cannot do |
@@ -93,8 +107,9 @@ Everything listens on `127.0.0.1` only. Exact versions are in the lock files, an
 ## Security
 - **Closed by default:** every address needs sign-in unless it is on a short, tested list.
 - **Two layers:** the API and the database each check which organization a person belongs to.
+- **Duties at a clinic:** medical reasons and documents open only for the insurance desk, in the API and in the database.
 - **Requests for access:** give no rights until a person has checked the organization.
-- **Sign-in:** invitation only, with two-step codes for every role except clinic clerks. Signing out or suspending an organization takes effect on the next request.
+- **Sign-in:** invitation only, with two-step codes for everyone except clinic staff who work only at the front desk. They need it too before they can see all benefits of a patient. Signing out or suspending an organization takes effect on the next request.
 - **Documents:** recognized by content, scanned for viruses, encrypted, and locked until clean.
 - **Records:** decisions, ledger entries and the activity record are added, never edited.
 - **Secrets:** stored outside the project. A commit check and scans look for leaks.
@@ -131,7 +146,7 @@ Then open https://localhost:3071.
 | `scripts/ai-service.sh start` | Documents are not read; everything else works |
 | `scripts/assistants.sh on` | Summaries come from our own rules. Switching on can cost money, so it asks first |
 
-**Sign in for the first time:** invitations are text files in `~/.config/zubeclaim-ai/outbox`. `scripts/invitation.sh EMAIL` shows the newest one for a person. Open its link to create that fictional person's account. If they have expired, run `scripts/setup-local-db.sh` again. For claims with hints, use the invitation for `reviewer@demo-mutual.example`.
+**Sign in for the first time:** invitations are text files in `~/.config/zubeclaim-ai/outbox`. `scripts/invitation.sh EMAIL` shows the newest one for a person. Open its link to create that fictional person's account. [START-HERE.md](START-HERE.md#who-can-you-be) lists all of them. If they have expired, run `scripts/setup-local-db.sh` again. For claims with hints, use the invitation for `reviewer@demo-mutual.example`.
 
 ## Test it
 ```bash
@@ -149,6 +164,8 @@ Run them one after the other, because they share a test database. After EC-02 S6
 - No real data, insurer connection, payment service or email service.
 - A member who loses password, phone and recovery codes cannot be reset, and a mistyped email could invite the wrong person. Both must be solved before real people use the system.
 - The hints and the document reader were tested only on made-up data.
+- No outside insurer is connected. A clinic types what it was told, and nobody can prove it.
+- Nobody checks a note about money a second time, and a missing amount cannot be written off.
 - The rules for partly paid glasses and for sharing out a limit are our own. An insurer must confirm them.
 - Response times have not been measured.
 - Browser tests use Chromium only, and nobody has tested the pages with a screen reader yet.
@@ -159,11 +176,11 @@ Run them one after the other, because they share a test database. After EC-02 S6
 | [START-HERE.md](START-HERE.md) | Simple step-by-step guide: start, sign in, try, test, stop, fix |
 | [IMPLEMENTATION.md](IMPLEMENTATION.md) | How the project works inside, its full history, mistakes and fixes. Start here to continue the work |
 | [PHASE-STATUS.md](PHASE-STATUS.md) | Progress and approvals |
-| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 37 decision records; one waits for Phase 09 |
+| [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) | 43 decision records; one waits for Phase 09 |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
 | [CLAUDE-CODE-PROMPTS.md](CLAUDE-CODE-PROMPTS.md) | One prompt per phase |
 | [docs/](docs) | Product, roles, claim rules, security, privacy, testing, roadmap |
-| [evidence/](evidence) | A test report and learning notes for each phase from 01 on, and for each part of the eye care upgrade |
+| [evidence/](evidence) | A test report and learning notes for each phase from 01 on, and for each part of the eye care upgrade and of EC-02 |
 
 ## Licence
 No open-source licence has been chosen yet. The code is public to read; for any other use, ask the owner.

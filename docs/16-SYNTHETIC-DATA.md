@@ -7,7 +7,7 @@ Generator seed 42, configurable start date, output migration-safe seed data or C
 3 insurers, 12 providers (eye clinics, hospital, pharmacy, diagnostic center), 1,000 enrollments, 5,000 claims with dates and line items. Include compact 30-claim deterministic smoke set. Define exact duplicate and near duplicate scenarios, mismatched tariff, expired enrollment, missing docs, legitimate repeats, partial approval, appeal, settlement retry, and cross-tenant accounts. Seed flags intentionally for reproducible evaluation, keep labels outside model inputs.
 ## Data quality gates
 Referential integrity, no overlaps where disallowed, decimal totals reconcile, no real PII, file scan, known sample counts, explainable synthetic distributions. Seed idempotent in dev/test only; refuse production environment. Provide reset command with confirmation only on named local synthetic DB. Preserve a gold set with expected rules and transitions.
-## As built (after the eye care upgrade)
+## As built (after EC-02)
 - **Demo data** (`scripts/setup-local-db.sh`): one platform, two providers and two insurers, with three published plans, a contract and enrolled members; plus a third insurer, ZC-Fictional Demo Mutual, with 30 claims for trying the hints.
 - **Eye care example (EC-01a):** the plan ZC-Fictional Eye Care Plus with 11 services and 5 benefits, and one enrolled member. All values are made up and belong to no real HMO.
 - **Authorization example (EC-01c):** the plan ZC-Fictional Eye Care Complete, where progressive lenses, OCT scans and laser treatment need the insurer's agreement first, and its member SYN-EYE-0001, born 1979-03-15. Laser treatment is large enough for a second reviewer.

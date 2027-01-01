@@ -210,7 +210,7 @@ Deliver: summary of changed files, architecture decisions, test/security evidenc
 
 ## EC-02 — Product expansion (before Phase 09)
 
-Plan accepted 30 December 2026. Use one prompt at a time. Prompts for the optional parts S4 to S6 are in `evidence/ec-02/11-claude-code-prompts.md`.
+**All parts are built and accepted (1 January 2027).** The prompts below are kept as a record. Plan accepted 30 December 2026; one prompt was used at a time. Prompts for the optional parts S4 to S6 are in `evidence/ec-02/11-claude-code-prompts.md`.
 
 ### Common rules (part of every prompt)
 ```text

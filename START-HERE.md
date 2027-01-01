@@ -509,18 +509,19 @@ What you see in the menu depends on who you are:
 | Menu | What it is for | Who sees it |
 |---|---|---|
 | **Home** | What is waiting for you. Select a tile to go there | All staff except the platform operator |
-| **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic |
-| **Visits** | One patient on one day: services, agreements and the claim together | Clinic |
+| **Check coverage** | One service, or all eye care benefits of a patient (needs two-step sign-in) | Clinic: front desk, insurance desk |
+| **Visits** | One patient on one day: services, agreements, the cost estimate and the claim together | Clinic: front desk, insurance desk |
 | **All work** | What to do next: visits, authorizations, claims and outside answers in one list | Clinic, every duty |
-| **Outside insurers** | What insurers without ZubeClaim said, as the clinic wrote it down | Clinic |
-| **Authorizations** | Requests before treatment, with their answers and codes | Clinic, reviewers, insurer's administrator, auditor |
-| **Claims** | All claims you may see. Find one by number, partner or status | Clinic and insurer staff |
+| **Outside insurers** | What insurers without ZubeClaim said, as the clinic wrote it down | Clinic: insurance desk |
+| **Money** | What is unpaid and how old it is, what arrived, and what is missing. One tab for insurers on ZubeClaim, one for the others | Clinic: billing |
+| **Authorizations** | Requests before treatment, with their answers and codes | Clinic: insurance desk. Reviewers, insurer's administrator, auditor |
+| **Claims** | All claims you may see. Find one by number, partner or status | Clinic: insurance desk, billing. Insurer staff |
 | **Plans and members** | Three tabs: plans with prices, clinics, members | Insurer: administrator, reviewer, auditor |
 | **Payments** | Pretend payments and the ledger | Insurer: officers, administrator, auditor |
 | **Questions** | Ask for totals, such as "How many claims were approved this month?" | Administrators, auditor |
 | **Activity** | Who did what, and when | Administrators, auditor, platform operator |
 | **Platform** | Requests for access, organizations and system health | Platform operator |
-| **My cover** | Your own insurance, what is left, who asked about you, requests before treatment, and your claims | The patient |
+| **My cover** | Your own insurance, what is left, who asked about you, requests before treatment, cost estimates and your claims. A linked parent also finds the child here | The patient |
 | **Account** | Sign out, password, phone codes. Administrators also invite staff here, and an insurer sets how many days an approval lasts and how fast it answers | Everyone |
 
 - **"This page is not for your role"** is not a fault. The safety rules are working.
@@ -561,7 +562,7 @@ You need this after code was changed, not every day. **First stop the website wi
 | 4 | `scripts/test-ai-service.sh` | Tries to break out of the reader's sealed box | `The reading service is sealed.` |
 | 5 | `scripts/scan.sh` | Looks for leaked secrets and known weaknesses | `All security scans passed.` |
 
-Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together they take about half an hour. They use a separate test database, so your claims are safe.
+Start each one from the project folder: `cd ~/projects/ZubeClaim-AI`. Together they take about 45 minutes. They use a separate test database, so your claims are safe.
 
 **Only once,** before the first full check: `scripts/setup-browser-tests.sh` and `scripts/install-scanners.sh`.
 

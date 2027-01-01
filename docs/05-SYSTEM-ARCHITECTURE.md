@@ -23,7 +23,7 @@ Single deployable .NET modular monolith initially; projects Api, Application, Do
 PostgreSQL source of truth, private objects for binary data. Transactional outbox inserts business event and job in same transaction; worker uses leases, bounded retries, idempotent consumer keys, dead-letter and manual recovery. Do not run long AI calls inside DB transactions. Claim review continues if AI unavailable. Structured logs redacted; correlation IDs propagate across service boundaries.
 ## Deployment decisions
 Local native processes or Docker Compose, private bridge network; loopback ports web 3071, API 8071, Python service 8072, virus scanner 8073 and PostgreSQL 5433 (ADR-014); public API only via TLS reverse proxy. Start no Kubernetes, no broker or separate vector service. pgvector optional at AI stage; avoid embeddings of raw patient data. Use readiness/liveness without exposing config. Architecture changes require ADR with motivation, cost and tests.
-## As built (after the eye care upgrade)
+## As built (after EC-02)
 The text above is the original blueprint. These points differ or are more exact today:
 
 | Blueprint | Built |

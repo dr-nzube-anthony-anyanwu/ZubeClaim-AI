@@ -25,7 +25,7 @@ Use UUID, timestamptz UTC, numeric(19,2) for amounts and defined quantity scale,
 App uses resource-based policy on every access; parties to a claim have narrowly scoped shared access, member sees own. DB role must not own tables, be superuser or have BYPASSRLS; migrations separate role. Implement RLS as defense in depth with transaction-local validated actor/org context (not persistent pooled connection state); default deny if absent; test connection reuse, unauthorized joins, jobs and exports. Do not rely on global EF filters alone. Cross-party tables have explicit policies, not global tenant bypass. 
 ## Migration/backup
 Version migrations in repo, test from empty and prior schema, no destructive changes without backup and approval. Encrypted backup, restore in separate instance; record RPO/RTO measured. Seed only generated fixtures.
-## As built (after the eye care upgrade)
+## As built (after EC-02)
 The table at the top is the original plan. These are the real tables:
 
 | Schema | Topic | Tables |

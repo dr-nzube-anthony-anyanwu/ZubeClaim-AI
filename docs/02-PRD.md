@@ -22,7 +22,7 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | FR-15 | P1 | Platform operations dashboard | Metadata by default, audited break-glass for permitted exceptional cases |
 | FR-16 | P2 | Android app | Member coverage/status and provider draft/upload with same API controls |
 
-## Added by the eye care upgrade (built, 29 and 30 December 2026)
+## Added by the eye care upgrade and EC-02 (built and accepted, 29 December 2026 to 1 January 2027)
 | Part | Requirement | Acceptance |
 |---|---|---|
 | UX-02 | Clinics and insurers can request access | A person checks each request; a request alone gives no rights |
@@ -36,15 +36,11 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 | EC-02 S4b | How long an insurer may take, treatment before an answer, files on a request, taking an approval back | Nothing is approved by silence; both sides see the same clock; what two approved, two take back |
 | EC-02 S5 | A cost estimate before care, with one other choice; "Is this claim complete?" | Same calculation as the claim; never a promise; the patient sees it, the insurer does not; the check only advises |
 | EC-02 S1 | Limits inside limits, money per number of months, a pair of glasses counted by one frame and two lenses, right or left eye | Every page gives the same numbers; old plans calculate as before; a renewal never forgets use by accident |
-
-FR-16, the Android app, is the only requirement above that has not been started.
-## Planned: the rest of EC-02 (plan accepted 30 December 2026, not built)
-| Part | Requirement |
-|---|---|
 | EC-02 S6a | What is unpaid and how old it is, what arrived, differences, reasons and answer times | Own notes of the clinic; nothing is paid or changed; only Billing |
 | EC-02 S6b | Bills to outside insurers, what arrived for them, reasons and answer times | Nothing is expected without a noted bill; no link to claims; counted apart; only Billing |
 
-Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
+FR-16, the Android app, is the only requirement above that has not been started.
+Acceptance criteria of EC-02: `evidence/ec-02/09-acceptance-criteria.md`.
 ## Workflows and edge cases
 Expired coverage, network mismatch, exhausted limit, missing item evidence, duplicate submission, partial approval, information requested, revised claim, appeal, concurrent adjudication, settlement failure/retry and reversal. A human reviewer may deny for configured policy reasons only, with explanation and appeal pathway. No automatic denial based on fraud flags.
 ## Non-functional requirements (design targets, not results)

@@ -19,3 +19,6 @@ Assets: clinical documents, identity, claim decisions, monetary obligations, key
 | Insider misuse | High | least privilege, dual approval, audit, break-glass | separation test |
 | Data loss | High | backup and restore, migration gate | restore evidence |
 Review STRIDE categories at each new boundary; add owner, residual risk and due date to risk register. Test only owned local/sandbox systems with fake data. Stop deployment on unresolved critical risk.
+
+## As built (after EC-02)
+The table above is the starting point. The real list, with a control, a test and the remaining risk for each of 123 threats, is docs/21-THREAT-REGISTER.md. Since the blueprint, these boundaries were added: clinic duties inside one clinic; parent and child; what a clinic typed against what an insurer on ZubeClaim confirmed; and simulated payments against the clinic's own notes about money.

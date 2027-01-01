@@ -1,5 +1,5 @@
 # Phase status
-Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is ACCEPTED. Phase 09 is not authorized.
+Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is ACCEPTED. Phase 04 is ACCEPTED. Phase 05 is ACCEPTED. Phase 06 is ACCEPTED. Phase 07 is ACCEPTED. Phase 08 is ACCEPTED. The eye care upgrade and EC-02 are ACCEPTED. Phase 09 is not authorized.
 | Phase | Status | Evidence | Owner approval |
 |---|---|---|---|
 | 00 Environment readiness | ACCEPTED | Detailed reports are kept locally by the owner | Accepted by Dr. Anthony Anyanwu, 28 December 2026 |
@@ -115,6 +115,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: EC-02 S6b complete. 808 tests passed, 0 failed, 0 skipped; ten security scans passed; all sixteen deliberate faults were noticed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 1 January 2027: **EC-02 S6b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the three review items: the smaller of the bill and the named amount is expected, one bill for each outside answer, and no second check of notes and no write-offs. The owner also authorized pushing it. All S parts are complete.
 - 1 January 2027: CI passed completely for S6b, commit `fb02212`.
+- 1 January 2027: all documents were compared with the code at the owner's request, and outdated statements were corrected. No code changed.
 
 Next: the owner decides about Phase 09 planning. Phase 09 stays closed.
 

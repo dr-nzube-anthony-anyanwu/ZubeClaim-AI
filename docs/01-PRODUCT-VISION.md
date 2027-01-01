@@ -6,7 +6,8 @@ ZubeClaim AI | Master Blueprint v1.0 | 28 December 2026
 **Positioning (since 29 December 2026):** Nigeria-first eye care insurance, authorization and claims platform.
 **Tagline:** Clearer coverage. Smarter claims. Better vision.
 **Why:** at an eye clinic, insured patients carry paper forms between the clinic and the insurance desk, staff phone the HMO for an approval code, and it often stays unclear whether frames, lenses, medicines or tests are covered.
-**Insurers inside and outside (planned, EC-02):** today every insurer must use ZubeClaim. Clinics should also be able to record what other insurers told them, always marked as the clinic's own record. No insurer is connected.
+**Insurers inside and outside (built with EC-02):** some insurers work in ZubeClaim. For all others, a clinic writes down what it was told, always marked as the clinic's own record. No real insurer is connected.
+**What EC-02 added:** one connected visit, honest limits for glasses, access for parents, duties for clinic staff, waiting times, cost estimates, and a view of unpaid money.
 **Before that:** the blueprint described a general healthcare product with the tagline "Smarter claims. Faster decisions. Better healthcare." Its rules and boundaries below still apply.
 
 ## Purpose
