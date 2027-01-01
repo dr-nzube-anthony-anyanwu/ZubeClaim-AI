@@ -43,13 +43,17 @@ public sealed class ReceivedRuleTests
         var (one, two) = (Guid.NewGuid(), Guid.NewGuid());
         var (payment, parts) = Note(100m, 730, "  ", (one, 60m), (two, 40m));
         Assert.Equal((2, 2, (string?)null), (payment.Claims, parts.Count, payment.Reference));
-        foreach (var impossible in new Action[]
+        // Each one is refused for its own reason. Without the reason, a test can pass although its rule is gone.
+        foreach (var (reason, impossible) in new (string, Action)[]
         {
-            () => Note(0m), () => Note(-1m), () => Note(1.001m), () => Note(1m, -1), () => Note(1m, 731), () => Note(100m, 0, "a", (one, 60m), (two, 40.01m)), () => Note(100m, 0, "a", (one, 1m), (one, 1m)),
-            () => Note(100m, 0, "a", (one, 0m)), () => Note(1m, 0, "call 0801 234 5678"), () => Note(1m, 0, "DEMO-AUTH-ABC"), () => Note(1000m, 0, "a", [.. Enumerable.Range(0, 101).Select(_ => (Guid.NewGuid(), 1m))]),
+            ("Enter how much", () => Note(0m)), ("two decimal places", () => Note(-1m)), ("two decimal places", () => Note(1.001m)),
+            ("last two years", () => Note(1m, -1)), ("last two years", () => Note(1m, 731)),
+            ("add up to more", () => Note(100m, parts: [(one, 60m), (two, 40.01m)])), ("each claim once", () => Note(100m, parts: [(one, 1m), (one, 1m)])), ("each claim once", () => Note(100m, parts: [(one, 0m)])),
+            ("each claim once", () => Note(1000m, parts: [.. Enumerable.Range(0, 101).Select(_ => (Guid.NewGuid(), 1m))])),
+            ("11 digits", () => Note(1m, 0, "call 0801 234 5678")), ("DEMO-AUTH", () => Note(1m, 0, "DEMO-AUTH-ABC")), ("2 to 60", () => Note(1m, 0, "a")),
         })
         {
-            Assert.Throws<DomainRuleException>(impossible);
+            Assert.Contains(reason, Assert.Throws<DomainRuleException>(impossible).Message, StringComparison.Ordinal);
         }
     }
 

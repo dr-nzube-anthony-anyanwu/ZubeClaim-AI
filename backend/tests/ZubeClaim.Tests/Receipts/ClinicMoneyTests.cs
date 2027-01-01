@@ -143,10 +143,15 @@ public sealed class ClinicMoneyTests
 
         // Impossible notes are refused, and nothing of them stays.
         var draft = await desk.Claims.DraftAsync();
-        foreach (var (amount, reference, claim, part) in new[] { ("10.00", "a", id, "10.01"), ("10.00", "12345678901", id, "1.00"), ("0.00", "b", id, "1.00"), ("10.00", "c", draft, "1.00"), ("10.00", "d", Guid.NewGuid(), "1.00") })
+        foreach (var (amount, reference, claim, part, status, reason) in new[]
+        {
+            ("10.00", "TRF 3", id, "10.01", HttpStatusCode.UnprocessableEntity, "add up to more"), ("10.00", "12345678901", id, "1.00", HttpStatusCode.UnprocessableEntity, "11 digits"),
+            ("0.00", "TRF 3", id, "1.00", HttpStatusCode.UnprocessableEntity, "Enter how much"), ("10.00", "TRF 3", draft, "1.00", HttpStatusCode.Conflict, ""), ("10.00", "TRF 3", Guid.NewGuid(), "1.00", HttpStatusCode.Conflict, ""),
+        })
         {
             using var refused = await M.NoteAsync(clerk, insurer, amount, reference, claims: (claim, part));
-            Assert.True(refused.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Conflict, $"{reference}: {refused.StatusCode}");
+            Assert.Equal((reference, amount, part, status), (reference, amount, part, refused.StatusCode));
+            Assert.Contains(reason, await refused.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
         }
 
         Assert.Equal(3, (await clerk.JsonAsync($"{M.Root}/received")).GetArrayLength());
@@ -294,6 +299,16 @@ public sealed class ClinicMoneyTests
                 Assert.Fail($"{sql}: {problem.Message}");
             }
         }
+
+        // The sum is also checked by the database: one naira can be for one naira of claims, and for nothing more.
+        string Both(string part) => $"""
+            WITH n AS (SELECT gen_random_uuid() AS id) SELECT set_config('test.note', n.id::text, true) FROM n;
+            INSERT INTO app.received_payments (id, provider_id, insurer_id, creation_key, amount, arrived_on, way, claims, noted_by, noted_at)
+              VALUES (current_setting('test.note')::uuid, '{clinic}', '{insurer}', gen_random_uuid(), 1, app.today(), 'Cheque', 1, '{clerk}', now());
+            INSERT INTO app.received_parts (id, payment_id, claim_id, amount) VALUES (gen_random_uuid(), current_setting('test.note')::uuid, '{id}', {part})
+            """;
+        await MemberPortalTests.AskAsync(clerk, clinic, Both("1")); // possible, and rolled back at once
+        await MemberPortalTests.RefusedAsync(clerk, clinic, "ZC003", Both("1.01"));
 
         foreach (var (who, where, sees) in new[] { (colleague.UserId, clinic, true), (front.UserId, clinic, false), (desk2.UserId, clinic, false), (officer, insurer, false), (stranger, other.Insurer.Clinic.Id, false) })
         {
