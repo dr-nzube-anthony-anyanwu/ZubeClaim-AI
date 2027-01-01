@@ -67,7 +67,7 @@ Two migrations add three tables with their rules, and two optional fields for ou
 - The page lists at most 500 bills and answers, the oldest first, and the newest 200 notes of each kind. The sums count everything.
 - Money without a matching bill stays visible in its note as "not matched".
 - Checked with Chromium only, and not with a screen reader.
-- CI on GitHub: **NOT RUN**, because nothing was pushed.
+- CI on GitHub passed completely on commit `fb02212`, 1 January 2027.
 
 ## Going back
 The page can be removed without touching claims, payments or outside answers, because nothing reads these notes. The database only goes forward; the backup is for emergencies.

@@ -114,6 +114,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: owner authorized building S6b as planned with S6 (M8), including two database migrations after a tested backup. Pushing needs a separate yes.
 - 1 January 2027: EC-02 S6b complete. 808 tests passed, 0 failed, 0 skipped; ten security scans passed; all sixteen deliberate faults were noticed. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 1 January 2027: **EC-02 S6b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the three review items: the smaller of the bill and the named amount is expected, one bill for each outside answer, and no second check of notes and no write-offs. The owner also authorized pushing it. All S parts are complete.
+- 1 January 2027: CI passed completely for S6b, commit `fb02212`.
 
 Next: the owner decides about Phase 09 planning. Phase 09 stays closed.
 
