@@ -1258,6 +1258,59 @@ async function inspect(page: Page, path: string, name = path): Promise<string[]>
   return findings;
 }
 
+test("billing sees what is unpaid, notes less money than agreed, and takes a wrong note back", async () => {
+  const { page } = clerk;
+  const claims = async () => (await (await clerk.context.request.get("/api/v1/clinic-money/claims")).json()) as { claimId: string; memberNumber: string; serviceDate: string; billed: string; agreed: string; difference: { kind: string } | null }[];
+  const paid = (await claims()).find((c) => c.difference?.kind === "NothingArrived")!; // paid in an earlier journey, and nobody noted the money yet
+  const naira = (amount: number) => `NGN ${amount.toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+  const agreed = Number(paid.agreed);
+
+  await page.goto("/home");
+  await page.getByRole("link", { name: "Money", exact: true }).click();
+  await clerk.sees("Unpaid claims by age");
+  await clerk.sees("These are your clinic's own notes.");
+  await expect(page.getByText(paid.memberNumber)).toHaveCount(0); // sums first, no patient
+  expect(await inspect(page, "/money", "clinic money sums")).toEqual([]);
+  await page.getByRole("link", { name: "Single claims and notes" }).click();
+  const differs = page.getByRole("tabpanel", { name: "What differs" }).locator("section.card").filter({ has: page.locator(`a[href="/claims/${paid.claimId}"]`) });
+  await expect(differs).toContainText(`The insurer says it paid ${naira(agreed)}`);
+
+  await page.getByRole("tab", { name: "Money that arrived" }).click();
+  await page.getByLabel("From which insurer?").selectOption({ label: insurer });
+  const field = page.getByLabel(`Member ${paid.memberNumber}, care on ${paid.serviceDate}, billed ${naira(Number(paid.billed))}`).first();
+  await expect(field).toHaveValue(""); // never filled in beforehand
+  await page.getByLabel("How much arrived, in naira?").fill((agreed - 400).toFixed(2));
+  await page.getByLabel("On which day?").fill(day(0));
+  await page.getByLabel("How?").selectOption({ label: "Bank transfer" });
+  await page.getByLabel(/Text on the statement/).fill("TRF 1001");
+  await field.fill((agreed - 500).toFixed(2));
+  await clerk.sees("Not matched to a claim: NGN 100.00");
+  expect(await inspect(page, "/money/claims", "clinic money by claim")).toEqual([]);
+  await clerk.press("Write it down");
+  await clerk.sees("Noted by your clinic");
+  await page.getByRole("tab", { name: "What differs" }).click();
+  await expect(differs).toContainText(`${naira(agreed - 500)} arrived for ${naira(agreed)}: NGN 500.00 missing since ${day(0)}.`);
+
+  // The same money again is pointed out, and the person decides.
+  await page.getByRole("tab", { name: "Money that arrived" }).click();
+  await page.getByLabel("From which insurer?").selectOption({ label: insurer });
+  await page.getByLabel("How much arrived, in naira?").fill((agreed - 400).toFixed(2));
+  await page.getByLabel("On which day?").fill(day(0));
+  await page.getByLabel("How?").selectOption({ label: "Bank transfer" });
+  await page.getByLabel(/Text on the statement/).fill("trf 1001");
+  await clerk.press("Write it down");
+  await clerk.sees("This looks like money that is already noted");
+  await expect(page.getByLabel("I looked: this is another payment")).not.toBeChecked();
+
+  await page.getByText("This is a mistake").click();
+  await page.getByLabel("Why?").fill("Typed from the wrong line.");
+  await clerk.press("Take this note back");
+  await clerk.sees("Typed from the wrong line.");
+  await page.getByRole("tab", { name: "What differs" }).click();
+  await expect(differs).toContainText("Nothing is noted as arrived.");
+  for (const who of [admin, firstReviewer, preparer, member, operator]) expect(await who.status("/clinic-money")).toBe(403);
+});
+
 test("every signed-in page is readable, labelled and fits phone, tablet and computer", async () => {
   test.setTimeout(300_000);
   const id = claimPath.split("/").at(-1);

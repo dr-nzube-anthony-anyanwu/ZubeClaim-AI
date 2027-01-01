@@ -34,6 +34,9 @@ public static class Policies
     public const string InsurerOrClaimMoney = nameof(InsurerOrClaimMoney);
     /// <summary>Clinic staff who signed in with two steps, because this page shows more about a person.</summary>
     public const string BenefitOverview = nameof(BenefitOverview);
+
+    /// <summary>The clinic's billing, signed in with two steps, because this page shows the money of the whole clinic.</summary>
+    public const string ClinicMoney = nameof(ClinicMoney);
     public const string ClaimsReviewer = nameof(ClaimsReviewer);
     public const string SettlementOfficer = nameof(SettlementOfficer);
     public const string FinanceReaders = nameof(FinanceReaders);
@@ -78,6 +81,8 @@ public static class AuthorizationSetup
             .AddPolicy(Policies.InsurerOrClaimMoney, Duty(ClinicDuties.InsuranceDesk | ClinicDuties.Billing, orInsurer: true))
             .AddPolicy(Policies.BenefitOverview, policy => policy.RequireAuthenticatedUser().AddRequirements(
                 new ActorRequirement(o => o.Duties.HasAny(ClinicDuties.FrontDesk | ClinicDuties.InsuranceDesk)), new TwoStepsRequirement()))
+            .AddPolicy(Policies.ClinicMoney, policy => policy.RequireAuthenticatedUser().AddRequirements(
+                new ActorRequirement(o => o.Duties.HasAny(ClinicDuties.Billing)), new TwoStepsRequirement()))
             .AddPolicy(Policies.AuditReaders, Require(role => role.IsAdministrator() || role is StaffRole.Auditor))
             .AddPolicy(Policies.QuestionAskers, Require(role => role is StaffRole.InsurerAdmin or StaffRole.ProviderAdmin or StaffRole.Auditor))
             .AddPolicy(Policies.HintReaders, Require(role => role is StaffRole.ClaimsReviewer or StaffRole.Auditor))

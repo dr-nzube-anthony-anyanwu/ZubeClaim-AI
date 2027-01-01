@@ -41,7 +41,8 @@ FR-16, the Android app, is the only requirement above that has not been started.
 ## Planned: the rest of EC-02 (plan accepted 30 December 2026, not built)
 | Part | Requirement |
 |---|---|
-| S6 | Money for clinics |
+| EC-02 S6a | What is unpaid and how old it is, what arrived, differences, reasons and answer times | Own notes of the clinic; nothing is paid or changed; only Billing |
+| S6b | The same for outside insurers |
 
 Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
 ## Workflows and edge cases

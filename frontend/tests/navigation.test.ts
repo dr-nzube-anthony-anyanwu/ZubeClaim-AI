@@ -14,7 +14,7 @@ const links = (me: Me) => pagesFor(me).map((p) => p.href);
 
 test("each role gets its own menu", () => {
   assert.deepEqual(links(person("PlatformOperator")), ["/platform", "/audit", "/account"]);
-  assert.deepEqual(links(person("ProviderClerk")), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/account"]);
+  assert.deepEqual(links(person("ProviderClerk")), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/money", "/account"]);
   assert.deepEqual(links(person("SettlementOfficer")), ["/home", "/payments", "/claims", "/account"]);
   for (const role of ["ProviderClerk", "ClaimsReviewer", "SettlementOfficer"] as const) assert.ok(!links(person(role)).includes("/audit") && !links(person(role)).includes("/questions"));
 });
@@ -22,7 +22,7 @@ test("each role gets its own menu", () => {
 test("the menu of a clinic follows the duties", () => {
   assert.deepEqual(links(person("ProviderClerk", {}, ["FrontDesk"])), ["/home", "/work", "/coverage", "/visits", "/account"]);
   assert.deepEqual(links(person("ProviderClerk", {}, ["InsuranceDesk"])), ["/home", "/work", "/coverage", "/visits", "/authorizations", "/claims", "/outside", "/account"]);
-  assert.deepEqual(links(person("ProviderClerk", {}, ["Billing"])), ["/home", "/work", "/claims", "/account"]);
+  assert.deepEqual(links(person("ProviderClerk", {}, ["Billing"])), ["/home", "/work", "/claims", "/money", "/account"]);
   assert.deepEqual(links(person("ProviderAdmin", {}, [])), ["/home", "/audit", "/account"]);
   assert.ok(links(person("ClaimsReviewer")).includes("/claims")); // duties limit only clinics
 });

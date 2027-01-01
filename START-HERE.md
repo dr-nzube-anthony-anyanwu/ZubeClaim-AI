@@ -238,7 +238,7 @@ Clinic staff have duties: **front desk**, **insurance desk** and **billing**. Yo
    ✅ **You should see** where claims and requests stand, but no links to them, and no reasons.
 4. Create the bookkeeper: `billing@eye-clinic.example`. This person needs the phone code.
 
-   ✅ **You should see** Claims in the menu. Open one: amounts and decisions, no services, reasons or documents.
+   ✅ **You should see** Claims and Money in the menu. Open a claim: amounts and decisions, no services, reasons or documents.
 5. As the administrator, open **All work**. Select **Take** at a visit, then **Hand over**, and pass it to the receptionist.
 
    ✅ **You should see** the receptionist's name in the list. For the receptionist it says **You**.
@@ -434,6 +434,28 @@ Before care, the clinic can show what the insurer would probably pay and what is
 | Look at **My cover** as a patient with an account | The estimate is there, with "Estimate, not a guarantee" |
 | Look for it as a reviewer | It is nowhere. The insurer does not see estimates |
 | Open it as a receptionist without a phone code | The page asks for two-step sign-in first, because it shows what is left |
+
+### Did the insurer pay enough?
+The page **Money** shows what is unpaid, and compares it with what really arrived. Everything is made up, and no bank is connected. Our example is `SYN-MONEY-0001`, with three claims that were sent 100, 45 and 20 days ago.
+
+1. As the clinic, select **Money**.
+
+   ✅ **You should see** the three claims in three different ages, under **With the insurer**. Your own test claims are counted too.
+2. As a reviewer, take the claim from 100 days ago and approve it in full, as in scene 2. Then let two officers pay it, as in scene 3.
+3. As the clinic again, select **Money** and **Single claims and notes**.
+
+   ✅ **You should see** "The insurer says it paid NGN 13,500.00", and that nothing is noted as arrived.
+4. Open **Money that arrived**. Choose the insurer, enter `13000`, today's date and **Bank transfer**. Enter `13000` at the claim too, and select **Write it down**.
+5. Open **What differs**.
+
+   ✅ **You should see** "NGN 500.00 missing since" with today's date.
+
+| Try this too | What happens |
+|---|---|
+| Write down the same money again | ZubeClaim points it out and asks whether it is another payment |
+| Select **This is a mistake** at a note | It needs a reason. The note stays visible and no longer counts |
+| Look at the claim as the insurer | Nothing has changed. The insurer does not see your notes |
+| Open the page as a receptionist | It is not in the menu. Only Billing may open it |
 
 ### Ask before treatment
 The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-EYE-0001`, born 15 March 1979.

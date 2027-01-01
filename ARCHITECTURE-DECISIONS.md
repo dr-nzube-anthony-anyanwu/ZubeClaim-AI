@@ -440,7 +440,7 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Consequences:** the front desk still sees service names, because it types them, and a name can hint at an illness. Questions about totals need the insurance desk duty, because they are counted from claims. Several branches in one list come later.
 
 ## ADR-041: Cost estimates, and "Is this claim complete?" (EC-02 S5)
-**Status:** approved with the S5 plan, 31 December 2026 (decisions L1 to L8). Built; acceptance is open.
+**Status:** approved with the S5 plan, 31 December 2026 (decisions L1 to L8). Built, and accepted by the owner on 1 January 2027.
 
 **Context:** a patient learned the price only at the end. The clinic saw what is left of a benefit, but had to calculate the patient's share of a whole pair of glasses by hand. Gaps in a claim came to light after it was sent.
 
@@ -477,6 +477,27 @@ Approved by Dr. Anthony Anyanwu, 28 December 2026.
 **Alternatives:** approval by silence (a computer would decide); working hours and holidays (every insurer has others); a stored end time (wrong after each pause); a job that marks late requests (one more thing that can stop).
 
 **Consequences:** nobody is told by SMS or email. Nothing is reported to an authority. An approval counts from the day of the request, so a patient may be treated before the planned day; linking the approval to a claim draft protects it from being taken back.
+
+## ADR-043: Money for clinics: what is unpaid, and what arrived (EC-02 S6a)
+**Status:** approved with the S6 plan, 1 January 2027 (decisions M1 to M8). S6a is built; acceptance is open. S6b (outside insurers) is not built.
+
+**Context:** a clinic saw each claim alone. Nobody could say how much is unpaid, how old it is, or whether the right amount arrived. The insurer's side already compares its own payments; the clinic had nothing of its own.
+
+**Decision:**
+- **A note is not a payment.** `received_payments` is the clinic's own statement. It changes no claim, decision, payment or ledger entry, and nothing that decides or pays reads it; a test looks for that. The pages say "noted as arrived", never "paid".
+- **Three groups that are never added up:** with the insurer (billed), the clinic's turn (billed or offered), agreed but not arrived (the insurer's part). Within a group the ages add up to the total.
+- **Age counts from the day the claim was first sent.** Questions and appeals do not make it younger.
+- **An offered part counts as agreed** once the clinic accepted it, or 14 days after the decision, as for payments.
+- **Nothing is filled in.** The expected amount stands beside the field, so that nobody confirms without looking.
+- **Written once.** A mistake is taken back with a reason and a name, and written again. The number of claims is fixed with the note, and together they are never more than what arrived.
+- **The same money twice** is pointed out: same insurer, same amount, and the same reference, or the same day if there is no reference. A person decides.
+- **Only the duty Billing,** with two-step sign-in. The first page has sums only; patients are on the second.
+- **Fair numbers:** the last 12 months, always with the number of answers, no ranking, and without the time in which the clinic had to answer.
+- **A second reviewer stays secret,** also in sums, reasons and waiting times.
+
+**Alternatives:** put received money into the ledger (mixes the clinic's word with the insurer's books); take over the insurer's simulated payment as "arrived" (then nothing could ever differ); let a note be edited (a missing amount could quietly disappear); write off small differences (that is bookkeeping); one table for native and outside insurers (the outside records must stay unconnected, ADR-039).
+
+**Consequences:** the clinic types what it sees on its statement. A dishonest employee can write a false note, but the name stays on it. A missing amount stays in the list until it arrives.
 
 ## New ADR template
 ID, date, status, context, considered alternatives, decision, security/privacy impact, cost/licensing, migration/rollback, tests, owner approval. Do not mark proposed decisions finalized without owner review where needed.

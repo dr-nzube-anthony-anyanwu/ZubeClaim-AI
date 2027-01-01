@@ -56,7 +56,8 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 | S4a Duties and one list of work | ACCEPTED | [Verification report](evidence/ec-02-s4a/verification-report.md), [learning notes](evidence/ec-02-s4a/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S4b Waiting times | ACCEPTED | [Verification report](evidence/ec-02-s4b/verification-report.md), [learning notes](evidence/ec-02-s4b/learning-notes.md) | Accepted by the owner, 31 December 2026 |
 | S5 Quotation | ACCEPTED | [Verification report](evidence/ec-02-s5/verification-report.md), [learning notes](evidence/ec-02-s5/learning-notes.md) | Accepted by the owner, 1 January 2027 |
-| S6 Money | NOT_STARTED | — | Before Phase 09, by the owner's decision |
+| S6a Money, insurers on ZubeClaim | IN_PROGRESS | [Learning notes](evidence/ec-02-s6a/learning-notes.md) | Plan and building approved by the owner, 1 January 2027 |
+| S6b Money, outside insurers | NOT_STARTED | — | Opens only after S6a is accepted |
 
 - 30 December 2026: the owner authorized planning, research and gap analysis only.
 - 30 December 2026: **EC-02 plan accepted by Dr. Anthony Anyanwu** in the Claude Code session, with these decisions: D1 build S1, S2 and S3, then decide again; D2 Phase 09 starts after S3 at the earliest; D3 the owner is unsure whether HMOs pay clinics different prices, so prices per clinic are left out; D4 clinics may record outside insurers, labelled and with made-up data only; D5 a second person compares the proof, without blocking care; D6 parents see children under 18 only; D7 no prescription values. D8 to D10 are open. Building is not authorized.
@@ -106,8 +107,9 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: EC-02 S5 complete. 775 tests passed, 0 failed, 0 skipped, with three complete clean builds and two small corrections on the way, see the report; ten security scans passed; fourteen deliberate faults are caught. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 1 January 2027: **EC-02 S5 accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: an estimate can be too friendly while a large decision waits for a second reviewer, and it assumes that the clinic charges its full price. The owner also authorized pushing it.
 - 1 January 2027: CI passed completely for S5, commit `9090519`.
+- 1 January 2027: owner approved the S6 plan and building S6a, including two database migrations after a tested backup, with decisions M1 to M8: two steps, S6a and S6b; only Billing with two-step sign-in; age from the day a claim was first sent; arrived money is typed by hand and never filled in; notes are taken back, never changed; no write-offs; the last 12 months with the number of cases and no ranking; for outside insurers a note "bill sent", in S6b.
 
-Next: the owner decides about planning S6. S6 and Phase 09 stay closed.
+Next: S6a is being built. S6b and Phase 09 stay closed.
 
 ## Status vocabulary
 NOT_STARTED, IN_PROGRESS, BLOCKED, READY_FOR_REVIEW, ACCEPTED. Claude must never mark ACCEPTED without explicit owner approval. Record changes and date, actual commands/results, skipped checks, security findings, decisions and remaining tasks, with sanitized evidence paths. If a gate is incomplete mark BLOCKED or READY_FOR_REVIEW.

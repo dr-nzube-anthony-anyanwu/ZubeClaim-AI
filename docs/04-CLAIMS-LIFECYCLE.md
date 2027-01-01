@@ -28,6 +28,9 @@ The clock runs in Requested, UnderReview and AwaitingSecondApproval, and rests i
 ## The visit (EC-02 S2a, ADR-037)
 Open -> Sent when its claim is submitted, or -> Closed without a claim. One open visit for a patient, clinic and day. A visit can be used until 14 days after care. The claim takes services and approved authorizations from it while it is a draft; afterwards nothing in the visit can reach the claim. A claim can use several authorizations; each authorization belongs to one claim that is not cancelled.
 
+## Money that arrived (EC-02 S6a, ADR-043)
+A note is written once -> and may be taken back with a reason. It never moves a claim. Example, fictional: the insurer agreed to NGN 13,500 and says that it paid. The clinic notes 13,000: 500 is missing, for this claim, since the day the 13,000 arrived. After another 500 nothing differs.
+
 ## Cost estimate (EC-02 S5, ADR-041)
 Made from an open visit: good for now -> chosen, or ended by a change of the visit or after 24 hours. A chosen one is never changed. Example, fictional: NGN 25,000 is left for glasses. A frame for 30,000 and two lenses for 8,000: the patient pays 13,000. With a frame for 20,000 it is 3,000. If a service still needs the insurer's yes, its whole price counts for the patient, and a second amount shows the better case.
 

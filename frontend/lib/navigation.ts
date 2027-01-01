@@ -11,14 +11,15 @@ const outside: Page = { href: "/outside", label: "Outside insurers", icon: "phon
 const visits: Page = { href: "/visits", label: "Visits", icon: "people" };
 const plans: Page = { href: "/coverage", label: "Plans and members", icon: "coverage" };
 const payments: Page = { href: "/payments", label: "Payments", icon: "payments" };
+const money: Page = { href: "/money", label: "Money", icon: "payments" };
 const activity: Page = { href: "/audit", label: "Activity", icon: "activity" };
 const questions: Page = { href: "/questions", label: "Questions", icon: "questions" };
 const check: Page = { href: "/coverage", label: "Check coverage", icon: "coverage" };
 
 const pages: Record<Role, Page[]> = {
   PlatformOperator: [{ href: "/platform", label: "Platform", icon: "platform" }, activity],
-  ProviderAdmin: [home, work, check, visits, authorizations, claims, outside, questions, activity],
-  ProviderClerk: [home, work, check, visits, authorizations, claims, outside],
+  ProviderAdmin: [home, work, check, visits, authorizations, claims, outside, money, questions, activity],
+  ProviderClerk: [home, work, check, visits, authorizations, claims, outside, money],
   InsurerAdmin: [home, authorizations, claims, plans, payments, questions, activity],
   ClaimsReviewer: [home, authorizations, claims, plans],
   SettlementOfficer: [home, payments, claims],
@@ -28,7 +29,7 @@ const pages: Record<Role, Page[]> = {
 /** Pages of a clinic that need a duty. Home, All work and Activity are for everybody who has the role. */
 const needs: Record<string, Duty[]> = {
   "/work": ["FrontDesk", "InsuranceDesk", "Billing"], "/coverage": ["FrontDesk", "InsuranceDesk"], "/visits": ["FrontDesk", "InsuranceDesk"], "/authorizations": ["InsuranceDesk"],
-  "/claims": ["InsuranceDesk", "Billing"], "/outside": ["InsuranceDesk"], "/questions": ["InsuranceDesk"],
+  "/claims": ["InsuranceDesk", "Billing"], "/outside": ["InsuranceDesk"], "/money": ["Billing"], "/questions": ["InsuranceDesk"],
 };
 
 /** True when this person must finish two-step sign-in before anything else opens. */

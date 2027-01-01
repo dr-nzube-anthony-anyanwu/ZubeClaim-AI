@@ -21,6 +21,9 @@ GET /api/v1/claims/{id:guid}/hints HintReaders
 GET /api/v1/claims/{id:guid}/money ClaimMoney
 GET /api/v1/claims/{id:guid}/readiness InsuranceDesk
 GET /api/v1/claims/{id:guid}/summary HintReaders
+GET /api/v1/clinic-money ClinicMoney
+GET /api/v1/clinic-money/claims ClinicMoney
+GET /api/v1/clinic-money/received ClinicMoney
 GET /api/v1/contracts InsurerOrProviderStaff
 GET /api/v1/dashboard InsurerOrProviderStaff
 GET /api/v1/eligibility/insurers FrontDesk
@@ -113,6 +116,8 @@ POST /api/v1/claims/{id:guid}/release InsurerStaff
 POST /api/v1/claims/{id:guid}/submit InsuranceDesk
 POST /api/v1/claims/{id:guid}/summary ClaimsReviewer
 POST /api/v1/claims/{id:guid}/take ClaimsReviewer
+POST /api/v1/clinic-money/received ClinicMoney
+POST /api/v1/clinic-money/received/{id:guid}/take-back ClinicMoney
 POST /api/v1/contracts InsurerAdministrator
 POST /api/v1/eligibility/benefits BenefitOverview+FrontDesk
 POST /api/v1/eligibility/checks FrontDesk

@@ -192,6 +192,27 @@ export const rolesFor: Record<OrganizationType, Role[]> = {
   Insurer: ["InsurerAdmin", "ClaimsReviewer", "SettlementOfficer", "Auditor"],
 };
 
+/** The clinic's own notes about money that arrived, beside what insurers agreed to. */
+export type MoneyPart = "WithInsurer" | "YourTurn" | "Agreed";
+export type MoneyAge = "UpTo30" | "UpTo60" | "UpTo90" | "Over90";
+export type MoneyDifferenceKind = "NothingArrived" | "TooLittle" | "TooMuch";
+export type ReceivedWay = "BankTransfer" | "Cheque" | "Other";
+export interface MoneyDifference { kind: MoneyDifferenceKind; amount: string; since: string }
+export interface AnswerTime { insurer: string; answers: number; medianHours: number | null; longestHours: number | null; waiting: number }
+export interface MoneyOverview {
+  parts: { part: MoneyPart; claims: number; amount: string; ages: { age: MoneyAge; claims: number; amount: string }[] }[];
+  differences: { kind: MoneyDifferenceKind; claims: number; amount: string }[];
+  refusals: { insurer: string; reason: DecisionReason; claims: number; notPaid: string }[]; answerTimes: AnswerTime[];
+}
+export interface MoneyClaim {
+  claimId: string; insurerId: string; insurer: string; memberNumber: string; serviceDate: string; state: ClaimState; part: MoneyPart | null; age: MoneyAge; sentOn: string;
+  billed: string; agreed: string; arrived: string; open: string; difference: MoneyDifference | null;
+}
+export interface Received {
+  id: string; insurer: string; amount: string; arrivedOn: string; way: ReceivedWay; reference: string | null; notedBy: string; notedAt: string; notMatched: string;
+  takenBack: { by: string; at: string; reason: string } | null; claims: { claimId: string; memberNumber: string; amount: string }[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {

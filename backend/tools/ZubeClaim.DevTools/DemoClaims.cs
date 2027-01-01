@@ -52,33 +52,38 @@ internal static class DemoClaims
             moment = moment.AddMilliseconds(50);
             var day = today.AddDays(-daysAgo);
             var service = Services.Single(s => s.Code == code);
-            var check = EligibilityCheck.Record(clinics[clinic].Id, insurer.Id, Guid.Empty, enrollments[member].Id, day, code,
-                new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None), moment);
-            var claim = Claim.Create(clinics[clinic].Id, insurer.Id, members[member].Id, enrollments[member].Id, check.Id, Guid.NewGuid(), day, Guid.Empty, moment);
-            var history = new List<ClaimEvent> { ClaimEvent.Record(claim, null, Guid.Empty, null, moment) };
-            history.Add(ClaimEvent.Record(claim, claim.MoveTo(ClaimState.Submitted, ClaimParty.Provider), Guid.Empty, null, moment.AddMilliseconds(1)));
-            var revision = ClaimRevision.Create(claim.Id, 1, moment);
-            var line = ClaimLine.Create(revision.Id, 1, code, service.Name, 1, price ?? service.Price, moment);
-            revision.SetContent(null, [line]);
-
-            // One transaction: the background check must never see half a claim.
-            await using var transaction = await database.Database.BeginTransactionAsync();
-            database.Add(check);
-            await database.SaveChangesAsync();
-            database.Add(claim);
-            await database.SaveChangesAsync();
-            database.Add(revision);
-            await database.SaveChangesAsync();
-            database.Add(line);
-            database.AddRange(history);
-            await database.SaveChangesAsync();
-            revision.Submit(1, Guid.Empty, moment);
-            await database.SaveChangesAsync();
-            await transaction.CommitAsync();
+            await WriteAsync(database, clinics[clinic].Id, enrollments[member], day, code, service.Name, price ?? service.Price, moment);
         }
 
         Console.WriteLine($"Thirty demo claims written for {Insurer}");
         return insurer;
+    }
+
+    /// <summary>One claim as it looks after the clinic sent it at that moment.</summary>
+    internal static async Task WriteAsync(ZubeClaimDbContext database, Guid clinic, Enrollment enrollment, DateOnly day, string code, string name, decimal price, DateTimeOffset moment)
+    {
+        var check = EligibilityCheck.Record(clinic, enrollment.InsurerId, Guid.Empty, enrollment.Id, day, code, new CoverageDecision(CoverageOutcome.Covered, CoverageReason.None), moment);
+        var claim = Claim.Create(clinic, enrollment.InsurerId, enrollment.MemberId, enrollment.Id, check.Id, Guid.NewGuid(), day, Guid.Empty, moment);
+        var history = new List<ClaimEvent> { ClaimEvent.Record(claim, null, Guid.Empty, null, moment) };
+        history.Add(ClaimEvent.Record(claim, claim.MoveTo(ClaimState.Submitted, ClaimParty.Provider), Guid.Empty, null, moment.AddMilliseconds(1)));
+        var revision = ClaimRevision.Create(claim.Id, 1, moment);
+        var line = ClaimLine.Create(revision.Id, 1, code, name, 1, price, moment);
+        revision.SetContent(null, [line]);
+
+        // One transaction: the background check must never see half a claim.
+        await using var transaction = await database.Database.BeginTransactionAsync();
+        database.Add(check);
+        await database.SaveChangesAsync();
+        database.Add(claim);
+        await database.SaveChangesAsync();
+        database.Add(revision);
+        await database.SaveChangesAsync();
+        database.Add(line);
+        database.AddRange(history);
+        await database.SaveChangesAsync();
+        revision.Submit(1, Guid.Empty, moment);
+        await database.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     private static IEnumerable<(int Member, int Clinic, int DaysAgo, string Code, decimal? Price)> Claims()

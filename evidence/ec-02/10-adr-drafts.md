@@ -34,6 +34,7 @@
 - **Follows:** press reports of the NHIA's rule of 2025. The original text was not read.
 
 ## ADR-041 (draft, S5 and S6): Estimates and received money
+The final records are ADR-041 (estimates) and ADR-043 (received money) in [ARCHITECTURE-DECISIONS.md](../../ARCHITECTURE-DECISIONS.md).
 - **Decision:** quotations and received payments are statements, not promises or ledger entries. They use the same calculation and never change a claim.
 - **Alternatives:** store the quoted share as binding (wrong when the limit changes); put received money into the ledger (mixes the clinic's note with the insurer's books).
 

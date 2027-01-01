@@ -10,6 +10,7 @@ using ZubeClaim.Domain.Coverage;
 using ZubeClaim.Domain.Intelligence;
 using ZubeClaim.Domain.Organizations;
 using ZubeClaim.Domain.Outside;
+using ZubeClaim.Domain.Receipts;
 using ZubeClaim.Domain.Settlements;
 using ZubeClaim.Domain.Visits;
 using ZubeClaim.Domain.Work;
@@ -52,6 +53,8 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<VisitLine> VisitLines => Set<VisitLine>();
     public DbSet<Quotation> Quotations => Set<Quotation>();
     public DbSet<QuotationLine> QuotationLines => Set<QuotationLine>();
+    public DbSet<ReceivedPayment> ReceivedPayments => Set<ReceivedPayment>();
+    public DbSet<ReceivedPart> ReceivedParts => Set<ReceivedPart>();
     public DbSet<OutsideInsurer> OutsideInsurers => Set<OutsideInsurer>();
     public DbSet<OutsideRecord> OutsideRecords => Set<OutsideRecord>();
     public DbSet<OutsideService> OutsideServices => Set<OutsideService>();
@@ -377,6 +380,7 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
         ConfigureOutside(builder);
         ConfigureWaiting(builder);
         ConfigureQuotations(builder);
+        ConfigureReceipts(builder);
         builder.Entity<WorkTask>(task =>
         {
             task.ToTable("work_tasks", AppSchema);
@@ -748,6 +752,32 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
 
             line.HasIndex(l => new { l.QuotationId, l.Option, l.Position }).IsUnique();
             line.HasOne<Quotation>().WithMany().HasForeignKey(l => l.QuotationId).OnDelete(DeleteBehavior.Restrict);
+        });
+    }
+
+    private static void ConfigureReceipts(ModelBuilder builder)
+    {
+        builder.Entity<ReceivedPayment>(payment =>
+        {
+            payment.ToTable("received_payments", AppSchema);
+            payment.Property(p => p.Id).ValueGeneratedNever();
+            payment.Property(p => p.Amount).HasPrecision(19, 2);
+            payment.Property(p => p.Reference).HasMaxLength(60);
+            payment.Property(p => p.TakenBackReason).HasMaxLength(300);
+            payment.HasIndex(p => new { p.ProviderId, p.CreationKey }).IsUnique();
+            payment.HasIndex(p => new { p.ProviderId, p.InsurerId, p.Amount });
+            payment.HasOne<Organization>().WithMany().HasForeignKey(p => p.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            payment.HasOne<Organization>().WithMany().HasForeignKey(p => p.InsurerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<ReceivedPart>(part =>
+        {
+            part.ToTable("received_parts", AppSchema);
+            part.Property(p => p.Id).ValueGeneratedNever();
+            part.Property(p => p.Amount).HasPrecision(19, 2);
+            part.HasIndex(p => new { p.PaymentId, p.ClaimId }).IsUnique();
+            part.HasIndex(p => p.ClaimId);
+            part.HasOne<ReceivedPayment>().WithMany().HasForeignKey(p => p.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            part.HasOne<Claim>().WithMany().HasForeignKey(p => p.ClaimId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 
