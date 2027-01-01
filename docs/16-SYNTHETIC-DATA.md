@@ -19,6 +19,7 @@ Referential integrity, no overlaps where disallowed, decimal totals reconcile, n
 - **Waiting example (EC-02 S4b):** SYN-WAIT-0001 in the plan Eye Care Complete, with a request that was sent two hours before the example was added, so the insurer's hour is over. It needs a clinic administrator who has already joined.
 - **Price example (EC-02 S5):** SYN-PRICE-0001, born 1982-11-05, in the plan Clear Sight, without any earlier care and without an estimate.
 - **Money example (EC-02 S6a):** SYN-MONEY-0001, born 1977-02-09, in the plan Silver, with three claims of NGN 15,000, sent 100, 45 and 20 days before the example was made. Nothing is decided or paid.
+- **Outside money example (EC-02 S6b):** three answers of ZC-Fictional Paper Health. F-4001: yes, NGN 36,000, care 40 days before the example was made. F-4002: yes to a part, NGN 20,000. F-4003: no, because a limit is reached. No bill and no money is noted, because only staff of the clinic can do that.
 - **Training data** (`ai-services/training/dataset.py`, version claims-2, seed 42): 5,000 made-up claims by default, and a second, different world to test whether the model learned something general. It is generated when needed and never enters the database.
 - **Documents** (`ai-services/training/documents.py`): bills in three layouts, typed and scanned.
 - **Demonstrations (owner's wish, 30 December 2026):** each part of EC-02 adds fictional examples with steps in START-HERE.md. One complete demonstration story with a script belongs to Phase 10.

@@ -4,7 +4,7 @@ export const dutyText: Record<Duty, string> = { FrontDesk: "Front desk", Insuran
 export const dutyHint: Record<Duty, string> = {
   FrontDesk: "Checks cover, opens visits and enters services. Sees no medical reasons and no documents.",
   InsuranceDesk: "Asks for authorizations, sends claims and works with outside insurers. Sees medical reasons and documents.",
-  Billing: "Sees amounts and decisions, accepts a partly approved amount, and notes money that arrived. Sees no medical reasons and no documents.",
+  Billing: "Sees amounts and decisions, accepts a partly approved amount, and notes money that arrived and bills sent to outside insurers. Sees no medical reasons and no documents.",
 };
 export const everyDuty = Object.keys(dutyText) as Duty[];
 

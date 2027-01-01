@@ -457,6 +457,27 @@ The page **Money** shows what is unpaid, and compares it with what really arrive
 | Look at the claim as the insurer | Nothing has changed. The insurer does not see your notes |
 | Open the page as a receptionist | It is not in the menu. Only Billing may open it |
 
+### Did an outside insurer pay?
+Insurers without ZubeClaim have their own tab on the page **Money**. Nobody outside is contacted. Our examples are the patients `F-4001` to `F-4003`.
+
+1. As `admin@eye-clinic.example`, select **Money** and open **Insurers outside ZubeClaim**.
+
+   ✅ **You should see** that answers wait without a noted bill, and that nothing is expected for them yet.
+2. Select **Bills and notes**. At patient `F-4001`, select **Note the bill**. Enter `40000` and a day about five weeks ago, and select **Note this bill**. The form refuses a day before the treatment.
+
+   ✅ **You should see** the bill under **Unpaid bills**: "The insurer named NGN 36,000.00, so NGN 36,000.00 is expected", and "(31 to 60 days)".
+3. Open **Money that arrived**. Choose **ZC-Fictional Paper Health**, enter `35500`, today's date and **Cheque**. Enter `35500` at patient `F-4001` too, and select **Write it down**.
+4. Open **Unpaid bills**.
+
+   ✅ **You should see** "NGN 500.00 missing since" with today's date.
+
+| Try this too | What happens |
+|---|---|
+| Under **Every noted bill**, take the bill of `F-4001` back | Refused. First take back the note about its money |
+| Look for `F-4003` in the lists | It is not there. The insurer said no, so there is nothing to bill. On **Money** it counts as a reason |
+| Write down a new outside answer | You can now add when you had asked, and why the insurer did not say yes to everything |
+| Note a bill with a day before the treatment | Refused |
+
 ### Ask before treatment
 The plan **Eye Care Complete** wants to agree before some treatments. Its member is `SYN-EYE-0001`, born 15 March 1979.
 

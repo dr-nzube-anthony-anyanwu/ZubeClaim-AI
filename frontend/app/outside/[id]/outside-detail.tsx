@@ -10,7 +10,7 @@ import { Pill } from "../../../components/pill";
 import { ApiError, get, send, type OutsideCheck, type OutsideRecord } from "../../../lib/api-client";
 import { eyeNote } from "../../../lib/claim-text";
 import { naira } from "../../../lib/coverage-text";
-import { answerText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, wayText } from "../../../lib/outside-text";
+import { answerText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, refusalText, wayText } from "../../../lib/outside-text";
 
 export function OutsideDetail({ id }: { id: string }) {
   return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{() => <Detail id={id} />}</Only>;
@@ -41,8 +41,10 @@ function Detail({ id }: { id: string }) {
           <div><dt>Insurer</dt><dd>{r.insurer}</dd></div><div><dt>Patient</dt><dd>{r.patientNumber}, {r.initials}</dd></div><div><dt>Day of care</dt><dd>{r.serviceDate}</dd></div>
           {r.answer !== "No" && <><div><dt>Amount named</dt><dd>{naira(r.amount)}</dd></div><div><dt>Good until</dt><dd>{r.validUntil}</dd></div></>}
           <div><dt>Insurer&apos;s number</dt><dd>{record.reference ?? "None was given"}</dd></div><div><dt>How</dt><dd>{wayText[r.way]}</dd></div><div><dt>Answered by</dt><dd>{record.answeredBy}</dd></div>
+          {record.askedAt && <div><dt>Asked at</dt><dd>{new Date(record.askedAt).toLocaleString()}</dd></div>}
           <div><dt>Answered at</dt><dd>{new Date(record.answeredAt).toLocaleString()}</dd></div><div><dt>Written down by</dt><dd>{record.recordedBy}</dd></div>
         </dl>
+        {record.refusal && <p>Why not everything: {refusalText[record.refusal]}</p>}
         <h3>Services</h3>
         <ul>{record.services.map((s, i) => <li key={i}>{s.quantity} × {s.description}{eyeNote(s.eye) && `, ${eyeNote(s.eye)}`}</li>)}</ul>
       </div>

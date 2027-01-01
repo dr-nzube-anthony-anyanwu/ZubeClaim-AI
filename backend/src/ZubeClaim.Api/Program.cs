@@ -69,6 +69,7 @@ builder.Services.AddSingleton<IEndpointModule, ClinicMoneyEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, VisitEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, WorkEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, OutsideEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, OutsideMoneyEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, SettlementEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, PortalEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, HintEndpoints>();

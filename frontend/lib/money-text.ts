@@ -1,4 +1,4 @@
-import type { AnswerTime, MoneyAge, MoneyDifference, MoneyDifferenceKind, MoneyPart, ReceivedWay } from "./api-client";
+import type { AnswerTime, MoneyAge, MoneyDifference, MoneyDifferenceKind, MoneyPart, OutsideTime, ReceivedWay } from "./api-client";
 import { naira } from "./coverage-text.ts";
 
 /** Said wherever a note stands. "Noted as arrived" is the clinic's own word, and never "paid". */
@@ -36,6 +36,22 @@ export function answerLine(t: AnswerTime): string {
   const waiting = `${t.waiting} still waiting`;
   if (t.medianHours === null || t.longestHours === null) return `No answer yet, ${waiting}.`;
   return `${t.answers} ${t.answers === 1 ? "answer" : "answers"}: usually ${hoursText(t.medianHours)}, longest ${hoursText(t.longestHours)}, ${waiting}.`;
+}
+
+/** Said wherever a bill to an outside insurer stands. */
+export const outsideNote = "These are your clinic's own notes about insurers outside ZubeClaim. Nothing is sent to them, and ZubeClaim cannot know what they paid. All money here is pretend money.";
+
+export const billCount = (bills: number): string => `${bills} ${bills === 1 ? "bill" : "bills"}`;
+export const answerCount = (answers: number): string => `${answers} ${answers === 1 ? "answer" : "answers"}`;
+
+/** What we expect for a bill, and why it can be less than the bill. */
+export function expectedLine(billed: string, named: string, expected: string): string {
+  return billed === expected ? `Billed ${naira(billed)}` : `Billed ${naira(billed)}. The insurer named ${naira(named)}, so ${naira(expected)} is expected`;
+}
+
+export function outsideAnswerLine(t: OutsideTime): string {
+  const without = t.withoutDay === 0 ? "" : ` ${answerCount(t.withoutDay)} without the day you asked, not counted.`;
+  return t.medianHours === null || t.longestHours === null ? `No times yet.${without}` : `${answerCount(t.answers)}: usually ${hoursText(t.medianHours)}, longest ${hoursText(t.longestHours)}.${without}`;
 }
 
 /** What is left of the money after the claims, counted in whole kobo so that nothing is lost by rounding. Null while something is not a number. */

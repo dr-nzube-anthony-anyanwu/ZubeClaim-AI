@@ -77,7 +77,8 @@ public enum OutsideCheck
 
 /// <summary>What the clinic writes down. There is no field for a full name, a birth date or a national number.</summary>
 public sealed record OutsideFacts(string PatientNumber, string Initials, DateOnly ServiceDate, OutsideAnswer Answer, OutsideWay Way, string AnsweredBy,
-    DateTimeOffset AnsweredAt, string? Reference, decimal Amount, DateOnly? ValidUntil);
+    DateTimeOffset AnsweredAt, string? Reference, decimal Amount, DateOnly? ValidUntil,
+    DateTimeOffset? AskedAt = null, OutsideRefusal? Refusal = null);
 
 /// <summary>
 /// An answer of an insurer outside ZubeClaim, as one clinic recorded it. It is the clinic's own statement. It never becomes a decision,
@@ -107,6 +108,10 @@ public sealed partial class OutsideRecord
     public decimal Amount { get; private set; }
     public DateOnly? ValidUntil { get; private set; }
     public int Services { get; private set; }
+
+    /// <summary>Optional: when the clinic asked, and why the insurer did not say yes to everything. Records from before S6b have neither.</summary>
+    public DateTimeOffset? AskedAt { get; private set; }
+    public OutsideRefusal? Refusal { get; private set; }
 
     public OutsideState State { get; private set; }
     public int Version { get; private set; }
@@ -158,6 +163,16 @@ public sealed partial class OutsideRecord
             throw new DomainRuleException("The last day must be after the answer, and within two years.");
         }
 
+        if (facts.AskedAt > facts.AnsweredAt || facts.AskedAt < facts.AnsweredAt.AddYears(-1))
+        {
+            throw new DomainRuleException("You must have asked before the answer, and at most a year before it.");
+        }
+
+        if (facts.Refusal is not null && facts.Answer is OutsideAnswer.Yes)
+        {
+            throw new DomainRuleException("If the insurer said yes to everything, leave out the reason.");
+        }
+
         return new OutsideRecord
         {
             Id = Guid.CreateVersion7(now),
@@ -177,6 +192,8 @@ public sealed partial class OutsideRecord
             Amount = Naira.Require(facts.Amount, "amount"),
             ValidUntil = facts.ValidUntil,
             Services = services,
+            AskedAt = facts.AskedAt,
+            Refusal = facts.Refusal,
             State = OutsideState.Recorded,
             Version = 1,
             RecordedBy = recordedBy,

@@ -31,6 +31,9 @@ Open -> Sent when its claim is submitted, or -> Closed without a claim. One open
 ## Money that arrived (EC-02 S6a, ADR-043)
 A note is written once -> and may be taken back with a reason. It never moves a claim. Example, fictional: the insurer agreed to NGN 13,500 and says that it paid. The clinic notes 13,000: 500 is missing, for this claim, since the day the 13,000 arrived. After another 500 nothing differs.
 
+## Bills to outside insurers (EC-02 S6b, ADR-043)
+An outside answer "yes" or "yes to a part" -> the clinic notes the bill, from the day of care on -> money arrives and is noted -> nothing is open. One bill for each record. What is expected is the smaller of the bill and the amount that the insurer named. A bill is taken back only after the notes about its money. If the record of the answer ends, its bill stays. None of this touches a claim.
+
 ## Cost estimate (EC-02 S5, ADR-041)
 Made from an open visit: good for now -> chosen, or ended by a change of the visit or after 24 hours. A chosen one is never changed. Example, fictional: NGN 25,000 is left for glasses. A frame for 30,000 and two lenses for 8,000: the patient pays 13,000. With a frame for 20,000 it is 3,000. If a service still needs the insurer's yes, its whole price counts for the patient, and a second amount shows the better case.
 

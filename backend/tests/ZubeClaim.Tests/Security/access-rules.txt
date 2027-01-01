@@ -23,6 +23,10 @@ GET /api/v1/claims/{id:guid}/readiness InsuranceDesk
 GET /api/v1/claims/{id:guid}/summary HintReaders
 GET /api/v1/clinic-money ClinicMoney
 GET /api/v1/clinic-money/claims ClinicMoney
+GET /api/v1/clinic-money/outside ClinicMoney
+GET /api/v1/clinic-money/outside/bills ClinicMoney
+GET /api/v1/clinic-money/outside/received ClinicMoney
+GET /api/v1/clinic-money/outside/records ClinicMoney
 GET /api/v1/clinic-money/received ClinicMoney
 GET /api/v1/contracts InsurerOrProviderStaff
 GET /api/v1/dashboard InsurerOrProviderStaff
@@ -116,6 +120,10 @@ POST /api/v1/claims/{id:guid}/release InsurerStaff
 POST /api/v1/claims/{id:guid}/submit InsuranceDesk
 POST /api/v1/claims/{id:guid}/summary ClaimsReviewer
 POST /api/v1/claims/{id:guid}/take ClaimsReviewer
+POST /api/v1/clinic-money/outside/bills ClinicMoney
+POST /api/v1/clinic-money/outside/bills/{id:guid}/take-back ClinicMoney
+POST /api/v1/clinic-money/outside/received ClinicMoney
+POST /api/v1/clinic-money/outside/received/{id:guid}/take-back ClinicMoney
 POST /api/v1/clinic-money/received ClinicMoney
 POST /api/v1/clinic-money/received/{id:guid}/take-back ClinicMoney
 POST /api/v1/contracts InsurerAdministrator

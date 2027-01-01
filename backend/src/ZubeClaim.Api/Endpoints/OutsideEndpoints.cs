@@ -16,14 +16,16 @@ public sealed record OutsideServiceRequest([property: Required, StringLength(200
 public sealed record OutsideRequest(Guid InsurerId, [property: Required, StringLength(30)] string PatientNumber, [property: Required, StringLength(12)] string Initials, DateOnly ServiceDate,
     [property: Required, EnumDataType(typeof(OutsideAnswer))] OutsideAnswer? Answer, [property: Required, EnumDataType(typeof(OutsideWay))] OutsideWay? Way,
     [property: Required, StringLength(100)] string AnsweredBy, DateTimeOffset AnsweredAt, [property: StringLength(40)] string? Reference,
-    [property: RegularExpression(Money.Pattern)] string? Amount, DateOnly? ValidUntil, [property: Required, MaxLength(ServiceLine.Most)] IReadOnlyList<OutsideServiceRequest> Services);
+    [property: RegularExpression(Money.Pattern)] string? Amount, DateOnly? ValidUntil, [property: Required, MaxLength(ServiceLine.Most)] IReadOnlyList<OutsideServiceRequest> Services,
+    DateTimeOffset? AskedAt = null, [property: EnumDataType(typeof(OutsideRefusal))] OutsideRefusal? Refusal = null);
 public sealed record OutsideCheckRequest(int Version, [property: Required, EnumDataType(typeof(OutsideCheck))] OutsideCheck? How, [property: StringLength(100)] string? SpokeTo, DateTimeOffset? SpokeAt);
 public sealed record OutsideReasonRequest(int Version, [property: Required, StringLength(500)] string Reason);
 
 public sealed record OutsideSummaryResponse(Guid Id, string Insurer, string PatientNumber, string Initials, DateOnly ServiceDate, OutsideAnswer Answer, OutsideWay Way,
     string Amount, DateOnly? ValidUntil, OutsideState State, OutsideCheck? CheckedHow, bool IsOver, bool HasDocument, bool ICanCheck, DateTimeOffset RecordedAt);
 public sealed record OutsideResponse(OutsideSummaryResponse Summary, string AnsweredBy, DateTimeOffset AnsweredAt, string? Reference, string RecordedBy, string? Reason, int Version,
-    bool CanTakeFiles, IReadOnlyList<OutsideServiceView> Services, IReadOnlyList<OutsideFileView> Files, IReadOnlyList<OutsideEventView> History);
+    bool CanTakeFiles, IReadOnlyList<OutsideServiceView> Services, IReadOnlyList<OutsideFileView> Files, IReadOnlyList<OutsideEventView> History,
+    DateTimeOffset? AskedAt, OutsideRefusal? Refusal);
 
 /// <summary>What a clinic wrote down about insurers that do not use ZubeClaim. Nothing here is sent anywhere, and nothing here is an approval.</summary>
 public sealed class OutsideEndpoints : IEndpointModule
@@ -45,12 +47,13 @@ public sealed class OutsideEndpoints : IEndpointModule
             TypedResults.Ok((await service.ListAsync(actors.Current!, cancel)).Select(Describe)));
         records.MapGet("/{id:guid}", async Task<Results<Ok<OutsideResponse>, NotFound>> (Guid id, IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             await service.GetAsync(actors.Current!, id, cancel) is { } r
-                ? TypedResults.Ok(new OutsideResponse(Describe(r.Summary), r.AnsweredBy, r.AnsweredAt, r.Reference, r.RecordedBy, r.Reason, r.Version, r.CanTakeFiles, r.Services, r.Files, r.History))
+                ? TypedResults.Ok(new OutsideResponse(Describe(r.Summary), r.AnsweredBy, r.AnsweredAt, r.Reference, r.RecordedBy, r.Reason, r.Version, r.CanTakeFiles, r.Services, r.Files, r.History, r.AskedAt, r.Refusal))
                 : TypedResults.NotFound());
         records.MapPost("/", async Task<Results<Created<CreatedResponse>, NotFound>> (OutsideRequest request, [FromHeader(Name = "Idempotency-Key")] Guid key,
             IActorAccessor actors, IOutsideService service, CancellationToken cancel) =>
             await service.RecordAsync(actors.Current!, request.InsurerId, key, new OutsideFacts(request.PatientNumber, request.Initials, request.ServiceDate, request.Answer!.Value, request.Way!.Value,
-                request.AnsweredBy, request.AnsweredAt.ToUniversalTime(), request.Reference, string.IsNullOrEmpty(request.Amount) ? 0 : Money.Read(request.Amount), request.ValidUntil),
+                request.AnsweredBy, request.AnsweredAt.ToUniversalTime(), request.Reference, string.IsNullOrEmpty(request.Amount) ? 0 : Money.Read(request.Amount), request.ValidUntil,
+                request.AskedAt?.ToUniversalTime(), request.Refusal),
                 [.. request.Services.Select(s => new NewOutsideService(s.Description, s.Quantity, s.Eye))], cancel) is { } id
                 ? TypedResults.Created($"{root}/{id}", new CreatedResponse(id))
                 : TypedResults.NotFound());

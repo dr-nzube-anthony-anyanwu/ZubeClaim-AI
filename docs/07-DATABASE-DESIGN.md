@@ -39,6 +39,7 @@ The table at the top is the original plan. These are the real tables:
 | `app` | Cost estimates | quotations, quotation_lines (only the clinic writes; the patient reads the newest of each visit through `my_quotations`; written once) |
 | `app` | Money that arrived | received_payments, received_parts (the clinic's own notes, only for Billing; written once, only taken back; no decision, payment or ledger entry points at them) |
 | `app` | Outside insurers | outside_insurers, outside_records, outside_services, outside_files, outside_events (only the clinic; no link to claims, decisions, payments or authorizations; the database writes the events) |
+| `app` | Money from outside insurers | outside_bills, outside_payments, outside_payment_parts (the clinic's own notes, only for Billing; written once, only taken back; linked only to the clinic and its outside records) |
 | `app` | Work | work_tasks (who is on a visit, request, claim or outside answer; one person for each) |
 | `app` | Payments | settlements, ledger_entries, reconciliation_runs, insurer_settings |
 | `app` | Reading and hints | claim_checks, document_readings, reading_values, reading_corrections, claim_hints, hint_reviews |
@@ -56,6 +57,7 @@ The table at the top is the original plan. These are the real tables:
 - `clinic_may(n)` is the one place that asks for a duty: 1 front desk, 2 insurance desk, 4 billing, added up for "one of these". A new table with reasons or documents of a clinic needs a restrictive policy with `clinic_may(2)` (ADR-040).
 - `care_facts` gives everything the calculation needs for one person's plan. Only `quotation_facts` (after a fresh, recorded question) and `claim_facts` (an open claim with a fresh check) may ask it (ADR-041).
 - `clinic_money`, `refusal_reasons` and `insurer_answer_times` work out the clinic's sums, because Billing may not read decisions themselves. They hide a decision that waits for its second reviewer (ADR-043).
+- `outside_money`, `outside_refusals`, `outside_answer_times`, `outside_bill_notes`, `outside_payment_notes` and `outside_payment_lines` do the same for insurers outside ZubeClaim. They give billing the file number, days and amounts, and no initials, services or names of people at the insurer.
 - `answer_clock` is the one place that says how long an insurer has taken. It reads the history and never goes below zero. `answer_clocks` is the same for whoever may see the request (ADR-042).
 - Accounts, error codes and how to add a migration: IMPLEMENTATION.md, sections 6 and 7.
 - **Not done yet:** automatic, encrypted backups and a practised recovery. They belong to Phase 10. Until then, the database is backed up by hand before each change, and the backup is restored into a scratch database as a test.

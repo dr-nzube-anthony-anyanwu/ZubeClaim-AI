@@ -60,6 +60,9 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
     public DbSet<OutsideService> OutsideServices => Set<OutsideService>();
     public DbSet<OutsideFile> OutsideFiles => Set<OutsideFile>();
     public DbSet<OutsideEvent> OutsideEvents => Set<OutsideEvent>();
+    public DbSet<OutsideBill> OutsideBills => Set<OutsideBill>();
+    public DbSet<OutsidePayment> OutsidePayments => Set<OutsidePayment>();
+    public DbSet<OutsidePaymentPart> OutsidePaymentParts => Set<OutsidePaymentPart>();
     public DbSet<ClaimRevision> ClaimRevisions => Set<ClaimRevision>();
     public DbSet<ClaimLine> ClaimLines => Set<ClaimLine>();
     public DbSet<ClaimDocument> ClaimDocuments => Set<ClaimDocument>();
@@ -865,6 +868,39 @@ public sealed partial class ZubeClaimDbContext(DbContextOptions<ZubeClaimDbConte
             entry.Property(e => e.Reason).HasMaxLength(500);
             entry.HasIndex(e => new { e.RecordId, e.RecordVersion }).IsUnique();
             entry.HasOne<OutsideRecord>().WithMany().HasForeignKey(e => e.RecordId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsideBill>(bill =>
+        {
+            bill.ToTable("outside_bills", AppSchema);
+            bill.Property(b => b.Id).ValueGeneratedNever();
+            bill.Property(b => b.Amount).HasPrecision(19, 2);
+            bill.Property(b => b.TakenBackReason).HasMaxLength(300);
+            bill.HasIndex(b => new { b.ProviderId, b.CreationKey }).IsUnique();
+            bill.HasIndex(b => b.RecordId).IsUnique().HasFilter("taken_back_at IS NULL"); // one bill for each record
+            bill.HasOne<Organization>().WithMany().HasForeignKey(b => b.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            bill.HasOne<OutsideRecord>().WithMany().HasForeignKey(b => b.RecordId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsidePayment>(payment =>
+        {
+            payment.ToTable("outside_payments", AppSchema);
+            payment.Property(p => p.Id).ValueGeneratedNever();
+            payment.Property(p => p.Amount).HasPrecision(19, 2);
+            payment.Property(p => p.Reference).HasMaxLength(60);
+            payment.Property(p => p.TakenBackReason).HasMaxLength(300);
+            payment.HasIndex(p => new { p.ProviderId, p.CreationKey }).IsUnique();
+            payment.HasIndex(p => new { p.ProviderId, p.InsurerId, p.Amount });
+            payment.HasOne<Organization>().WithMany().HasForeignKey(p => p.ProviderId).OnDelete(DeleteBehavior.Restrict);
+            payment.HasOne<OutsideInsurer>().WithMany().HasForeignKey(p => p.InsurerId).OnDelete(DeleteBehavior.Restrict);
+        });
+        builder.Entity<OutsidePaymentPart>(part =>
+        {
+            part.ToTable("outside_payment_parts", AppSchema);
+            part.Property(p => p.Id).ValueGeneratedNever();
+            part.Property(p => p.Amount).HasPrecision(19, 2);
+            part.HasIndex(p => new { p.PaymentId, p.BillId }).IsUnique();
+            part.HasIndex(p => p.BillId);
+            part.HasOne<OutsidePayment>().WithMany().HasForeignKey(p => p.PaymentId).OnDelete(DeleteBehavior.Restrict);
+            part.HasOne<OutsideBill>().WithMany().HasForeignKey(p => p.BillId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

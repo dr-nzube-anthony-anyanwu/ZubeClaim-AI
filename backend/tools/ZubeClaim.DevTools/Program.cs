@@ -126,6 +126,7 @@ async Task SeedAsync(string outbox)
     await DemoWaiting.SeedAsync(database, now);
     await DemoPrices.SeedAsync(database, now);
     await DemoMoney.SeedAsync(database, now);
+    await DemoOutsideMoney.SeedAsync(database, now);
 
     // Two of each: an appeal needs a different reviewer, and a payment needs two officers.
     var insurer = await database.Organizations.SingleAsync(o => o.DisplayName == "ZC-Fictional Health Plan");

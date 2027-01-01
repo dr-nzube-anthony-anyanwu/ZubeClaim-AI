@@ -42,7 +42,7 @@ FR-16, the Android app, is the only requirement above that has not been started.
 | Part | Requirement |
 |---|---|
 | EC-02 S6a | What is unpaid and how old it is, what arrived, differences, reasons and answer times | Own notes of the clinic; nothing is paid or changed; only Billing |
-| S6b | The same for outside insurers |
+| EC-02 S6b | Bills to outside insurers, what arrived for them, reasons and answer times | Nothing is expected without a noted bill; no link to claims; counted apart; only Billing |
 
 Acceptance: `evidence/ec-02/09-acceptance-criteria.md`.
 ## Workflows and edge cases

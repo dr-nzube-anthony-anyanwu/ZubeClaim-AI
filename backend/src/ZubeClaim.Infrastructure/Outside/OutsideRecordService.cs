@@ -100,7 +100,7 @@ public sealed class OutsideRecordService(ActorTransaction transactions, AuditTra
             return new OutsideView(Summarize(record, insurer.Name, proofs, actor.UserId), record.AnsweredBy, record.AnsweredAt, record.Reference, Who(record.RecordedBy), record.Reason,
                 record.Version, record.CanTakeFiles, [.. services.Select(s => new OutsideServiceView(s.Description, s.Quantity, s.Eye))],
                 [.. proofs.Select(f => View(f, record))],
-                [.. history.Select(e => new OutsideEventView(e.State, e.How, e.SpokeTo, e.SpokeAt, e.Reason, Who(e.ActorId), e.At))]);
+                [.. history.Select(e => new OutsideEventView(e.State, e.How, e.SpokeTo, e.SpokeAt, e.Reason, Who(e.ActorId), e.At))], record.AskedAt, record.Refusal);
         }, cancellationToken);
 
     // ---------------------------------------------------------------- the clinic's steps

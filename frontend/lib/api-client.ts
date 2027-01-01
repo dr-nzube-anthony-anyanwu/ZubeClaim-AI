@@ -142,6 +142,7 @@ export type OutsideAnswer = "Yes" | "Partly" | "No";
 export type OutsideWay = "Telephone" | "Email" | "Letter" | "Portal";
 export type OutsideState = "Recorded" | "Checked" | "Doubted" | "Ended";
 export type OutsideCheck = "ComparedDocument" | "LookedInPortal" | "CalledBack";
+export type OutsideRefusal = "NotCovered" | "PriceTooHigh" | "LimitReached" | "NotInsured" | "PapersMissing" | "NoReasonGiven" | "Other";
 export interface OutsideInsurer { id: string; name: string }
 /** What a clinic wrote down about an insurer that does not use ZubeClaim. Never an approval of ZubeClaim. */
 export interface OutsideSummary {
@@ -152,6 +153,7 @@ export interface OutsideEvent { state: OutsideState; how: OutsideCheck | null; s
 export interface OutsideRecord {
   summary: OutsideSummary; answeredBy: string; answeredAt: string; reference: string | null; recordedBy: string; reason: string | null; version: number; canTakeFiles: boolean;
   services: { description: string; quantity: number; eye: EyeSide }[]; files: { id: string; fileName: string; size: number; scan: ClaimDocument["scan"]; canRemove: boolean }[]; history: OutsideEvent[];
+  askedAt: string | null; refusal: OutsideRefusal | null;
 }
 export type DashboardKey = "OpenVisits" | "OutsideToCheck" | "Drafts" | "QuestionsForUs" | "DecisionsToAccept" | "AuthorizationQuestions" | "NoAnswerInTime" | "OverdueRequests" | "AnsweredInTime" | "AuthorizationsToUse" | "MyAuthorizationReviews" | "NewAuthorizations" | "AuthorizationSecondApprovals" | "WithInsurer" | "Refused" | "AwaitingPayment" | "NewClaims" | "Appeals" | "MyReviews" | "SecondApprovals" | "ReadyToPay" | "ToAuthorize" | "PaymentsWithoutAnswer" | "Members" | "EnrolledToday" | "OpenClaims" | "HintsUseful" | "HintsNotUseful" | "DecisionsJustBelowLimit" | "Paid";
 export interface DashboardTile { key: DashboardKey; forMe: boolean; count: number; amount: string | null }
@@ -212,6 +214,20 @@ export interface Received {
   id: string; insurer: string; amount: string; arrivedOn: string; way: ReceivedWay; reference: string | null; notedBy: string; notedAt: string; notMatched: string;
   takenBack: { by: string; at: string; reason: string } | null; claims: { claimId: string; memberNumber: string; amount: string }[];
 }
+
+/** Bills to insurers outside ZubeClaim. Counted on their own, and never beside a claim. */
+export interface OutsideTime { insurer: string; answers: number; medianHours: number | null; longestHours: number | null; withoutDay: number }
+export interface OutsideMoneyOverview {
+  bills: number; amount: string; ages: { age: MoneyAge; bills: number; amount: string }[]; notBilled: number;
+  differences: { kind: MoneyDifferenceKind; bills: number; amount: string }[]; refusals: { insurer: string; reason: OutsideRefusal | null; answers: number }[]; answerTimes: OutsideTime[];
+}
+export interface OutsideBilled { billId: string; amount: string; sentOn: string; age: MoneyAge; expected: string; arrived: string; open: string; difference: MoneyDifference | null }
+export interface OutsideMoney {
+  recordId: string; insurerId: string; insurer: string; patientNumber: string; serviceDate: string; state: OutsideState; named: string; bill: OutsideBilled | null;
+}
+export interface TakenBack { by: string; at: string; reason: string }
+export interface OutsideBill { id: string; insurer: string; patientNumber: string; amount: string; sentOn: string; notedBy: string; notedAt: string; takenBack: TakenBack | null }
+export interface OutsideReceived extends Omit<Received, "claims"> { bills: { billId: string; patientNumber: string; amount: string }[] }
 
 export class ApiError extends Error {
   readonly status: number;

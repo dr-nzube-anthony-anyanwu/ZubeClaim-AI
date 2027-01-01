@@ -137,7 +137,7 @@ Plan accepted by the owner on 30 December 2026. Each part needs its own approval
 - **S4b** Waiting times, "treated without answer", files on requests, withdrawing unused approvals. **Dependency:** S4a accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
 - **S5** Cost estimates and "Is this claim complete?". **Dependency:** S4b accepted by owner. Built on 31 December 2026; see PHASE-STATUS.md.
 - **S6a** Money for clinics: unpaid claims by age, what arrived, differences, reasons and answer times. **Dependency:** S5 accepted by owner. Built on 1 January 2027; see PHASE-STATUS.md.
-- **S6b** the same for outside insurers. **Dependency:** S6a accepted by owner. The owner decided on 30 December 2026 that all S parts come before Phase 09, and on 31 December 2026 on the order S4a, S4b, S5, S6.
+- **S6b** the same for outside insurers, with the clinic's note "bill sent". **Dependency:** S6a accepted by owner. Built on 1 January 2027; see PHASE-STATUS.md. The owner decided on 30 December 2026 that all S parts come before Phase 09, and on 31 December 2026 on the order S4a, S4b, S5, S6.
 - **Phase 09** stays an Android app with .NET MAUI.
 
 ## Phase 09 — Android mobile client

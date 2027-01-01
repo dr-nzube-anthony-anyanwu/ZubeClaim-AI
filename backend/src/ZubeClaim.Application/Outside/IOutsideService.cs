@@ -14,7 +14,8 @@ public sealed record OutsideFileView(Guid Id, string FileName, int Size, ScanSta
 /// <summary>Who names a colleague of the same clinic.</summary>
 public sealed record OutsideEventView(OutsideState State, OutsideCheck? How, string? SpokeTo, DateTimeOffset? SpokeAt, string? Reason, string Who, DateTimeOffset At);
 public sealed record OutsideView(OutsideSummary Summary, string AnsweredBy, DateTimeOffset AnsweredAt, string? Reference, string RecordedBy, string? Reason, int Version,
-    bool CanTakeFiles, IReadOnlyList<OutsideServiceView> Services, IReadOnlyList<OutsideFileView> Files, IReadOnlyList<OutsideEventView> History);
+    bool CanTakeFiles, IReadOnlyList<OutsideServiceView> Services, IReadOnlyList<OutsideFileView> Files, IReadOnlyList<OutsideEventView> History,
+    DateTimeOffset? AskedAt, OutsideRefusal? Refusal);
 public sealed record NewOutsideService(string Description, int Quantity, EyeSide Eye);
 
 /// <summary>

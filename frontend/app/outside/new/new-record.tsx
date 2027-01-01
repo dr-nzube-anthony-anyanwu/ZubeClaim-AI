@@ -8,7 +8,7 @@ import { EyeField } from "../../../components/eye-field";
 import { Field, Form } from "../../../components/form";
 import { State, useList } from "../../../components/list";
 import { send, type OutsideAnswer, type OutsideInsurer } from "../../../lib/api-client";
-import { answerText, ownRecord, ownRecordNote, wayText } from "../../../lib/outside-text";
+import { answerText, ownRecord, ownRecordNote, refusalText, wayText } from "../../../lib/outside-text";
 
 export function NewRecord() {
   return <Only roles={["ProviderAdmin", "ProviderClerk"]} duties={["InsuranceDesk"]}>{() => <Record />}</Only>;
@@ -40,7 +40,7 @@ function Record() {
           <Form button="Write it down" onSend={async (v) => {
             const { id } = await send<{ id: string }>("POST", "/outside-records", {
               insurerId: v.insurerId, patientNumber: v.patientNumber, initials: v.initials, serviceDate: v.serviceDate, answer: v.answer, way: v.way, answeredBy: v.answeredBy,
-              answeredAt: new Date(v.answeredAt).toISOString(), reference: v.reference || null, amount: v.amount || null, validUntil: v.validUntil || null,
+              answeredAt: new Date(v.answeredAt).toISOString(), reference: v.reference || null, askedAt: v.askedAt ? new Date(v.askedAt).toISOString() : null, refusal: v.refusal || null, amount: v.amount || null, validUntil: v.validUntil || null,
               services: rows.map((r) => ({ description: v[`service-${r}`], quantity: Number(v[`quantity-${r}`]), eye: v[`eye-${r}`] })),
             }, { "Idempotency-Key": key });
             router.push(`/outside/${id}`);
@@ -61,9 +61,13 @@ function Record() {
             {answer && answer !== "No" && <>
               <Field label="Amount the insurer named, in naira" name="amount" inputMode="decimal" pattern="\d{1,13}(\.\d{1,2})?" hint="For all services together." />
               <Field label="Last day it is good for" name="validUntil" type="date" /></>}
+            {answer && answer !== "Yes" && (
+              <label className="field"><span>Why not everything? (optional)</span>
+                <select name="refusal" defaultValue=""><option value="">Not written down</option>{Object.entries(refusalText).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select></label>)}
             <Choice label="How did the answer come?" name="way" texts={wayText} />
             <Field label="Who answered?" name="answeredBy" minLength={2} maxLength={100} hint="The person at the insurer, or the sender. Use a made-up name." />
             <Field label="When?" name="answeredAt" type="datetime-local" />
+            <Field label="When had you asked? (optional)" name="askedAt" type="datetime-local" required={false} hint="Then the page Money can show how long this insurer takes." />
             <Field label="The insurer's number (optional)" name="reference" maxLength={40} required={false} hint="Exactly as you were told. Leave it empty if there was none." />
           </Form>)}
       </div>

@@ -1311,6 +1311,82 @@ test("billing sees what is unpaid, notes less money than agreed, and takes a wro
   for (const who of [admin, firstReviewer, preparer, member, operator]) expect(await who.status("/clinic-money")).toBe(403);
 });
 
+test("billing notes a bill to an outside insurer, finds the missing money, and its bill cannot vanish", async () => {
+  test.setTimeout(180_000);
+  const { page } = clerk;
+  const localTime = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  const write = async (patient: string, answer: string) => {
+    await page.goto("/outside/new");
+    await page.getByRole("combobox", { name: /^Insurer/ }).selectOption("ZC-Fictional Paper Health");
+    await page.getByLabel("Your file number for the patient").fill(patient);
+    await page.getByLabel("Initials").fill("B.K.");
+    await page.getByLabel("Day of care").fill(day(0));
+    await page.getByRole("textbox", { name: /^Service/ }).fill("Eye examination");
+    await page.getByRole("combobox", { name: /^Answer/ }).selectOption(answer);
+    await page.getByLabel("How did the answer come?").selectOption("Email");
+    await page.getByLabel("Who answered?").fill("Fictional Agent");
+    await page.getByLabel("When?").fill(localTime(60));
+    await page.getByLabel(/^When had you asked/).fill(localTime(360));
+  };
+  await write("F-3001", "The insurer said yes");
+  await expect(page.getByLabel(/^Why not everything/)).toHaveCount(0);
+  await page.getByLabel("Amount the insurer named, in naira").fill("36000.00");
+  await page.getByLabel("Last day it is good for").fill(day(30));
+  await clerk.press("Write it down");
+  await clerk.sees("Asked at");
+  await write("F-3002", "The insurer said no");
+  await page.getByLabel(/^Why not everything/).selectOption("A limit is reached");
+  expect(await inspect(page, "/outside/new", "outside answer with a reason")).toEqual([]);
+  await clerk.press("Write it down");
+  await clerk.sees("Why not everything: A limit is reached");
+
+  await page.goto("/money");
+  await page.getByRole("tab", { name: "Insurers outside ZubeClaim" }).click();
+  await clerk.sees("1 answer without a noted bill. Nothing is expected for it yet.");
+  await clerk.sees("A limit is reached: 1 answer");
+  await clerk.sees("2 answers: usually 5 hours, longest 5 hours.");
+  await page.getByRole("link", { name: "Bills and notes" }).click();
+  await clerk.sees("Nothing is sent to them");
+  await expect(page.getByText("B.K.")).toHaveCount(0); // billing needs no initials
+  await expect(page.getByText("F-3002")).toHaveCount(0); // nobody bills a "no"
+  await page.locator("summary", { hasText: "Note the bill" }).click();
+  await expect(page.getByLabel("Amount of the bill, in naira")).toHaveValue(""); // never filled in beforehand
+  await page.getByLabel("Amount of the bill, in naira").fill("40000.00");
+  await page.getByLabel("On which day did you send it?").fill(day(0));
+  expect(await inspect(page, "/money/outside", "outside bill is noted")).toEqual([]);
+  await clerk.press("Note this bill");
+  await clerk.sees("No answer waits for a bill.");
+  await page.getByRole("tab", { name: "Unpaid bills" }).click();
+  await clerk.sees("Billed NGN 40,000.00. The insurer named NGN 36,000.00, so NGN 36,000.00 is expected.");
+
+  await page.getByRole("tab", { name: "Money that arrived" }).click();
+  await page.getByLabel("From which insurer?").selectOption("ZC-Fictional Paper Health");
+  await page.getByLabel("How much arrived, in naira?").fill("35600.00");
+  await page.getByLabel("On which day?").fill(day(0));
+  await page.getByLabel("How?").selectOption("Cheque");
+  const field = page.getByLabel(/^Patient F-3001, care on/);
+  await expect(field).toHaveValue("");
+  await field.fill("35500.00");
+  await clerk.sees("Not matched to a bill: NGN 100.00");
+  expect(await inspect(page, "/money/outside", "outside money is noted")).toEqual([]);
+  await clerk.press("Write it down");
+  await clerk.sees("Patient F-3001: NGN 35,500.00");
+  await page.getByRole("tab", { name: "Unpaid bills" }).click();
+  await clerk.sees(`NGN 35,500.00 arrived for NGN 36,000.00: NGN 500.00 missing since ${day(0)}.`);
+  expect(await inspect(page, "/money/outside", "outside bill with missing money")).toEqual([]);
+
+  await page.getByRole("tab", { name: "Every noted bill" }).click();
+  await page.getByText("This is a mistake").locator("visible=true").click();
+  await page.getByLabel("Why?").locator("visible=true").fill("Typed from the wrong line.");
+  await page.getByRole("button", { name: "Take this note back" }).locator("visible=true").click();
+  await clerk.sees("Money is noted for this bill. First take that note back.");
+  await page.goto("/money");
+  await page.getByRole("tab", { name: "Insurers outside ZubeClaim" }).click();
+  await clerk.sees("Less arrived than agreed: 1 bill");
+  expect(await inspect(page, "/money", "money sums with outside insurers")).toEqual([]);
+  for (const who of [admin, firstReviewer, preparer, member, operator]) expect(await who.status("/clinic-money/outside")).toBe(403);
+});
+
 test("every signed-in page is readable, labelled and fits phone, tablet and computer", async () => {
   test.setTimeout(300_000);
   const id = claimPath.split("/").at(-1);

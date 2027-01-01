@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { OutsideSummary } from "../lib/api-client.ts";
-import { answerText, checkText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, wayText } from "../lib/outside-text.ts";
+import { answerText, checkText, outsideEvent, outsideNext, outsideSays, ownRecord, ownRecordNote, refusalText, wayText } from "../lib/outside-text.ts";
 import { kindText } from "../lib/work-list.ts";
 
 const record: OutsideSummary = {
@@ -21,7 +21,7 @@ test("an outside answer always says how far it was checked", () => {
 
 test("no text about an outside answer sounds like an approval of ZubeClaim, and none is green", () => {
   const states = (["Recorded", "Doubted", "Ended"] as const).map((state) => ({ ...record, state })).concat((["ComparedDocument", "LookedInPortal", "CalledBack"] as const).map((checkedHow) => ({ ...record, state: "Checked" as never, checkedHow: checkedHow as never })));
-  const all = [ownRecord, ownRecordNote, ...Object.values(answerText), ...Object.values(wayText), ...Object.values(checkText), kindText.Outside,
+  const all = [ownRecord, ownRecordNote, ...Object.values(answerText), ...Object.values(wayText), ...Object.values(checkText), ...Object.values(refusalText), kindText.Outside,
     ...states.flatMap((s) => [outsideSays(s).text, outsideNext(s), outsideNext({ ...s, iCanCheck: true })])].join(" ");
   assert.doesNotMatch(all, /approv|authori[sz]|covered|guarante/i);
   assert.ok(states.every((s) => outsideSays(s).tone !== "good"));

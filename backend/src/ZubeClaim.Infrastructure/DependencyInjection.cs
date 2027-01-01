@@ -75,6 +75,7 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<HoldCleaner>());
         services.AddScoped<ISettlementService, SettlementService>();
         services.AddScoped<IClinicMoneyService, ClinicMoneyService>();
+        services.AddScoped<IOutsideMoneyService, OutsideMoneyService>();
         services.AddScoped<IMemberPortal, MemberPortal>();
         services.AddScoped<IInsightService, InsightService>();
         services.AddScoped<IPlatformService, PlatformService>();

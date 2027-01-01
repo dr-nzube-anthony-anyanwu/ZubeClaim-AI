@@ -101,4 +101,24 @@ public sealed class OutsideRuleTests
     [Fact]
     public void A_file_name_that_holds_a_national_number_is_not_kept() =>
         Assert.Equal("document.pdf", OutsideFile.Create(Guid.NewGuid(), "12345678901.pdf", new FileKind(".pdf", "application/pdf"), 10, new byte[32], Me, Now).FileName);
+
+    [Fact]
+    public void A_bill_expects_the_smaller_amount_and_stands_between_care_and_today()
+    {
+        Assert.Equal((36_000m, 30_000m), (OutsideBill.Expected(50_000m, 36_000m), OutsideBill.Expected(30_000m, 36_000m)));
+        var today = Support.Insurer.Today;
+        OutsideBill Note(decimal amount, int sentDaysAgo) => OutsideBill.Note(Guid.NewGuid(), Guid.NewGuid(), today.AddDays(-5), Guid.NewGuid(), amount, today.AddDays(-sentDaysAgo), Me, Now);
+        foreach (var (reason, impossible) in new (string, Action)[]
+        {
+            ("Enter the amount", () => Note(0m, 1)), ("two decimal places", () => Note(1.001m, 1)), ("day of care", () => Note(1m, 6)), ("day of care", () => Note(1m, -1)),
+        })
+        {
+            Assert.Contains(reason, Assert.Throws<DomainRuleException>(impossible).Message, StringComparison.Ordinal);
+        }
+
+        var bill = Note(1m, 5);
+        Assert.Throws<ClaimConflictException>(() => bill.TakeBack("Wrong amount.", hasMoney: true, Me, Now));
+        bill.TakeBack("Wrong amount.", hasMoney: false, Me, Now);
+        Assert.Throws<ClaimConflictException>(() => bill.TakeBack("Wrong amount.", hasMoney: false, Me, Now));
+    }
 }

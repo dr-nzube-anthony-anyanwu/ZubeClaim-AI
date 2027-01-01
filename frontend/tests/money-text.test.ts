@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answerLine, claimCount, differenceLine, differenceTitle, hoursText, notMatched, ownNote, partText } from "../lib/money-text.ts";
+import { answerLine, claimCount, differenceLine, differenceTitle, expectedLine, hoursText, notMatched, outsideAnswerLine, outsideNote, ownNote, partText } from "../lib/money-text.ts";
 
 test("money that arrived never sounds like a payment by the insurer", () => {
   assert.match(ownNote, /own notes/);
@@ -28,4 +28,18 @@ test("what is left is exact to the kobo", () => {
   assert.equal(notMatched("10", ["10.05"]), "-0.05");
   assert.equal(notMatched("", []), null);
   assert.equal(notMatched("10", ["1,5"]), null);
+});
+
+test("an outside bill expects the smaller amount and says why", () => {
+  assert.equal(expectedLine("40000.00", "40000.00", "40000.00"), "Billed NGN 40,000.00");
+  assert.equal(expectedLine("50000.00", "36000.00", "36000.00"), "Billed NGN 50,000.00. The insurer named NGN 36,000.00, so NGN 36,000.00 is expected");
+  assert.equal(expectedLine("30000.00", "36000.00", "30000.00"), "Billed NGN 30,000.00");
+  assert.match(outsideNote, /Nothing is sent to them/);
+  assert.match(outsideNote, /cannot know what they paid/);
+});
+
+test("outside answer times say which answers are not counted", () => {
+  assert.equal(outsideAnswerLine({ insurer: "x", answers: 3, medianHours: 10, longestHours: 72, withoutDay: 1 }), "3 answers: usually 10 hours, longest 3 days. 1 answer without the day you asked, not counted.");
+  assert.equal(outsideAnswerLine({ insurer: "x", answers: 1, medianHours: 1, longestHours: 1, withoutDay: 0 }), "1 answer: usually 1 hour, longest 1 hour.");
+  assert.equal(outsideAnswerLine({ insurer: "x", answers: 0, medianHours: null, longestHours: null, withoutDay: 2 }), "No times yet. 2 answers without the day you asked, not counted.");
 });
