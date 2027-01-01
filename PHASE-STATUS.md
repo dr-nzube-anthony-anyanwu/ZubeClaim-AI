@@ -110,6 +110,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: owner approved the S6 plan and building S6a, including two database migrations after a tested backup, with decisions M1 to M8: two steps, S6a and S6b; only Billing with two-step sign-in; age from the day a claim was first sent; arrived money is typed by hand and never filled in; notes are taken back, never changed; no write-offs; the last 12 months with the number of cases and no ranking; for outside insurers a note "bill sent", in S6b.
 - 1 January 2027: EC-02 S6a complete. 798 tests passed, 0 failed, 0 skipped; ten security scans passed. One of fourteen deliberate faults was not noticed at first because of a weak test; after the correction all sixteen are. Marked READY_FOR_REVIEW. CI: NOT RUN until pushed.
 - 1 January 2027: **EC-02 S6a accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the two review items: nobody checks a money note a second time, and a missing amount stays in the list until money is noted for it. The owner also authorized pushing it.
+- 1 January 2027: CI passed completely for S6a, commit `06936b9`.
 
 Next: S6b needs the owner's authorization. S6b and Phase 09 stay closed.
 

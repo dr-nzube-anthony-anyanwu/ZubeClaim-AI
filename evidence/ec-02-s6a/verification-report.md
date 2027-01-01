@@ -68,7 +68,7 @@ Two migrations add two tables and their rules. No accepted table or function cha
 - Money that belongs to no claim stays visible in its note as "not matched".
 - Staff who were there before S4a have all duties, so they see this page until the clinic's administrator changes that.
 - Checked with Chromium only, and not with a screen reader.
-- CI on GitHub: **NOT RUN**, because nothing was pushed.
+- CI on GitHub passed completely on commit `06936b9`, 1 January 2027.
 
 ## Going back
 The page can be removed without touching claims or payments, because nothing reads the notes. The database only goes forward; the backup is for emergencies.
