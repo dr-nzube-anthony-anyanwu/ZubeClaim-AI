@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loading, Only } from "../../components/app-frame";
-import { Table } from "../../components/table";
 import { get, type MoneyOverview } from "../../lib/api-client";
 import { reasonText } from "../../lib/claim-text";
 import { naira } from "../../lib/coverage-text";
@@ -32,7 +31,7 @@ function Overview() {
             <p>{partText[p.part].why}</p>
             <dl className="sum">{p.ages.map((a) => <div key={a.age}><dt>{ageText[a.age]}</dt><dd>{a.claims === 0 ? "None" : <>{naira(a.amount)}<p className="small-note">{claimCount(a.claims)}</p></>}</dd></div>)}</dl>
           </section>))}
-        <p><Link className="button" href="/money/claims">Single claims and notes</Link></p>
+        <p className="after-cards"><Link className="button" href="/money/claims">Single claims and notes</Link></p>
       </div>
       <div className="panel">
         <h2>Does the money fit?</h2>
@@ -43,10 +42,8 @@ function Overview() {
         <h2>Why insurers accept less than your bill</h2>
         <p>The last 12 months. Only the newest decision of each claim counts.</p>
         {found.refusals.length === 0 ? <p>No claim was refused or reduced.</p> : (
-          <Table label="Reasons">
-            <thead><tr><th scope="col">Insurer</th><th scope="col">Reason</th><th scope="col">Claims</th><th scope="col">Not accepted</th></tr></thead>
-            <tbody>{found.refusals.map((r) => <tr key={r.insurer + r.reason}><td>{r.insurer}</td><td>{reasonText[r.reason]}</td><td>{r.claims}</td><td className="amount">{naira(r.notPaid)}</td></tr>)}</tbody>
-          </Table>)}
+          <dl className="facts">{found.refusals.map((r) => (
+            <div key={r.insurer + r.reason}><dt>{r.insurer}</dt><dd>{reasonText[r.reason]}: {naira(r.notPaid)} not accepted, {claimCount(r.claims)}</dd></div>))}</dl>)}
       </div>
       <div className="panel">
         <h2>How long insurers take</h2>
