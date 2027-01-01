@@ -116,6 +116,7 @@ Phase 00 is ACCEPTED. Phase 01 is ACCEPTED. Phase 02 is ACCEPTED. Phase 03 is AC
 - 1 January 2027: **EC-02 S6b accepted by Dr. Anthony Anyanwu** in the Claude Code session, including the three review items: the smaller of the bill and the named amount is expected, one bill for each outside answer, and no second check of notes and no write-offs. The owner also authorized pushing it. All S parts are complete.
 - 1 January 2027: CI passed completely for S6b, commit `fb02212`.
 - 1 January 2027: all documents were compared with the code at the owner's request, and outdated statements were corrected. No code changed.
+- 1 January 2027: CI passed for the document update, commit `b1d9cd8`.
 
 Next: the owner decides about Phase 09 planning. Phase 09 stays closed.
 
