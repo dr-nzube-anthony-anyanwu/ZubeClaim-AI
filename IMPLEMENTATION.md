@@ -1,7 +1,7 @@
 # ZubeClaim AI: implementation guide and history
 This file is for whoever continues the work: the owner, a developer or an AI coding assistant. It explains how the project works, what happened so far, what went wrong and how it was fixed.
 
-Last updated: 1 January 2027, after EC-02 S6a. It holds no passwords, keys or private details, and must stay that way because the repository is public.
+Last updated: 1 January 2027, after EC-02 S6b. It holds no passwords, keys or private details, and must stay that way because the repository is public.
 
 **Contents:** [1 Start here](#1-start-here) · [2 Where things stand](#2-where-things-stand) · [3 Rules that never change](#3-rules-that-never-change) · [4 How it works](#4-how-it-works) · [5 Where things are](#5-where-things-are) · [6 Database](#6-database) · [7 Recipes](#7-recipes) · [8 Run and test](#8-run-and-test) · [9 History](#9-history-phase-by-phase) · [10 Mistakes and fixes](#10-mistakes-and-fixes) · [11 Open items](#11-open-items) · [12 Before Phase 09](#12-before-phase-09) · [13 Keeping this file true](#13-keeping-this-file-true)
 
@@ -19,7 +19,7 @@ Last updated: 1 January 2027, after EC-02 S6a. It holds no passwords, keys or pr
 |---|---|
 | Continue after a break | Read CLAUDE.md, IMPLEMENTATION.md and PHASE-STATUS.md. Tell me where we are and what is open. Do not start new work yet. |
 | Finish a part | I accept EC-02 S6b. |
-| Start the next part | I authorize building EC-02 S6b. First show me the details. |
+| Start the next part | I authorize Phase 09 planning. Prepare the plan. |
 
 Before accepting, try the result yourself, and ask for failed or skipped tests. Never accept because of a screenshot alone.
 
@@ -40,12 +40,12 @@ Before accepting, try the result yourself, and ask for failed or skipped tests. 
 | EC-02 S4b, waiting times | Accepted by the owner on 31 December 2026. See [the report](evidence/ec-02-s4b/verification-report.md) |
 | EC-02 S5, cost estimates | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s5/verification-report.md) |
 | EC-02 S6a, money for clinics | Accepted by the owner on 1 January 2027. See [the report](evidence/ec-02-s6a/verification-report.md) |
-| EC-02, the rest | S6b, money with outside insurers, follows with its own approval. See [evidence/ec-02](evidence/ec-02/08-implementation-roadmap.md) |
+| EC-02 S6b, money with outside insurers | **Waits for the owner's review.** It is the last part of EC-02. See [the report](evidence/ec-02-s6b/verification-report.md) |
 | Phase 09, Android app | **Not authorized.** Starts after all parts of EC-02 (owner, 30 December 2026) |
 | Phase 10, hardening and portfolio | Not started |
-| Tests after EC-02 S6a | 798 passed, 0 failed, 0 skipped, with three complete clean builds and small corrections on the way, see the report |
-| Security scans | All 10 passed after EC-02 S6a; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
-| Checks on GitHub | Passed for S6a on commit `06936b9`. Passed for S5 on commit `9090519`. Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
+| Tests after EC-02 S6b | 808 passed, 0 failed, 0 skipped, in two complete clean builds of the same commit |
+| Security scans | All 10 passed after EC-02 S6b; known exceptions are in `.trivyignore.yaml` and expire on 31 March 2027 |
+| Checks on GitHub | Not run for S6b, because nothing was pushed. Passed for S6a on commit `06936b9`. Passed for S5 on commit `9090519`. Passed for S4b on commit `e304aff`. Passed for S4a on commit `89a29d5`, after one failure because a page was 2 pixels too wide (section 10). One earlier failure, for S2a, came from a browser test that went on too early (section 10) |
 | Language model | Off by default. Live tests so far cost about 1.3 US cents |
 | Published anywhere? | No. It runs only on the owner's computer |
 
@@ -270,6 +270,7 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 | EC-02 S4b Waiting times | Answer clock, treatment before an answer, files on a request, approvals taken back | 757 |
 | EC-02 S5 Cost estimates | What the patient would pay, one other choice, "Is this claim complete?" | 775 |
 | EC-02 S6a Money for clinics | Unpaid claims by age, money that arrived, reasons, answer times | 798 |
+| EC-02 S6b Money with outside insurers | Bills noted by the clinic, what arrived for them, reasons, answer times | 808 |
 
 ### Phase 00: environment
 - **Why Linux:** the computer's Windows edition was not on the .NET 10 supported list, and the project's first drive was not suitable. The work moved to Ubuntu on WSL 2, with matching checksums (ADR-010).
@@ -388,6 +389,14 @@ All work so far took place from 28 to 30 December 2026. Each phase and each part
 - **S6b must stay apart.** Its tables are named `outside_...`, so that the accepted test for outside records also covers them.
 - **Demo:** SYN-MONEY-0001 in the plan Silver has three claims, sent 100, 45 and 20 days before the demo data was written.
 
+### EC-02 S6b: money with outside insurers
+- **Nothing is expected without a noted bill (M8).** Then `OutsideBill.Expected` is the smaller of the bill and the amount the insurer named. The age counts from the day of the bill.
+- **No link to claims, decisions or payments.** The accepted test for outside records covers the new tables too, and was not changed. Never add native and outside sums together.
+- **Undo in order:** first the note about the money, then the bill. The database insists on it.
+- **Shared rules** for money that arrived stand in `MoneyNote`, for both kinds of insurers. Change them there only.
+- **Billing sees no initials, services or names of people who answered.**
+- **Demo:** F-4001 to F-4003 of ZC-Fictional Paper Health. They have no bill, because only real staff can note one.
+
 ## 10. Mistakes and fixes
 Read the part that matches your task before changing anything there.
 
@@ -476,6 +485,7 @@ Read the part that matches your task before changing anything there.
 | The first clean build of S5 failed in an older browser test | I ran only my new journey first, but it sends one more claim | **After adding a journey, run all of them before the long proof** |
 | One of fourteen deliberate faults was not caught: claims could add up to more than the money that arrived | The example in the test also had a reference of one letter, which is refused for its length. The test passed without the rule it was written for | Each refused example now checks the reason, and the database rule has its own test. **A refusal proves nothing until you know why it was refused** |
 | On a phone, amounts on the page Money stood outside the screen, twice on the same page | Automatic checks accept a table that scrolls. I corrected the first table and did not look at the second | Both are lists now. **After fixing a fault, look for its twin on the same page** |
+| The setup could not write a demo bill for an outside insurer | The database accepts a note only from the signed-in staff member, and the setup is nobody | The rule stayed, and the owner notes the bill in the guide. **Do not open a rule for the sake of an example** |
 | The code scan failed only after two long builds | The scans ran last | **Run the scans before the long proof** |
 | Between midnight and 01:00 pretend bills had the date of the day before | Containers count in UTC | The tool uses the day in Lagos. **"Today" always needs a place** |
 | One of sixteen deliberate faults was not caught: the insurer's time could run backwards | The test allowed 44 to 61 minutes. Right was 50, and the wrong answer was 60 | The range is 44 to 56. **A generous range in a test must still exclude the wrong answer** |
@@ -533,10 +543,10 @@ Read the part that matches your task before changing anything there.
 - Solved by S3: L14 (every insurer had to use ZubeClaim). A clinic can write down answers of others; nothing is sent to them.
 - **Assumption (owner, D3):** an insurer pays every clinic the same price for the same service. Unconfirmed. If it proves wrong, add an optional price list to the contract between insurer and clinic, used before the plan's price. Published plans and past claims stay as they are.
 
-The complete list of 119 threats, none of them only planned, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
+The complete list of 123 threats, none of them only planned, is in [docs/21-THREAT-REGISTER.md](docs/21-THREAT-REGISTER.md).
 
 **The owner's notes for later parts (nothing built):**
-- Open after S6a: nobody checks a note about money a second time, and a clinic cannot say that it accepts a missing amount.
+- Open after S6a and S6b: nobody checks a note about money a second time, and a clinic cannot say that it accepts a missing amount. An outside answer can have one bill only.
 - S6 is the last S part (owner, 31 December 2026). All S parts come before Phase 09.
 
 ## 12. Before Phase 09
